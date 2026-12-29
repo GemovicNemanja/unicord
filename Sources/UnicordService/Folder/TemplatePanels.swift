@@ -14,23 +14,72 @@ public enum PanelsTarget: Sendable, Equatable {
 extension BuiltIn {
   /// The panels this settled template brings, each as one item of a block list naming `tracker`,
   /// its dash at the start of its line: a flow mapping gains `tracker` first, a block mapping a
-  /// first line `tracker: <slug>` with its other lines kept as written, indented under it.
-  func panelItems(tracker: String) -> [String] {
+  /// first line `tracker: <slug>` with its other lines kept as written, indented under it; a panel
+  /// with `trackers` takes it as the first of them instead. Each link to another template in
+  /// `trackers` is written as the tracker `resolve` gives for it, and a panel with a link it gives
+  /// none for is left out (`spec/format/template.md`, Links to other templates). With `naming`,
+  /// only the panels with a link to that template are given.
+  func panelItems(
+    tracker: String, naming: String? = nil, resolve: (String) -> String? = { _ in nil }
+  ) -> [(item: String, linked: Bool)] {
     (frontmatter["panels"]?.items ?? []).compactMap { panel in
       let span = panel.span
       guard span.lowerBound >= 0, span.upperBound <= bytes.count else { return nil }
-      let text = String(decoding: bytes[span], as: UTF8.self)
+      var edits: [(range: Range<Int>, text: String)] = []
+      var links: [String] = []
+      let listed = panel.members?.first { $0.key == "trackers" }
+      if let listed {
+        var names = [tracker]
+        for item in listed.value.items ?? [] {
+          guard let link = Self.link(item) else {
+            names.append(String(decoding: bytes[item.span], as: UTF8.self))
+            continue
+          }
+          links.append(link)
+          guard let name = resolve(link) else { return nil }
+          names.append(name)
+        }
+        edits.append((valueRange(listed), " [" + names.joined(separator: ", ") + "]"))
+      }
+      if let naming, !links.contains(naming) { return nil }
+      var written = Array(bytes[span])
+      for edit in edits.sorted(by: { $0.range.lowerBound > $1.range.lowerBound }) {
+        let range =
+          (edit.range.lowerBound - span.lowerBound)..<(edit.range.upperBound - span.lowerBound)
+        written.replaceSubrange(range, with: Array(edit.text.utf8))
+      }
+      let text = String(decoding: written, as: UTF8.self)
         .trimmingCharacters(in: .whitespacesAndNewlines)
+      let lead = listed == nil ? "tracker: \(tracker)" : nil
       if text.hasPrefix("{") {
         let rest = text.dropFirst().trimmingCharacters(in: .whitespaces)
-        return "- {tracker: \(tracker)" + (rest == "}" ? "}" : ", " + rest)
+        guard let lead else { return ("- " + text, !links.isEmpty) }
+        return ("- {" + lead + (rest == "}" ? "}" : ", " + rest), !links.isEmpty)
       }
       // The lines after the first keep their place against the first one's column.
       let column = bytes[..<span.lowerBound].reversed().prefix { $0 != UInt8(ascii: "\n") }.count
       let lines = text.split(separator: "\n", omittingEmptySubsequences: false).map(String.init)
       let rest = lines.dropFirst().map { "  " + String($0.dropFirst(min(column, Self.lead($0)))) }
-      return (["- tracker: \(tracker)", "  " + lines[0]] + rest).joined(separator: "\n")
+      let first = lead.map { ["- " + $0, "  " + lines[0]] } ?? ["- " + lines[0]]
+      return ((first + rest).joined(separator: "\n"), !links.isEmpty)
     }
+  }
+
+  /// The template a link names, `{template: <pack>/<name>}` or `{template: <name>}`.
+  static func link(_ value: Value) -> String? {
+    guard value.members?.count == 1 else { return nil }
+    return value["template"]?.string
+  }
+
+  /// The bytes of a member's value with the colon before it, leaving its key and what follows.
+  func valueRange(_ member: Value.Member) -> Range<Int> {
+    let colon = bytes[member.keySpan.upperBound...].firstIndex(of: UInt8(ascii: ":"))
+    let start = (colon ?? member.keySpan.upperBound) + 1
+    var end = max(start, member.value.span.upperBound)
+    while end > start, [UInt8(ascii: " "), UInt8(ascii: "\n")].contains(bytes[end - 1]) {
+      end -= 1
+    }
+    return start..<end
   }
 
   /// How many spaces a line starts with.
