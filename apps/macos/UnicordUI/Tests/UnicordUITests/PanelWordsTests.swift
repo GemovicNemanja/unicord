@@ -264,4 +264,29 @@ import UnicordService
           rows: [["First", "3.5", "3"], ["Good", "—", "1"], ["None", "2.75", "8"]]))
     #expect(words.summary(days) == "From 12 entries · one entry can count in several groups")
   }
+
+  @Test func recordsSayWhatIsNotComputedOrNotSetYet() {
+    typealias Record = PanelToday.Record
+    var best = Record(kind: "declared", label: "Longest", group: "run", value: 5400)
+    (best.first, best.duration) = ("2026-12-08", true)
+    var streak = Record(kind: "longest_streak", value: 4)
+    (streak.first, streak.last, streak.per) = ("2026-12-08", "2026-12-11", "day")
+    var gap = Record(kind: "longest_gap", value: 5)
+    (gap.first, gap.last, gap.open) = ("2026-12-11", "2026-12-15", true)
+    var unread = Record(kind: "declared", label: "Top weight")
+    unread.computed = false
+    let records = [best, unread, Record(kind: "best_day"), streak, gap]
+    guard case .table(let header, let rows) = words.records(records) else {
+      Issue.record("not a table")
+      return
+    }
+    #expect(header == ["Record", "Best", "When"])
+    #expect(rows[0] == ["Longest · Run", "1h 30m", "8 Dec"])
+    #expect(
+      rows[1] == ["Top weight", "Not computed", ""] && rows[2] == ["Best day", "None yet", ""])
+    #expect(rows[3] == ["Longest streak", "4 days in a row", "8\u{2009}–\u{2009}11 Dec"])
+    #expect(rows[4] == ["Longest gap", "5 days so far", "11\u{2009}–\u{2009}15 Dec"])
+    #expect(
+      words.summary(records: records, days: 16) == "Over 16 days · some records are not computed")
+  }
 }

@@ -38,7 +38,7 @@ Each public type and call is listed here, with the spec section it implements, i
 - **Open periods:** an `at_least` goal is met inside its period, any other only once it closes; a streak counts closed units, and the open unit only once met.
 - **Panels** (`spec/engine/panels.md`): `Panel` resolves a dashboard panel's keys against its tracker's `view` and the defaults, naming `chart_unsupported` and `panel_invalid` and flagging what it does not compute.
   `Formulas.panel(_:)` gives a `PanelResult`: the span, each bucket as a `SeriesBucket` with its coverage, goal state and mark, the whole span, a metric's value, today's goal period and its line, trend, comparison, groups, streak and the `Summary` a sentence states. `Formulas.buckets(_:of:from:through:calendar:)` runs a `Selection` over buckets alone.
-  A query panel's keys are a `Query`; its result's `table` is a `PanelResult.Table`, a row a group with its size and its value in each column (`panels.md`, Query panels).
+  A query panel's keys are a `Query`; its result's `table` is a `PanelResult.Table`, a row a group with its size and its value in each column (`panels.md`, Query panels). A `stat: records` panel's `records` are `PanelResult.Record`s, one not computed saying so with no value (`panels.md`, Records).
 - **Uncertain, never guessed:** a reducer, goal measure, filter, schedule family or streak rule these types do not compute makes its number uncertain; a freeze, a due window or a goal whose period is not the streak's unit leaves the streak out.
 
 ## Internal patterns
