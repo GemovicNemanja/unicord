@@ -68,3 +68,58 @@ extension PanelWords {
     return sentence
   }
 }
+
+/// A records panel in words: each record's name, its best and when it was set. A record the
+/// engine does not compute says so, and one nothing has set yet says that; neither shows a value.
+extension PanelWords {
+  func records(_ records: [PanelToday.Record]) -> PanelCard.Content {
+    let lines = TodayLines(locale: locale)
+    let rows = records.map { record -> [String] in
+      let name: String =
+        switch record.kind {
+        case "best_day": tr("Best day")
+        case "longest_streak": tr("Longest streak")
+        case "longest_gap": tr("Longest gap")
+        default:
+          [record.label, record.group.map { $0.prefix(1).uppercased() + $0.dropFirst() }]
+            .compactMap { $0 }.joined(separator: " · ")
+        }
+      guard record.computed else { return [name, tr("Not computed"), ""] }
+      guard let value = record.value else { return [name, tr("None yet"), ""] }
+      let count = Int(value)
+      var best: String =
+        switch (record.kind, record.per) {
+        case ("longest_streak", "week"): tr("\(count) weeks in a row")
+        case ("longest_streak", "month"): tr("\(count) months in a row")
+        case ("longest_streak", _): tr("\(count) days in a row")
+        case ("longest_gap", _): tr("\(count) days")
+        default:
+          record.duration
+            ? lines.span(value)
+            : record.unit.map { lines.number(value) + "\u{00A0}" + $0 } ?? lines.number(value)
+        }
+      if record.open { best = tr("\(best) so far") }
+      return [name, best, when(record.first, record.last)]
+    }
+    return .table(header: [tr("Record"), tr("Best"), tr("When")], rows: rows)
+  }
+
+  /// The day a record was set, or its first and last day.
+  func when(_ first: String?, _ last: String?) -> String {
+    let style = Date.FormatStyle(locale: locale, calendar: calendar).day().month()
+    guard let start = first.flatMap(date) else { return "" }
+    guard let end = last.flatMap(date), last != first else { return start.formatted(style) }
+    // The locale's own short range, "26 Nov – 3 Dec", so it fits the table's narrow column.
+    return Date.IntervalFormatStyle(locale: locale, calendar: calendar).day().month()
+      .format(start..<end)
+  }
+
+  /// The records' sentence: the days they were read over, saying when some are not computed.
+  func summary(records: [PanelToday.Record], days count: Int) -> String {
+    var sentence = tr("Over \(count) days")
+    if records.contains(where: { !$0.computed }) {
+      sentence += " · " + tr("some records are not computed")
+    }
+    return sentence
+  }
+}

@@ -1,6 +1,6 @@
 {
   "formatVersion": 1,
-  "description": "Goals judged period by period: what is left inside an open period, credit, targets in a file's own units, and days met in a week (goals.md).",
+  "description": "Goals judged period by period: what is left inside an open period, credit, targets in a file's own units, limits that taper, and days met in a week (goals.md).",
   "cases": [
     {
       "name": "at-most-counts-down-so-far",
@@ -185,6 +185,94 @@
           { "start": "2026-12-20", "state": "future" }
         ]
       }
+    },
+    {
+      "name": "a-limit-tapers-by-its-pace",
+      "covers": "goals.md, limits that taper: an at_most goal with by and start_value judges each period by its pace line, read on the period's last day, a count's limit the whole number at or below it, and the target from by on",
+      "input": {
+        "json": {
+          "clock": { "now": "2026-12-06T09:00:00+01:00", "zone": "Europe/Belgrade" },
+          "settings": { "time.week_starts_on": "mon" },
+          "trackers": {
+            "amount": "value: {kind: count}\npolarity: limit\ncreated: 2026-12-01\ngoals:\n  limit:\n    - {from: 2026-12-01, period: day, at_most: 0, by: 2026-12-04, start_value: 10}\n"
+          },
+          "logs": {
+            "amount": {
+              "2026-12-01": ["10:00 9"],
+              "2026-12-02": ["10:00 7"],
+              "2026-12-03": ["10:00 3"],
+              "2026-12-05": ["10:00 1"]
+            }
+          }
+        }
+      },
+      "query": { "call": "goal", "tracker": "amount", "goal": "limit", "range": ["2026-12-01", "2026-12-06"] },
+      "expected": {
+        "periods": [
+          { "start": "2026-12-01", "state": "met", "value": 9, "target": 10, "remaining": 1, "credit": 1 },
+          { "start": "2026-12-02", "state": "missed", "value": 7, "target": 6, "remaining": -1, "credit": 0.857142857142857 },
+          { "start": "2026-12-03", "state": "met", "value": 3, "target": 3, "remaining": 0, "credit": 1 },
+          { "start": "2026-12-04", "state": "met", "value": 0, "target": 0, "remaining": 0, "credit": 1 },
+          { "start": "2026-12-05", "state": "missed", "value": 1, "target": 0, "remaining": -1, "credit": 0 },
+          { "start": "2026-12-06", "state": "open", "value": null, "target": 0, "remaining": 0 }
+        ]
+      },
+      "variants": [
+        {
+          "name": "a-quantity-keeps-the-line",
+          "trackers": {
+            "amount": "value: {kind: quantity, unit: mg}\npolarity: limit\naggregate: sum\ncreated: 2026-12-01\ngoals:\n  limit:\n    - {from: 2026-12-01, period: day, at_most: \"0 mg\", by: 2026-12-04, start_value: \"0.25 g\"}\n"
+          },
+          "logs": { "amount": { "2026-12-02": ["10:00 150"], "2026-12-03": ["10:00 90"] } },
+          "query": { "call": "goal", "tracker": "amount", "goal": "limit", "range": ["2026-12-02", "2026-12-03"] },
+          "expected": {
+            "periods": [
+              {
+                "state": "met",
+                "target": { "q": 166.666666666667, "unit": "mg" },
+                "remaining": { "q": 16.666666666667, "unit": "mg" }
+              },
+              {
+                "state": "missed",
+                "target": { "q": 83.3333333333333, "unit": "mg" },
+                "remaining": { "q": -6.6666666666667, "unit": "mg" }
+              }
+            ]
+          }
+        },
+        {
+          "name": "a-week-reads-the-line-on-its-last-day",
+          "clock": { "now": "2026-12-14T09:00:00+01:00", "zone": "Europe/Belgrade" },
+          "trackers": {
+            "amount": "value: {kind: count}\npolarity: limit\ncreated: 2026-11-30\ngoals:\n  limit:\n    - {from: 2026-11-30, period: week, at_most: 0, by: 2026-12-20, start_value: 21}\n"
+          },
+          "logs": { "amount": { "2026-12-01": ["10:00 9"], "2026-12-08": ["10:00 9"] } },
+          "query": { "call": "goal", "tracker": "amount", "goal": "limit", "range": ["2026-11-30", "2026-12-13"] },
+          "expected": {
+            "periods": [
+              { "start": "2026-11-30", "end": "2026-12-06", "state": "met", "value": 9, "target": 14 },
+              { "start": "2026-12-07", "end": "2026-12-13", "state": "missed", "value": 9, "target": 7 }
+            ]
+          }
+        },
+        {
+          "name": "days-meeting-the-taper",
+          "trackers": {
+            "amount": "value: {kind: count}\npolarity: limit\ncreated: 2026-12-01\ngoals:\n  limit:\n    - {from: 2026-12-01, period: day, at_most: 0, by: 2026-12-04, start_value: 10}\n  kept:\n    - {from: 2026-11-30, period: week, measure: days, days_meeting: limit, at_least: 5}\n"
+          },
+          "query": { "call": "goal", "tracker": "amount", "goal": "kept", "range": ["2026-11-30", "2026-12-06"] },
+          "expected": { "periods": [{ "start": "2026-11-30", "end": "2026-12-06", "state": "open", "value": 3 }] }
+        },
+        {
+          "name": "a-lifetime-goal-keeps-its-target",
+          "trackers": {
+            "amount": "value: {kind: quantity, unit: kg}\naggregate: last\ncreated: 2026-12-01\ngoals:\n  limit:\n    - {from: 2026-12-01, period: lifetime, at_most: 76, by: 2027-04-30, start_value: 81}\n"
+          },
+          "logs": { "amount": { "2026-12-05": ["09:00 80"] } },
+          "query": { "call": "goal", "tracker": "amount", "goal": "limit", "range": ["2026-12-06", "2026-12-06"] },
+          "expected": { "periods": [{ "target": { "q": 76, "unit": "kg" } }] }
+        }
+      ]
     }
   ]
 }

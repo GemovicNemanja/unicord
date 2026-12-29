@@ -262,6 +262,16 @@ public enum TodayNumbers {
           else { return nil }
           bound = converted
         }
+        if inForce.tapers, case .atMost(let target) = bound {
+          let whole =
+            inForce.measure != .value && inForce.measure != nil || judged.kind == .count
+            || judged.kind == .occurrence
+          guard
+            let limit = history.tapered(
+              target, inForce, DaySpan(ordered: day, day), judged: judged, whole: whole)
+          else { return nil }
+          bound = limit
+        }
         if judge(value.number, bound, closed: isClosed(day)) == .met { met += 1 }
       }
       return met

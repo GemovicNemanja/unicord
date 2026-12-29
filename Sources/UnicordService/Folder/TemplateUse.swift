@@ -175,8 +175,15 @@ extension FolderLibrary {
     }
     let today = DayBoundary(zone: zone, rollover: settings().dayStartsAt)
       .day(containing: Instant(milliseconds: clock())).description
+    // The linked panels other templates offer each one, against the folder as it is now.
+    let folder = (try? definitionFiles()).map(FolderLoader.load)
     let sorted = all.map { template in
       var summary = template.summary(pack: packs[template.pack] ?? nil)
+      if let folder {
+        summary.panels +=
+          Links(all: all, folder: folder, used: template.reference, slug: "", today: today)
+          .offered().count
+      }
       summary.examples = examples(template.id)
       for index in summary.params.indices
       where ["{{today}}", "{{created}}"].contains(summary.params[index].defaultValue) {
@@ -263,32 +270,46 @@ extension FolderLibrary {
         number += 1
         slug = "\(template.name)-\(number)"
       }
+      // Every file is made before the first write, so a failure leaves the folder unchanged.
+      var created: [(path: String, bytes: [UInt8])] = []
       for collection in collections {
         // An existing collection is used as it is: its items are the person's.
         let path = "library/\(collection.name).md"
         guard try write.read(path) == nil else { continue }
-        try write.create(path, Array(collection.file.utf8))
+        created.append((path, Array(collection.file.utf8)))
         for item in collection.items where !taken.contains(item.name) {
           let itemPath = "library/\(collection.name)/\(item.name).md"
           guard try write.read(itemPath) == nil else { continue }
           let text =
             "---\nunicord: 1\ntype: library\ncollection: \(collection.name)\nid: \"\(uuid())\"\n"
             + "name: \(item.name)\n" + item.lines + "---\n"
-          try write.create(itemPath, Array(text.utf8))
+          created.append((itemPath, Array(text.utf8)))
         }
       }
-      if BuiltIn.merged(registry, into: try write.read("registry.md")) != nil {
-        try write.replace("registry.md") { (current) throws(StoreError) -> [UInt8] in
-          BuiltIn.merged(registry, into: current) ?? current ?? []
-        }
-      }
+      let merged = BuiltIn.merged(registry, into: try write.read("registry.md"))
       let titled = BuiltIn.retitled(definition, taking: try trackerTitles())
       let file =
         header("tracker", slug) + "created: \(today)\ntemplate: \(template.id)\n" + titled
         + "\n---\n" + template.body
-      try write.create("trackers/\(slug).md", Array(file.utf8))
-      try writePanels(
-        template.panelItems(tracker: slug), to: panels, taken: taken.union([slug]), with: write)
+      let trackerPath = "trackers/\(slug).md"
+      var adding = Dictionary(created.map { ($0.path, $0.bytes) }) { a, _ in a }
+      adding[trackerPath] = Array(file.utf8)
+      if let merged { adding["registry.md"] = merged }
+      let items =
+        panels == .none
+        ? []
+        : try self.panels(
+          of: template, slug: slug, adding: adding, to: panels,
+          taken: taken.union([slug] + created.map { Self.name(of: $0.path) }), among: all,
+          today: today)
+      for (path, bytes) in created { try write.create(path, bytes) }
+      if merged != nil {
+        try write.replace("registry.md") { (current) throws(StoreError) -> [UInt8] in
+          BuiltIn.merged(registry, into: current) ?? current ?? []
+        }
+      }
+      try write.create(trackerPath, Array(file.utf8))
+      try writePanels(items, to: panels, taken: taken.union([slug]), with: write)
       return slug
     }
     notify()
@@ -348,7 +369,7 @@ extension BuiltIn {
   }
 
   /// Every param a use asks only when a condition holds, by name: each condition must read and
-  /// name a param declared before it (`spec/format/template.md`, Asked only when).
+  /// every param it names be declared before it (`spec/format/template.md`, Asked only when).
   func askedIf(_ declared: [Value.Member]) throws(LibraryError) -> [String: TemplateCondition] {
     var asked: [String: TemplateCondition] = [:]
     for member in frontmatter["ask_if"]?.members ?? [] {
@@ -358,8 +379,8 @@ extension BuiltIn {
       guard let condition = member.value.string.flatMap(TemplateCondition.init) else {
         throw .validationFailed("template_condition_invalid")
       }
-      guard declared[..<index].contains(where: { $0.key == condition.name }) else {
-        let known = declared.contains { $0.key == condition.name }
+      for name in condition.names where !declared[..<index].contains(where: { $0.key == name }) {
+        let known = condition.names.allSatisfy { name in declared.contains { $0.key == name } }
         throw .validationFailed(known ? "template_condition_invalid" : "template_param_unknown")
       }
       asked[member.key] = condition
@@ -406,6 +427,11 @@ extension FolderLibrary {
       titles.insert(title)
     }
     return titles
+  }
+
+  /// A file's name: the last part of its path without `.md`.
+  static func name(of path: String) -> String {
+    String((path.split(separator: "/").last ?? "").dropLast(3))
   }
 
   /// The keys a use writes before the definition: the header, a minted id and the name.

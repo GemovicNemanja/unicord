@@ -24,12 +24,15 @@ import Testing
 
   /// Cases that need what the module does not read yet: an item's values bound to its field
   /// specs, as an entry's are; built-in templates, which no data folder holds; a template's
-  /// definition, items and params bound to its type; and a template panel's link to another
-  /// template. Each must still fail here, so a case leaves the list once the module reads it.
+  /// definition, items and params bound to its type; a template panel's link to another
+  /// template; and a panel series' tracker and the key reserved in a series, which the module does
+  /// not resolve or classify inside a series. Each must still fail here, so a case leaves the list
+  /// once the module reads it.
   static let casesOfLaterWork: Set = [
     "item-value-wrong-kind", "requires-unresolved", "built-in-names-an-unrequired-collection",
     "pack-key-misspelled", "template-item-invalid", "identity-in-the-definition",
-    "param-checked-by-kind", "panel-names-a-missing-template",
+    "param-checked-by-kind", "panel-names-a-missing-template", "series-tracker-unresolved",
+    "series-fill-reserved",
   ]
 
   /// Cases and sample files whose expectations contradict the contract, left for the owner's

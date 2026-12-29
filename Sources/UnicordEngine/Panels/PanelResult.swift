@@ -63,6 +63,8 @@ public struct PanelResult: Sendable, Equatable {
   public var groups: [Group]
   /// A query panel's rows.
   public var table: Table?
+  /// A records panel's records.
+  public var records: [Record]?
   public var streak: StreakResult?
   public var summary: Summary
 }
@@ -108,7 +110,7 @@ extension Formulas {
       duration: measured && read.kind == .duration, marks: read.kind == .check, span: span,
       cells: cells,
       whole: bucket(selection, span),
-      goal: current, line: nil, trend: [], compare: [], groups: [], table: nil,
+      goal: current, line: nil, trend: [], compare: [], groups: [], table: nil, records: nil,
       streak: panel.streak ? history.streak() : nil,
       summary: summary(cells, values: values))
     if let path = selection.path, let declared = rules.metrics.first(where: { $0.name == path }) {
@@ -133,6 +135,7 @@ extension Formulas {
       }
       if let path = panel.groupBy { result.groups = groups(selection, by: path, spans: spans) }
       result.table = panel.query.map { table($0, filter: selection.filter, span: span) }
+      if panel.records { result.records = records(span: span) }
     }
     return result
   }

@@ -125,6 +125,7 @@ import UnicordEngine
         bytes: Array(
           "---\ntype: template\nname: t\nof: tracker\npanels:\n  - chart: bars\n    period: week\n---\n"
             .utf8)))
-    #expect(block.panelItems(tracker: "t") == ["- tracker: t\n  chart: bars\n  period: week"])
+    #expect(
+      block.panelItems(tracker: "t").map(\.item) == ["- tracker: t\n  chart: bars\n  period: week"])
   }
 }

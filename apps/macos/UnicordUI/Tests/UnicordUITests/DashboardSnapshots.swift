@@ -46,7 +46,8 @@ import UnicordService
       } + [(0, "07:10 80.3 kg")]),
     Use(
       template: "health/exercise", params: [:],
-      lines: days.filter { $0 % 3 != 1 }.map { back in
+      // A week off two weeks ago, so the longest gap stands out.
+      lines: days.filter { $0 % 3 != 1 && !(14...20).contains($0) }.map { back in
         (
           back,
           ["07:00 30m activity=walk", "18:30 45m activity=run", "19:00 1h activity=gym"][back % 3]

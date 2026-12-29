@@ -145,6 +145,28 @@ public struct PanelToday: Sendable, Equatable, Codable {
     }
   }
 
+  /// One record of a `stat: records` panel (`spec/engine/panels.md`, Records).
+  public struct Record: Sendable, Equatable, Codable {
+    /// `declared`, `best_day`, `longest_streak` or `longest_gap`.
+    public var kind: String
+    public var label: String?
+    public var group: String?
+    /// Nil when nothing set it yet, or when it is not computed; never a stand-in zero.
+    public var value: Double?
+    public var first: String?
+    public var last: String?
+    /// A streak's unit; whether the run or gap reaches today; whether the engine computes it.
+    public var per: String?
+    public var open = false
+    public var computed = true
+    public var unit: String?
+    public var duration = false
+
+    public init(kind: String, label: String? = nil, group: String? = nil, value: Double? = nil) {
+      (self.kind, self.label, self.group, self.value) = (kind, label, group, value)
+    }
+  }
+
   /// What the summary sentence states, over the closed buckets from the tracker's start.
   public struct Summary: Sendable, Equatable, Codable {
     public var closed = 0
@@ -208,6 +230,7 @@ public struct PanelToday: Sendable, Equatable, Codable {
   public var compare: [Double?] = []
   public var groups: [Group] = []
   public var table: Table?
+  public var records: [Record]?
   public var streak: StreakToday?
   public var summary = Summary()
   /// The diagnostic codes the panel raises (`chart_unsupported`, `panel_invalid`,

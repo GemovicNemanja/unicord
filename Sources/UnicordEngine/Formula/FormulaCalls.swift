@@ -76,6 +76,19 @@ extension Formulas {
         positional, window: positional.count == 2 ? positional[1] : keyword("days"), scope)
     case ("rate", 2): return rate(positional[0], positional[1], scope)
     case ("time_between", 2): return timeBetween(positional[0], positional[1], scope)
+    case ("count", 1), ("sum", 1), ("share", 1), ("last", 1), ("median", 1), ("distinct_days", 1):
+      return arguments.count == 1 ? reduce(name, positional[0], scope) : .uncertain
+    case ("count_since", 2), ("sum_since", 2):
+      return since(String(name.dropLast("_since".count)), positional[0], at(1), scope)
+    case ("eta", 3): return eta(positional, scope)
+    case ("datetime", 2): return datetime(date(at(0)), time("clock", at(1)))
+    case ("date_of", 3): return dateOf(positional.indices.map(at))
+    case ("between", 3):
+      let (x, low, high) = (at(0), at(1), at(2))
+      if [x, low, high].contains(.uncertain) { return .uncertain }
+      if [x, low, high].contains(.null) { return .null }
+      guard let above = compare(x, low), let below = compare(x, high) else { return .uncertain }
+      return .bool(above >= 0 && below <= 0)
     default: return .uncertain
     }
   }
@@ -283,6 +296,8 @@ extension Formulas {
       count = Int(n)
     } else if case .period(let span) = scope.level {
       count = span.first.days(to: last) + 1
+    } else if case .nowIn(let span) = scope.level {
+      count = span.first.days(to: last) + 1
     } else if scope.day != nil {
       count = 1
     } else {
@@ -387,5 +402,80 @@ extension Formulas {
     let middle = gaps.count / 2
     let median = gaps.count % 2 == 1 ? gaps[middle] : (gaps[middle - 1] + gaps[middle]) / 2
     return .number(median * 86_400, unit: "s")
+  }
+
+  /// `datetime(d, clock)`: the instant the clock reads on logical day `d` in the log's zone, a
+  /// clock before the rollover on the next calendar date, as a time field's is.
+  private func datetime(_ day: FormulaValue, _ clock: FormulaValue) -> FormulaValue {
+    guard case .date(let day) = day, case .clock(let seconds) = clock,
+      let time = ClockTime(hour: seconds / 3600, minute: seconds % 3600 / 60, second: seconds % 60)
+    else { return day == .null || clock == .null ? .null : .uncertain }
+    return .instant(boundary.resolve(time, offsetSeconds: nil, under: day).settled.milliseconds)
+  }
+
+  /// `date_of(y, m, d)`: months carry into years, a day past the month's end is its last day, and
+  /// a day below 1 is null.
+  private func dateOf(_ values: [FormulaValue]) -> FormulaValue {
+    if values.contains(.uncertain) { return .uncertain }
+    if values.contains(.null) { return .null }
+    let whole = values.compactMap { value -> Int? in
+      guard case .number(let number, nil) = value, number == number.rounded(),
+        Swift.abs(number) < 1_000_000
+      else { return nil }
+      return Int(number)
+    }
+    guard whole.count == 3 else { return .uncertain }
+    guard whole[2] >= 1 else { return .null }
+    return .date(Day.clamped(year: whole[0], month: whole[1], day: whole[2]))
+  }
+
+  /// `eta(x, target, n)`: the day `x` reaches `target` moving from its as-of value on the scope's
+  /// last day at its change over the last `n` days, `n` a day; rounded up to a whole day, that day
+  /// itself once reached, and null when the rate is zero or points away, or the window starts
+  /// before the first value.
+  private func eta(_ positional: [Expression], _ scope: Scope) -> FormulaValue {
+    guard case .name = positional[0],
+      case .number(let n, nil) = evaluate(positional[2], scope), n >= 1, n == n.rounded()
+    else { return .uncertain }
+    let last = scope.last(self)
+    guard case .some(let current) = asOf(positional[0], last, scope) else { return .uncertain }
+    guard let current else { return .null }
+    let goal = evaluate(positional[1], scope)
+    guard case .number(let written, let unit) = goal,
+      let target = convert(written, from: unit, to: current.unit)
+    else { return goal == .null ? .null : .uncertain }
+    if Self.significant(current.value) == Self.significant(target) { return .date(last) }
+    guard case .some(let before) = asOf(positional[0], last.adding(days: -Int(n)), scope) else {
+      return .uncertain
+    }
+    guard let before, let value = convert(before.value, from: before.unit, to: current.unit) else {
+      return .null
+    }
+    let rate = (current.value - value) / n
+    guard rate != 0 else { return .null }
+    let days = Self.significant((target - current.value) / rate)
+    // A date past the last one a file can write is no date to show.
+    guard days >= 0, let end = Day(year: 9999, month: 12, day: 31),
+      days.rounded(.up) <= Double(last.days(to: end))
+    else { return .null }
+    return .date(last.adding(days: Int(days.rounded(.up))))
+  }
+
+  /// The as-of value of a name on a day: its value on the latest day at or before it that has one,
+  /// from the tracker's first day; nil inside when there is none, and nil outside when a value is
+  /// uncertain or not a number.
+  private func asOf(_ argument: Expression, _ day: Day, _ scope: Scope)
+    -> (value: Double, unit: String?)??
+  {
+    guard let origin else { return .some(nil) }
+    var day = day
+    while day >= origin {
+      switch evaluate(argument, Scope(level: .day(day), depth: scope.depth)) {
+      case .number(let value, let unit): return .some((value, unit))
+      case .null: day = day.adding(days: -1)
+      default: return nil
+      }
+    }
+    return .some(nil)
   }
 }
