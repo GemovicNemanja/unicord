@@ -104,56 +104,6 @@ import UnicordService
     #expect(model.settingsFile?.path == file.path)
   }
 
-  @Test func theLogFieldOpensOnTheFirstTrackerAndLogsALine() async throws {
-    let library = MemoryLibrary.sample()
-    let model = await loaded(library)
-    model.toggleLog()
-    #expect(model.logOpen)
-    #expect(model.logTracker == "water")
-    model.logDraft = "2 glass"
-    model.submitLog()
-    await model.settle()
-    #expect(library.logged.map(\.line) == ["2 glass"])
-    #expect(model.logDraft == "")
-    #expect(model.logOpen)
-    #expect(model.logOutcome == WriteOutcome(text: "Logged “2 glass”", failed: false))
-    #expect(model.rows.first?.value == "5 glass")
-    #expect(model.busy.isEmpty)
-    model.toggleLog()
-    #expect(!model.logOpen)
-    #expect(model.logOutcome == nil)
-  }
-
-  @Test func aRefusedLineStaysInTheFieldWithItsError() async {
-    let model = await loaded()
-    model.toggleLog()
-    model.logTracker = "gone"
-    model.logDraft = "1"
-    model.submitLog()
-    await model.settle()
-    #expect(model.logDraft == "1")
-    #expect(model.logOutcome == WriteOutcome(text: "Nothing named “gone” exists.", failed: true))
-  }
-
-  @Test func aTrackerThatIsGoneIsNoLongerChosen() async throws {
-    let library = MemoryLibrary.sample()
-    let model = await loaded(library)
-    model.logTracker = "gone"
-    await model.refresh()
-    #expect(model.logTracker == nil)
-  }
-
-  @Test func anEmptyLineWritesNothing() async {
-    let library = MemoryLibrary.sample()
-    let model = await loaded(library)
-    model.toggleLog()
-    model.logDraft = "   "
-    model.submitLog()
-    await model.settle()
-    #expect(library.logged.isEmpty)
-    #expect(model.logOutcome == nil)
-  }
-
   @Test func aOneTapActionLogsItsLineAndSaysSoInItsRow() async {
     let library = MemoryLibrary.sample()
     let model = await loaded(library)
@@ -167,11 +117,11 @@ import UnicordService
     let model = await loaded()
     #expect(!model.hasOpenPart)
     #expect(!model.escape())
+    model.toggleDone()
     model.toggleConnect()
-    model.toggleLog()
     #expect(model.hasOpenPart)
     #expect(model.escape())
-    #expect(!model.logOpen && model.connectOpen)
+    #expect(!model.connectOpen && model.doneOpen)
     #expect(model.escape())
     #expect(!model.hasOpenPart)
     #expect(!model.escape())
@@ -225,7 +175,6 @@ import UnicordService
     model.toggleReveal("journal")
     #expect(model.revealed.isEmpty)
     model.toggleReveal("journal")
-    model.toggleLog()
     model.toggleConnect()
     model.toggleDone()
     model.panelClosed()

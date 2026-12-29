@@ -7,10 +7,11 @@ import SwiftUI
 /// 368 wide and at most 720 tall, its body scrolling past that. The head holds the brand and the
 /// date; the body holds Needs you, then either Get started, with no trackers, or Today, then the
 /// panels of the dashboard the menu shows, once one exists; the foot
-/// holds the command rows and the Appearance switch. "Templates" opens the Templates window.
+/// holds the command rows and the Appearance switch. "Templates" opens the Templates window, and
+/// "Log an entry" the quick-log panel.
 ///
 /// It moves as Keel's motion tokens say (`spec/design/README.md` section 7.5 in Keel): a section or
-/// row that comes or goes on `list`, the log field and a notice dropping in on `reveal`, counts
+/// row that comes or goes on `list`, the connect steps and a notice dropping in on `reveal`, counts
 /// rolling on `state`. The panel opening, hover and the appearance flipping never animate.
 public struct MenuPanel: View {
   @Bindable var model: MenuModel
@@ -115,11 +116,10 @@ public struct MenuPanel: View {
   private var foot: some View {
     VStack(alignment: .leading, spacing: 0) {
       if !model.rows.isEmpty {
-        MenuCommandRow(tr("Log an entry"), glyph: MenuGlyph.plus, shortcut: "l") {
-          model.toggleLog()
-        }
+        MenuCommandRow(
+          tr("Log an entry"), glyph: MenuGlyph.plus, shortcut: "l", action: effects.openQuickLog
+        )
         .keelTransition(.list)
-        if model.logOpen { LogField(model: model).keelTransition(.reveal) }
       }
       MenuCommandRow(
         tr("Templates"), glyph: KeelGlyph.grid.drawing(size: 18), shortcut: "t",
@@ -140,7 +140,6 @@ public struct MenuPanel: View {
     .padding(tokens.space.s8)
     .overlay(alignment: .top) { MenuRule() }
     .keelAnimates(.list, value: model.rows.isEmpty)
-    .keelAnimates(.reveal, value: model.logOpen)
   }
 }
 

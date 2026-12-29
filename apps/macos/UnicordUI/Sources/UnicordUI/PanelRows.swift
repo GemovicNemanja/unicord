@@ -69,6 +69,8 @@ public struct MenuEffects {
   public var setAppearance: (AppearanceChoice) -> Void
   /// Opens the Templates window.
   public var openTemplates: () -> Void
+  /// Opens the quick-log panel.
+  public var openQuickLog: () -> Void
   /// Quits the app.
   public var quit: () -> Void
 
@@ -77,18 +79,20 @@ public struct MenuEffects {
     openDataFolder: @escaping () -> Void = {}, openFile: @escaping (URL) -> Void = { _ in },
     copy: @escaping (String) -> Void = { _ in },
     setAppearance: @escaping (AppearanceChoice) -> Void = { _ in },
-    openTemplates: @escaping () -> Void = {}, quit: @escaping () -> Void = {}
+    openTemplates: @escaping () -> Void = {}, openQuickLog: @escaping () -> Void = {},
+    quit: @escaping () -> Void = {}
   ) {
     self.openDataFolder = openDataFolder
     self.openFile = openFile
     self.copy = copy
     self.setAppearance = setAppearance
     self.openTemplates = openTemplates
+    self.openQuickLog = openQuickLog
     self.quit = quit
   }
 }
 
-/// The outcome of the last write from a row or the log field, shown under it.
+/// The outcome of the last write from a row, shown under it.
 public struct WriteOutcome: Equatable, Sendable {
   public let text: String
   public let failed: Bool

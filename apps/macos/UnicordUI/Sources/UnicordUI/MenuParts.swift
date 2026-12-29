@@ -563,64 +563,6 @@ struct TrackerIcon: View {
 
 // MARK: Foot parts
 
-/// The log field under "Log an entry": the tracker it writes to, the line, and the last line's
-/// outcome. Return logs the line.
-struct LogField: View {
-  @Bindable var model: MenuModel
-  @FocusState private var focused: Bool
-  @Environment(\.keelTokens) private var tokens
-
-  var body: some View {
-    let chosen = model.rows.first { $0.id == model.logTracker }
-    VStack(alignment: .leading, spacing: tokens.space.s6) {
-      HStack(spacing: tokens.space.s6) {
-        Menu {
-          ForEach(model.rows) { row in
-            Button(row.title) { model.logTracker = row.id }
-          }
-        } label: {
-          HStack(spacing: tokens.space.s4) {
-            Text(verbatim: chosen?.title ?? MenuModel.missing).lineLimit(1)
-            GlyphView(.chevronDown, size: 14, color: Color(tokens.color.muted))
-          }
-        }
-        .menuStyle(.button)
-        .buttonStyle(.keel(.secondary, size: .small))
-        .menuIndicator(.hidden)
-        .fixedSize()
-        .accessibilityLabel(tr("Tracker"))
-        TextField(tr("Log a line"), text: $model.logDraft)
-          .textFieldStyle(.plain)
-          .keelType(.caption)
-          .focused($focused)
-          .padding(.horizontal, tokens.space.s8)
-          .padding(.vertical, tokens.space.s6)
-          .background(
-            RoundedRectangle(cornerRadius: tokens.radius.md).fill(Color(tokens.color.inset))
-          )
-          .overlay(
-            RoundedRectangle(cornerRadius: tokens.radius.md)
-              .strokeBorder(Color(tokens.color.controlEdge), lineWidth: 1)
-          )
-          .onSubmit { model.submitLog() }
-          .disabled(model.logTracker.map { model.busy.contains($0) } ?? true)
-      }
-      if let outcome = model.logOutcome {
-        Text(verbatim: outcome.text)
-          .keelType(.caption)
-          .foregroundStyle(Color(outcome.failed ? tokens.color.danger : tokens.color.muted))
-          .fixedSize(horizontal: false, vertical: true)
-          .keelTransition(.reveal)
-      }
-    }
-    .keelAnimates(.reveal, value: model.logOutcome)
-    .padding(.leading, tokens.space.s8 + 18 + tokens.space.s10)
-    .padding(.trailing, tokens.space.s8)
-    .padding(.bottom, tokens.space.s6)
-    .onAppear { focused = true }
-  }
-}
-
 /// The Appearance row: its glyph, its label and the glass switch of System, Light and Dark,
 /// which draws the app in the one chosen.
 struct AppearanceRow: View {

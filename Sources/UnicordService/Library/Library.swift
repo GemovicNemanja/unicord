@@ -140,6 +140,8 @@ public struct TrackerToday: Sendable, Equatable, Codable, Identifiable {
   public var leftOut: Bool
   /// What its entries hold; nil for a tracker left out.
   public var schema: TrackerSchema?
+  /// Its latest entry, which a form can log again; nil when it has none.
+  public var last: LastEntry?
 
   public var id: String { slug }
 
@@ -177,10 +179,22 @@ public struct TrackerSchema: Sendable, Equatable, Codable {
     public var max: Double?
     public var options: [String]?
     public var required: Bool
+    /// The display name the spec gives (`label`), nil for none.
+    public var label: String?
+    /// A scale's words, one per point from `min` (`labels` as a list); empty for none.
+    public var labels: [String] = []
+    /// The quick values the spec gives (`presets`), as written.
+    public var presets: [String] = []
+    /// Whether a choice takes several options (`multiple`).
+    public var multiple = false
+    /// The units a quantity may be written in: its own, then the rest of its dimension's, as the
+    /// tracker's and the folder's registries define them; empty for other kinds.
+    public var units: [String] = []
 
     public init(
       name: String, kind: String, unit: String? = nil, min: Double? = nil, max: Double? = nil,
-      options: [String]? = nil, required: Bool = false
+      options: [String]? = nil, required: Bool = false, label: String? = nil,
+      labels: [String] = [], presets: [String] = [], multiple: Bool = false
     ) {
       self.name = name
       self.kind = kind
@@ -189,6 +203,10 @@ public struct TrackerSchema: Sendable, Equatable, Codable {
       self.max = max
       self.options = options
       self.required = required
+      self.label = label
+      self.labels = labels
+      self.presets = presets
+      self.multiple = multiple
     }
   }
 
@@ -199,12 +217,37 @@ public struct TrackerSchema: Sendable, Equatable, Codable {
   public var timing: String
   /// Lines the tracker takes, from the template it was made from.
   public var examples: [String]
+  /// The paths a form shows first (`quick_log`), in order; empty for none.
+  public var quickLog: [String] = []
+  /// Whether an entry may take a tag no group lists (`entry_tags.open`); nil when the tracker
+  /// declares no `entry_tags`.
+  public var tagsOpen: Bool?
+  /// When the tracker's day starts (`day.rollover`), `HH:MM`; nil for midnight.
+  public var rollover: String?
 
-  public init(value: Field?, fields: [Field], timing: String, examples: [String] = []) {
+  public init(
+    value: Field?, fields: [Field], timing: String, examples: [String] = [],
+    quickLog: [String] = []
+  ) {
     self.value = value
     self.fields = fields
     self.timing = timing
     self.examples = examples
+    self.quickLog = quickLog
+  }
+}
+
+/// A tracker's latest entry, as a form repeats it: its content without its time, its check, its
+/// metadata tokens and its id, and the logical day it was logged on.
+public struct LastEntry: Sendable, Equatable, Codable {
+  /// The content to log again, in the entry grammar without `- `.
+  public var line: String
+  /// The logical day it was logged on, as `yyyy-mm-dd`.
+  public var day: String
+
+  public init(line: String, day: String) {
+    self.line = line
+    self.day = day
   }
 }
 

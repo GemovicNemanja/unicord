@@ -42,14 +42,6 @@ import UnicordService
   public private(set) var connectOpen = false
   /// Whether the trackers whose goal is met today show under the "done" line.
   public private(set) var doneOpen = false
-  /// Whether the log field under "Log an entry" shows.
-  public private(set) var logOpen = false
-  /// The tracker the log field writes to.
-  public var logTracker: String?
-  /// The line in the log field.
-  public var logDraft = ""
-  /// The outcome of the last line the log field wrote.
-  public private(set) var logOutcome: WriteOutcome?
   /// What was copied last, by the key of the row it came from, until the panel closes.
   public private(set) var copied: String?
   /// The appearance the app draws in.
@@ -121,7 +113,7 @@ import UnicordService
 
   /// Whether a part of the panel is open that Escape closes before it closes the panel.
   public var hasOpenPart: Bool {
-    logOpen || connectOpen || doneOpen
+    connectOpen || doneOpen
   }
 
   /// Reads the library, then again after every change it reports, until `stop()`.
@@ -156,34 +148,12 @@ import UnicordService
     }
     let settings = folder.appending(path: Self.settingsName)
     settingsFile = FileManager.default.fileExists(atPath: settings.path) ? settings : nil
-    if let chosen = logTracker, !rows.contains(where: { $0.id == chosen }) { logTracker = nil }
   }
 
   /// A problem's file: its path under the data folder, or the path itself when it is absolute.
   static func file(_ path: String, in folder: URL) -> URL? {
     guard !path.isEmpty else { return nil }
     return path.hasPrefix("/") ? URL(filePath: path) : folder.appending(path: path)
-  }
-
-  /// Opens the log field under "Log an entry", on the first tracker when none is chosen, or
-  /// closes it.
-  public func toggleLog() {
-    logOpen.toggle()
-    if logOpen, logTracker == nil { logTracker = rows.first?.id }
-    if !logOpen { logOutcome = nil }
-  }
-
-  /// Logs the field's line to its tracker; on success the field empties and stays open for the
-  /// next line, on failure the line stays and the error shows under it.
-  public func submitLog() {
-    let line = logDraft.trimmingCharacters(in: .whitespaces)
-    guard let tracker = logTracker, !line.isEmpty, !busy.contains(tracker) else { return }
-    write(tracker: tracker) { library throws(LibraryError) in
-      try await library.log(tracker: tracker, line: line)
-    } done: { model, outcome in
-      model.logOutcome = outcome
-      if !outcome.failed { model.logDraft = "" }
-    }
   }
 
   /// Runs a one-tap action; its outcome shows in the tracker's row.
@@ -247,12 +217,10 @@ import UnicordService
   /// Chooses the appearance the app draws in.
   public func choose(appearance: AppearanceChoice) { self.appearance = appearance }
 
-  /// Escape: closes the innermost open part (the log field, the connect steps, the done trackers)
-  /// and says whether it closed one. With none open the panel itself closes.
+  /// Escape: closes the innermost open part (the connect steps, the done trackers) and says
+  /// whether it closed one. With none open the panel itself closes.
   public func escape() -> Bool {
-    if logOpen {
-      toggleLog()
-    } else if connectOpen {
+    if connectOpen {
       connectOpen = false
     } else if doneOpen {
       doneOpen = false
@@ -266,9 +234,7 @@ import UnicordService
   public func panelClosed() {
     revealed = []
     outcomes = [:]
-    logOutcome = nil
     copied = nil
-    logOpen = false
     connectOpen = false
     doneOpen = false
   }

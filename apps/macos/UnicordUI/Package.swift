@@ -11,6 +11,9 @@ let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
   .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
 let service: Target.Dependency = .product(
   name: "UnicordService", package: root.lastPathComponent.lowercased())
+// The tests also call the operations MCP's tools run, to show the panel logs what an agent would.
+let operations: Target.Dependency = .product(
+  name: "UnicordMCP", package: root.lastPathComponent.lowercased())
 
 let package = Package(
   name: "UnicordUI",
@@ -34,7 +37,7 @@ let package = Package(
     .testTarget(
       name: "UnicordUITests",
       dependencies: [
-        "UnicordUI", service, .product(name: "KeelSnapshots", package: "keel"),
+        "UnicordUI", service, operations, .product(name: "KeelSnapshots", package: "keel"),
       ]),
   ],
   swiftLanguageModes: [.v6]
