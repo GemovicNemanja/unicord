@@ -164,6 +164,7 @@ input | WORDS="$WORDS" MODE="$MODE" perl -CS -e '
   }
 
   # What a line of any text may not hold, a commit message included.
+  # No refusal repeats what it found: CI prints these lines in a log anyone can read.
   sub check_line {
     my ($where, $line, $fixture) = @_;
     for my $entry (defined $any_word && $line =~ $any_word ? @words : ()) {
