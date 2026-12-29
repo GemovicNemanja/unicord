@@ -23,7 +23,7 @@ Each public type and operation is listed here, with the spec section it implemen
 - **The library facade** (decision record 0028, the first build): `Library`, the protocol the app and the CLI build on (`snapshot`, `log`, `record`, `perform`, `templates`, `useTemplate`, `changes`, `dashboards`).
   `record` gives a `LogOutcome`: the entry written, or the error with its `EntryDiagnostic`s; its default refuses with none.
 - **Its values:** `LibrarySnapshot`, `TrackerToday` (with its `color`, `leftOut` for a definition listed only with its problems, its `TrackerSchema`,
-  every goal in force in `goals` and its `StreakToday`: current, best, unit and runs),
+  every goal in force in `goals` and its `StreakToday`: current, best, unit and runs; the menu and panels have no words for a streak of intervals, so both leave it out),
   `TodayValue`, `GoalToday` (with the period's value so far, target, `remaining`, last day, a day goal's days met this week, its `comparator`, `period` and `measure` as the format writes them, and `level` for a goal on a stock's reading),
   `MetricToday` (each `day` and `now` metric as it stands today, a day metric from the latest of the last 30 days with a value), `ActionSummary`, `TemplateSummary`, `ProblemSummary`, `LoggedEntry` (with its `LoggedValue` and warnings), `EntryDiagnostic`; `LibraryError`, whose cases carry their codes from `spec/mcp/errors.json`.
 - **Dashboards** (`spec/format/dashboard.md`, `spec/engine/panels.md`): `dashboards()` gives each kept dashboard as a `DashboardToday`, in `order` then by name, with every panel the loader kept as a `PanelToday`.

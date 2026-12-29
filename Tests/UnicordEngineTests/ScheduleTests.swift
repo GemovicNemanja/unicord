@@ -1,0 +1,123 @@
+import Testing
+import UnicordFormat
+
+@testable import UnicordEngine
+
+/// The schedule families and modifiers the reader takes, and the streaks and Today rows it leaves
+/// out rather than guesses (`spec/engine/schedules.md`).
+@Suite struct ScheduleTests {
+  typealias Fixture = TodayNumbersTests
+
+  static func schedule(_ versions: String) throws -> Schedule {
+    try #require(try Fixture.rules("schedule:\n" + versions).schedule)
+  }
+
+  static func formulas(_ keys: String, _ days: [String: [String]] = [:], now: String = "12:00")
+    throws -> Formulas
+  {
+    let rules = try Fixture.rules(keys)
+    let history = History(
+      rules: rules, readings: try Fixture.readings(days, rules), today: Fixture.today)
+    let clock = try #require(ClockTime(now))
+    let instant = Fixture.boundary.resolve(clock, offsetSeconds: nil, under: Fixture.today).settled
+    return Formulas(history: history, boundary: Fixture.boundary, now: instant)
+  }
+
+  @Test func readsEachFamily() throws {
+    let read = try Self.schedule(
+      """
+        - {from: 2026-12-01, every_days: 3, due_window_days: 1}
+        - {from: 2026-12-05, due: "weekday(d) <= 5"}
+      """)
+    #expect(read.supported && read.unit == .day && !read.intervals)
+    #expect(read.versions[0].family == .everyDays(3) && read.versions[0].window == 1)
+    #expect(read.versions[1].window == nil)
+    let days = try Self.schedule("  - {from: 2026-12-01, after_last: \"7d\"}")
+    #expect(days.versions[0].family == .interval(.days(7)) && days.intervals && days.unit == nil)
+    let hours = try Self.schedule("  - {from: 2026-12-01, after_last: \"1d12h\"}")
+    #expect(hours.versions[0].family == .interval(.seconds(129_600)))
+    let alias = try Self.schedule("  - {from: 2026-12-01, after_last_days: 30}")
+    #expect(alias.versions[0].family == .interval(.days(30)))
+  }
+
+  @Test(arguments: [
+    "  - {from: 2026-12-01, every_days: \"= 2 + 1\"}",
+    "  - {from: 2026-12-01, after_last: \"= 3\"}",
+    "  - {from: 2026-12-01, due: \"weekday(d) <=\"}",
+    "  - {from: 2026-12-01, daily: true, lead: \"1d\"}",
+    "  - {from: 2026-12-01, daily: true}\n  - {from: 2026-12-10, after_last_days: 2}",
+  ])
+  func leavesOutWhatItDoesNotEvaluate(_ versions: String) throws {
+    let text = """
+      ---
+      unicord: 1
+      type: tracker
+      id: "708ee581-1e7b-47b7-b667-118d25a330b9"
+      name: t
+      schedule:
+      \(versions)
+      ---
+
+      """
+    let frontmatter = try #require(
+      FileLoader.load(Array(text.utf8), file: "trackers/t.md").frontmatter)
+    #expect(TrackerRules(frontmatter).schedule?.supported == false)
+  }
+
+  @Test func judgesADuePredicateOnlyWithItsFormulas() throws {
+    let keys = """
+      value: {kind: check}
+      schedule:
+        - {from: 2026-12-01, due: "mod(days_between(date('2026-12-01'), d), 2) == 0"}
+      streak: {enabled: true}
+      """
+    let formulas = try Self.formulas(keys, ["2026-12-15": ["08:00 done"]])
+    #expect(formulas.history.streak() == nil)
+    let streak = try #require(formulas.streak())
+    #expect(streak.current == 1 && !streak.interval)
+    #expect(streak.units.first { $0.first == Fixture.today }?.state == .notDue)
+  }
+
+  @Test func leavesOutStreaksItCannotSplitIntoDays() throws {
+    let hours = try Self.formulas(
+      "value: {kind: check}\nschedule:\n  - {from: 2026-12-01, after_last: \"3h\"}\n"
+        + "streak: {enabled: true}", ["2026-12-16": ["08:00 done"]])
+    #expect(hours.streak() == nil)
+    let paused = try Self.formulas(
+      "value: {kind: check}\nschedule:\n"
+        + "  - {from: 2026-12-01, after_last_days: 2, paused: [[2026-12-05, 2026-12-08]]}\n"
+        + "streak: {enabled: true}")
+    #expect(paused.streak() == nil)
+    #expect(try #require(paused.due()).isEmpty == false)
+  }
+
+  @Test func givesNoRowsWithoutASchedulePausedOrPartitioned() throws {
+    #expect(try Self.formulas("value: {kind: check}").due() == [])
+    let paused = try Self.formulas(
+      "value: {kind: check}\nschedule:\n"
+        + "  - {from: 2026-12-01, after_last_days: 2, paused: [[2026-12-14, 2026-12-20]]}")
+    #expect(paused.due() == [])
+    let partitioned = try Self.formulas(
+      "value: {kind: check}\nfields:\n  side: {kind: choice, options: [left, right]}\n"
+        + "partition_by: side\nschedule:\n  - {from: 2026-12-01, daily: true}")
+    #expect(partitioned.due() == nil)
+  }
+
+  @Test func asksAQuotaOnlyForItsDaysLeft() throws {
+    // The 17th to the 31st are paused, so a quota of 20 asks for the 16 days left.
+    let keys = """
+      value: {kind: check}
+      schedule:
+        - {from: 2026-12-01, count: 20, per: month, paused: [[2026-12-17, 2026-12-31]]}
+      """
+    let days = Dictionary(
+      uniqueKeysWithValues: (1...16).map {
+        ("2026-12-\(String(format: "%02d", $0))", ["08:00 done"])
+      })
+    let short = try Self.formulas(keys, days.filter { $0.key != "2026-12-16" })
+    #expect(short.due() == [DueRow(unit: try #require(Day("2026-12-01")), state: .due)])
+    let met = try Self.formulas(keys, days)
+    let row = try #require(met.due()?.first)
+    #expect(row.state == .done && row.entry == DueRow.Place(day: Fixture.today, index: 0))
+  }
+}

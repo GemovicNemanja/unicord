@@ -48,7 +48,8 @@ extension Formulas {
       records += declared(written, from: first, through: last)
     }
     if let best = bestDay(from: first, through: last) { records.append(best) }
-    if let streak = history.streak() {
+    // A streak of intervals has no days to count in a row, so it is left out, as Today leaves it.
+    if let streak = streak(), !streak.interval {
       var record = PanelResult.Record(kind: .longestStreak, per: streak.unit)
       // The first longest run: a later one of the same length does not take the record.
       if let run = streak.runs.reduce(

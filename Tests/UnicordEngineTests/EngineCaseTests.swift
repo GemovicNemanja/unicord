@@ -5,16 +5,17 @@ import UnicordFormat
 
 @testable import UnicordEngine
 
-/// The `goal`, `streak` and `evaluate` cases the engine does not compute yet, each named `<case>` or
+/// The `goal`, `streak`, `evaluate`, `series` and `today` cases the engine does not compute yet, each named `<case>` or
 /// `<case>/<variant>`. Each must exist, and must still fail: one that passes is taken out.
 let engineCasesAheadOfCode: Set<String> = [
   // Universes and archived items.
   "archived-item-leaves-universe",
   "archived-item-leaves-universe/filtered-firsts",
-  // Due windows.
-  "due-window-fixed-day/awaiting-for-streaks",
-  "due-window-fixed-day/closed-at-the-next-due-day",
-  "due-window-fixed-day/met-on-a-day-not-due",
+  // Slots, and Today rows per partition with their goals.
+  "all-goals-met-per-partition",
+  "slots-matched-by-window",
+  "slots-matched-by-window/entry-in-no-window",
+  "slots-matched-by-window/nearer-of-two-windows",
   // Windowed counts and split sessions.
   "split-session/present-on-both-days",
   "windowed-count-counts-days",
@@ -56,11 +57,11 @@ let engineCasesAheadOfCode: Set<String> = [
   "split-session/duration-split",
 ]
 
-// Every `goal`, `streak`, `evaluate` and `series` case of the engine manifests, and each of their variants,
+// Every `goal`, `streak`, `evaluate`, `series` and `today` case of the engine manifests, and each of their variants,
 // run through the real parser into the engine's judgement and formulas (spec/engine/fixtures.md). Cases of other calls are
 // run by the suites that compute them.
 @Suite struct EngineCaseTests {
-  static let calls: Set<String> = ["goal", "streak", "evaluate", "series"]
+  static let calls: Set<String> = ["goal", "streak", "evaluate", "series", "today"]
 
   static func groups() throws -> [String] {
     let folder = try SpecFolder.enclosing().path("engine/fixtures")
@@ -270,7 +271,7 @@ struct EngineRun {
     let history = try history(try need(query["tracker"]?.string))
     switch query["call"]?.string {
     case "streak":
-      guard let streak = history.streak() else { return nil }
+      guard let streak = try formulas(history).streak() else { return nil }
       var units: [String: JSONValue] = [:]
       for unit in streak.units { units[unit.first.description] = .string(unit.state.rawValue) }
       return [
@@ -301,12 +302,7 @@ struct EngineRun {
         level = .period(try need(history.calendar(nil).span(of: period, containing: day)))
       default: return nil
       }
-      let (now, zone) = try clock
-      let log = context["log_files"]?[try need(query["tracker"]?.string)]
-      let boundary = DayBoundary(
-        zone: try log?["tz"]?.string.map(Stamp.zone) ?? zone,
-        rollover: try log?["rollover"]?.string.map { try need(ClockTime($0)) } ?? dayStartsAt)
-      let formulas = Formulas(history: history, boundary: boundary, now: now)
+      let formulas = try formulas(history)
       var values: [String: JSONValue] = [:]
       for (name, text) in try need(query["formulas"]?.object) {
         guard
@@ -318,9 +314,35 @@ struct EngineRun {
         values[name] = Self.json(value)
       }
       return ["values": .object(values)]
+    case "today":
+      guard let rows = try formulas(history).due() else { return nil }
+      let slug = try need(query["tracker"]?.string)
+      return [
+        "today": .array(
+          rows.map { row in
+            var members: [String: JSONValue] = [
+              "tracker": .string(slug), "state": .string(row.state.rawValue),
+            ]
+            if row.unit != history.today { members["unit"] = .string(row.unit.description) }
+            if let entry = row.entry {
+              members["entry"] = .string("\(entry.day)#\(entry.index + 1)")
+            }
+            return .object(members)
+          })
+      ]
     default:
       return nil
     }
+  }
+
+  /// The formulas of the query's tracker, at the clock's instant and on its log's days.
+  func formulas(_ history: History) throws -> Formulas {
+    let (now, zone) = try clock
+    let log = context["log_files"]?[try need(query["tracker"]?.string)]
+    let boundary = DayBoundary(
+      zone: try log?["tz"]?.string.map(Stamp.zone) ?? zone,
+      rollover: try log?["rollover"]?.string.map { try need(ClockTime($0)) } ?? dayStartsAt)
+    return Formulas(history: history, boundary: boundary, now: now)
   }
 
   /// A `series` call: each bucket of the period over the range, and each logical day's value. A

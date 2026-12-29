@@ -111,7 +111,7 @@ extension Formulas {
       cells: cells,
       whole: bucket(selection, span),
       goal: current, line: nil, trend: [], compare: [], groups: [], table: nil, records: nil,
-      streak: panel.streak ? history.streak() : nil,
+      streak: panel.streak ? streak() : nil,
       summary: summary(cells, values: values))
     if let path = selection.path, let declared = rules.metrics.first(where: { $0.name == path }) {
       result.metric =

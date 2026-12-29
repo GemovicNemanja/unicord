@@ -50,7 +50,7 @@ A panel with `stat: records` lists the tracker's records over its span, from the
 
 - **Declared records** come first, in the order the tracker writes them (`spec/format/judgement.md`, Records). `level: entry` takes each kept entry's value of `of`, one record per value of `group_by`, the groups as they first appear. `day`, `week` and `month` take each calendar bucket's value of `of` and allow no `group_by`. `best` says whether the highest or the lowest wins.
 - **The best day** of the primary follows its `direction`, else the tracker's `polarity`: the highest day for `build`, the lowest for `limit`, and none for `neutral` or a check.
-- **The longest streak** is the tracker's longest run, in its streak's unit, when it keeps a streak.
+- **The longest streak** is the tracker's longest run, in its streak's unit, when it keeps a streak. A streak of intervals has no record, since its units are intervals rather than days ([schedules.md](schedules.md), Streak units).
 - **The longest gap** is the longest run of days without an entry after the first day with one. A gap that reaches yesterday while today has none is open, as it may still grow.
 - Ties keep the earlier record. A day whose value is uncertain sets none. A record nothing has set yet has no value.
 - **Not computed:** a record at `level: row`, with `for_each`, of a path the tracker does not hold, or with a value this reader cannot read. It is listed as not computed, never with a value.

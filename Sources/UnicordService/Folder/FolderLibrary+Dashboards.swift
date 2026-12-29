@@ -112,7 +112,7 @@ extension FolderLibrary {
       (mapped.unit, mapped.duration) = (record.unit, record.duration)
       return mapped
     }
-    panel.streak = result.streak.map {
+    panel.streak = result.streak.flatMap { $0.interval ? nil : $0 }.map {
       StreakToday(
         current: $0.current, best: $0.longest, unit: $0.unit.rawValue, runs: $0.runs.count)
     }

@@ -212,6 +212,35 @@ import UnicordStore
     #expect(try await Self.snapshot(folders)["count"]?.today?.number == 8)
   }
 
+  @Test func showsStreaksOfDuePredicatesAndLeavesOutIntervals() async throws {
+    let folders = try Folders()
+    defer { folders.remove() }
+    try Self.write(
+      folders, "pill", id: "00000000-0000-4000-8000-000000000010",
+      keys: """
+        value: {kind: check}
+        schedule:
+          - {from: 2026-12-01, due: "mod(days_between(date('2026-12-01'), d), 7) < 5"}
+        streak: {enabled: true}
+        """,
+      days: (1...12).filter { $0 % 7 != 6 && $0 % 7 != 0 }.map {
+        ("2026-12-\(String(format: "%02d", $0))", ["21:00 done"])
+      })
+    try Self.write(
+      folders, "chores", id: "00000000-0000-4000-8000-000000000011",
+      keys: """
+        value: {kind: check}
+        schedule:
+          - {from: 2026-12-01, after_last_days: 7}
+        streak: {enabled: true}
+        """,
+      days: [("2026-12-10", ["10:00 done"])])
+    let trackers = try await Self.snapshot(folders)
+    // Ten days due and done; the break days between them neither count nor break the run.
+    #expect(trackers["pill"]?.streak == StreakToday(current: 10, best: 10, unit: "day", runs: 1))
+    #expect(try #require(trackers["chores"]).streak == nil)
+  }
+
   @Test func labelsEachGoalByItsPeriodAndMeasure() throws {
     let text =
       "---\nunicord: 1\ntype: tracker\nid: \"00000000-0000-4000-8000-000000000009\"\nname: t\n---\n"

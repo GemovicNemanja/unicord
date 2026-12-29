@@ -1,3 +1,5 @@
+import UnicordFormat
+
 /// A tracker's streak (`PLAN.md` §6.7; `spec/engine/schedules.md`, Streak units): each unit from
 /// the tracker's start to today with its state, the run alive today, the longest run and every
 /// earlier run, which a miss ends but never erases.
@@ -24,8 +26,10 @@ public struct StreakResult: Sendable, Equatable {
     public var length: Int
   }
 
-  /// A day, a week or a month.
+  /// A day, a week or a month; a day for intervals, the days their units span.
   public var unit: Period
+  /// Each unit is one interval of an `after_last` schedule.
+  public var interval: Bool
   public var current: Int
   public var longest: Int
   public var units: [Unit]
@@ -35,17 +39,42 @@ public struct StreakResult: Sendable, Equatable {
 
 extension History {
   /// The tracker's streak; nil when it keeps none, or keeps one this reader does not compute: a
-  /// freeze, a schedule family or threshold it does not evaluate, or a goal of another period
-  /// than the unit.
+  /// freeze, a schedule family or threshold it does not evaluate, a goal of another period than
+  /// the unit, or a `due` predicate, which `Formulas.streak()` judges.
   public func streak() -> StreakResult? {
+    streak(judging: { _, _ in nil })
+  }
+
+  /// The streak, a `due` predicate judged on each day by `judging`.
+  func streak(judging: (Expression, Day) -> FormulaValue?) -> StreakResult? {
     guard let streak = rules.streak, streak.supported, let threshold = streak.threshold else {
       return nil
     }
+    var history = self
+    if settings.backfillsInStreaks == .ignore {
+      history.readings = readings.mapValues { $0.filter { !$0.backfill } }
+    }
     // A schedule decides the unit; a written unit that contradicts it gives way to it.
     let unit: Period
+    var dueDays: DueDays?
+    var onTimeDays: DueDays?
+    var onTime = history
+    onTime.readings = history.readings.mapValues { $0.filter { !$0.backfill } }
     if let schedule = rules.schedule {
-      guard schedule.supported, let natural = schedule.unit else { return nil }
+      guard schedule.supported else { return nil }
+      if schedule.intervals {
+        guard streak.goal == nil else { return nil }
+        return history.intervalStreak(schedule, streak: streak, threshold: threshold)
+      }
+      guard let natural = schedule.unit else { return nil }
       unit = natural
+      if natural == .day {
+        guard let days = history.dueDays(schedule, threshold: threshold, judging: judging),
+          let onTimeOnes = onTime.dueDays(schedule, threshold: threshold, judging: judging)
+        else { return nil }
+        dueDays = days
+        onTimeDays = onTimeOnes
+      }
     } else {
       unit = streak.unit ?? .day
     }
@@ -59,10 +88,6 @@ extension History {
       else { return nil }
       goal = named
     }
-    var history = self
-    if settings.backfillsInStreaks == .ignore {
-      history.readings = readings.mapValues { $0.filter { !$0.backfill } }
-    }
     let origin = [rules.created, history.readings.keys.min()].compactMap { $0 }.min() ?? today
     let calendar = PeriodCalendar(
       weekStart: rules.weekStart ?? settings.weekStartsOn,
@@ -72,14 +97,14 @@ extension History {
     while day <= today, let span = calendar.span(of: unit, containing: day) {
       guard
         var state = history.state(
-          of: span, unit: unit, threshold: threshold, goal: goal, streak: streak)
+          of: span, unit: unit, threshold: threshold, goal: goal, streak: streak,
+          dueDays: dueDays, judging: judging)
       else { return nil }
       var addedLater = false
       if state == .satisfied, settings.backfillsInStreaks == .countMarked {
-        var onTime = history
-        onTime.readings = history.readings.mapValues { $0.filter { !$0.backfill } }
         let without = onTime.state(
-          of: span, unit: unit, threshold: threshold, goal: goal, streak: streak)
+          of: span, unit: unit, threshold: threshold, goal: goal, streak: streak,
+          dueDays: onTimeDays, judging: judging)
         addedLater = without != .satisfied
       }
       if state == .missed, span.last >= today { state = .open }
@@ -90,7 +115,9 @@ extension History {
   }
 
   /// Runs through the units in time order, forgiving and breaking as `PLAN.md` §6.7 orders it.
-  static func runs(_ units: [StreakResult.Unit], unit: Period, streak: Streak) -> StreakResult {
+  static func runs(
+    _ units: [StreakResult.Unit], unit: Period, streak: Streak, interval: Bool = false
+  ) -> StreakResult {
     var units = units
     var runs: [StreakResult.Run] = []
     var alive: StreakResult.Run?
@@ -136,15 +163,18 @@ extension History {
     let current = alive?.length ?? 0
     if let alive { runs.append(alive) }
     return StreakResult(
-      unit: unit, current: current, longest: runs.map(\.length).max() ?? 0, units: units,
-      runs: runs)
+      unit: unit, interval: interval, current: current, longest: runs.map(\.length).max() ?? 0,
+      units: units, runs: runs)
   }
 
   /// One unit's state before forgiveness; nil when the threshold cannot be judged at all.
   func state(
-    of span: DaySpan, unit: Period, threshold: Streak.Threshold, goal: Goal?, streak: Streak
+    of span: DaySpan, unit: Period, threshold: Streak.Threshold, goal: Goal?, streak: Streak,
+    dueDays: DueDays?, judging: (Expression, Day) -> FormulaValue?
   ) -> StreakResult.State? {
-    let closed = span.last < today
+    var closed = span.last < today
+    // The last day the unit may still be met on: its own, or the day before its window closes.
+    var lastOpen = span.last
     let days = (0...span.first.days(to: Swift.min(span.last, today))).map {
       span.first.adding(days: $0)
     }
@@ -156,11 +186,22 @@ extension History {
           return .paused
         }
         switch version.family {
-        case .days(let weekdays):
-          if let weekdays, !weekdays.contains(span.first.weekday) {
+        case .days, .everyDays, .predicate:
+          guard let due = version.due(on: span.first, evaluate: judging) else { return .uncertain }
+          if !due {
+            if dueDays?.lent.contains(span.first) == true { return .notDue }
             return satisfied(days, threshold: threshold) == true ? .bonus : .notDue
           }
+          if let open = dueDays?.units[span.first] {
+            if let closes = open.closes {
+              lastOpen = closes.adding(days: -1)
+              closed = closes <= today
+            } else {
+              closed = false
+            }
+          }
         case .quota(let count, _): quota = count
+        case .interval: return nil
         }
       } else if let first = schedule.versions.first, span.contains(first.from),
         case .quota(let count, _) = first.family
@@ -204,6 +245,8 @@ extension History {
       }
       let needed = Swift.min(quota, span.count - paused)
       met = needed > 0 && done >= needed
+    } else if dueDays?.units[span.first]?.metOn != nil {
+      met = true
     } else {
       met = satisfied(days, threshold: threshold)
     }
@@ -220,8 +263,9 @@ extension History {
       return statuses.contains { $0.contains("skipped") } ? .skipped : .excused
     }
     if !statuses.isEmpty, statuses.allSatisfy({ $0.contains("na") }) { return .na }
-    guard closed else { return .open }
-    if span.last.days(to: today) <= streak.graceDays { return .awaiting }
+    // A unit past its day whose window is still open is due or overdue: awaiting.
+    guard closed else { return span.last < today ? .awaiting : .open }
+    if lastOpen.days(to: today) <= streak.graceDays { return .awaiting }
     return .missed
   }
 

@@ -75,6 +75,23 @@ import UnicordFormat
     #expect(none.records?.map(\.value) == [nil, nil])
   }
 
+  @Test func theLongestStreakFollowsTheScheduleAndLeavesOutIntervals() throws {
+    let panel = "{tracker: t, period: lifetime, stat: records}"
+    // A due predicate is judged through the formulas, so its streak holds a record.
+    let due = try PanelTests.result(
+      "value: {kind: check}\nschedule:\n"
+        + "  - {from: 2026-12-01, due: \"mod(days_between(date('2026-12-01'), d), 2) == 0\"}\n"
+        + "streak: {enabled: true}", ["2026-12-15": ["08:00 done"]], panel: panel)
+    #expect(due.records?.map(\.kind).contains(.longestStreak) == true)
+    // Each unit of an interval streak is one interval, not a day, so no record counts it in days.
+    let interval = try PanelTests.result(
+      "value: {kind: check}\nschedule:\n  - {from: 2026-12-01, after_last_days: 2}\n"
+        + "streak: {enabled: true}",
+      ["2026-12-10": ["08:00 done"], "2026-12-12": ["08:00 done"]], panel: panel)
+    #expect(interval.records?.isEmpty == false)
+    #expect(interval.records?.map(\.kind).contains(.longestStreak) == false)
+  }
+
   @Test func recordsAreDrawnOnlyAsATable() throws {
     for panel in [
       "{tracker: t, chart: bars, stat: records}",

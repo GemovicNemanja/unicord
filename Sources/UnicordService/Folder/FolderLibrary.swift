@@ -410,7 +410,10 @@ extension FolderLibrary {
     let value = reduced.uncertain ? nil : reduced.number.map { Display.value($0, rules) }
     let history = History(
       rules: rules, readings: tracker.readings, today: day, settings: tracker.judgement)
-    let streak = history.streak()
+    let boundary = DayBoundary(zone: zone, rollover: tracker.rollover)
+    let formulas = Formulas(history: history, boundary: boundary, now: Instant(milliseconds: now))
+    // A streak of intervals has no words in the menu, so it is left out.
+    let streak = formulas.streak().flatMap { $0.interval ? nil : $0 }
     let standings = TodayNumbers.goals(
       rules: rules, readings: tracker.readings, today: day, settings: tracker.judgement)
     var goals = standings.map { standing in
@@ -446,8 +449,6 @@ extension FolderLibrary {
       },
       actions: Action.list(frontmatter, rules).map(\.summary), problemCount: tracker.problems,
       schema: TrackerSchema(frontmatter, examples: examples(frontmatter["template"]?.string)))
-    let boundary = DayBoundary(zone: zone, rollover: tracker.rollover)
-    let formulas = Formulas(history: history, boundary: boundary, now: Instant(milliseconds: now))
     summary.metrics = rules.metrics.filter { $0.level != .period }.map { metric in
       // A day metric without a value today shows the latest day of the last 30 that has one.
       let days = metric.level == .day ? (0..<30).map { day.adding(days: -$0) } : [day]
