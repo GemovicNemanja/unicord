@@ -99,6 +99,8 @@ public struct Formulas: Sendable {
     var level: Level
     var depth: Int
     var entry: Reading?
+    /// Names bound to values, as a schedule's `due` binds `d` to the day it judges.
+    var bound: [String: FormulaValue] = [:]
 
     /// The last instant the scope sees: now, or the end of its last day when that is earlier.
     func end(_ formulas: Formulas) -> Int {
@@ -152,6 +154,7 @@ public struct Formulas: Sendable {
 
   /// A bare name: a path's value for the entry or the day, or another metric.
   private func value(of name: String, _ scope: Scope) -> FormulaValue {
+    if let value = scope.bound[name] { return value }
     if let entry = scope.entry {
       // A computed field reads the entry's own values; a formula never reads itself.
       if let field = rules.computed.first(where: { $0.name == name }) {

@@ -29,7 +29,10 @@ Each public type and call is listed here, with the spec section it implements, i
 - **Units** (`spec/format/units.md`, Scopes): `Units` converts through the tracker's own units, then `registry.md`'s (`TrackerRules(_:registry:)`), then the built-in registry, for values, quoted targets and day predicates.
 - **Judgement** (`spec/engine/goals.md`, `schedules.md`, `defaults.md`): `History` holds one tracker's rules, readings, today and `JudgementSettings` (`judgement.first_partial_period`, `judgement.prorate_excused`, `judgement.backfills_in_streaks`, the week start).
   `periods(of:from:through:)` and `current(_:)` give `JudgedPeriod`s, each with its state, value, comparator after conversion and proration, credit and `remaining`. `measure: days` reads `days_meeting` as a goal name or a `DayPredicate`.
-- **Streaks:** `History.streak()` gives a `StreakResult`: every unit with its state, the current run, the longest and every run, by the unit the `Schedule` decides (fixed days, calendar quotas, `paused`) or the file writes; `Streak` reads the threshold, `skip`, `excused`, `never_miss_twice` and `grace_days`.
+- **Schedules** (`spec/engine/schedules.md`): `Schedule` reads each version's `Family` (fixed days by `daily`, `weekdays`, `every_days` or a `due` predicate over `d`; calendar quotas; `after_last` and `after_last_days` intervals, whole days or seconds), its `paused` ranges and its `due_window_days`.
+- **Streaks:** `Formulas.streak()` gives a `StreakResult`: every unit with its state, the current run, the longest and every run, by the unit the `Schedule` decides (a day, a quota's period, or one interval, with `interval` set) or the file writes.
+  `Streak` reads the threshold, `skip`, `excused`, `never_miss_twice` and `grace_days`. `History.streak()` gives the same without a `due` predicate, which it leaves out.
+- **Today states:** `Formulas.due()` gives a tracker's `DueRow`s in their order: each unit `overdue`, `due`, `dueSoon` or `done` today, with its first day and the entry that satisfied it.
 - **Formulas** (`spec/engine/evaluation.md`, What is computed): `TrackerRules.metrics` holds each declared `Metric` with its parsed formula and level, and `computed` the entry's computed fields.
   `Formulas(history:boundary:now:)` evaluates an `Expression` at a day, a bucket or now (`evaluate(_:at:)`), a metric at its level (`metric(_:on:)`, `metric(_:over:)`) and a day metric's series with its gaps (`series(_:from:through:)`), each a `FormulaValue`;
   what it does not compute is `uncertain`.
@@ -39,7 +42,7 @@ Each public type and call is listed here, with the spec section it implements, i
 - **Panels** (`spec/engine/panels.md`): `Panel` resolves a dashboard panel's keys against its tracker's `view` and the defaults, naming `chart_unsupported` and `panel_invalid` and flagging what it does not compute.
   `Formulas.panel(_:)` gives a `PanelResult`: the span, each bucket as a `SeriesBucket` with its coverage, goal state and mark, the whole span, a metric's value, today's goal period and its line, trend, comparison, groups, streak and the `Summary` a sentence states. `Formulas.buckets(_:of:from:through:calendar:)` runs a `Selection` over buckets alone.
   A query panel's keys are a `Query`; its result's `table` is a `PanelResult.Table`, a row a group with its size and its value in each column (`panels.md`, Query panels).
-- **Uncertain, never guessed:** a reducer, goal measure, filter, schedule family or streak rule these types do not compute makes its number uncertain; a freeze, a due window or a goal whose period is not the streak's unit leaves the streak out.
+- **Uncertain, never guessed:** a reducer, goal measure, filter, schedule family or streak rule these types do not compute makes its number uncertain; a freeze, a sub-day interval, a paused interval or a goal whose period is not the streak's unit leaves the streak out, and a partitioned tracker its Today rows.
 
 ## Internal patterns
 
@@ -52,7 +55,7 @@ Each public type and call is listed here, with the spec section it implements, i
 
 - Tests in `Tests/UnicordEngineTests/` run every `spec/engine` case through the real parser into an in-memory port, except time cases, which call the time rules directly; list each manifest here as it is used.
 - Manifests loaded: `spec/engine/fixtures/time.json` (`TimeCaseTests`, every case and variant). Settings a time case does not write take their defaults from `spec/settings/catalogue/time.json`.
-- `EngineCaseTests` runs every `goal`, `streak` and `evaluate` case and variant of every other manifest (a formula case without a tracker over an empty one), building each scenario's trackers and logs through `FileLoader` and `EntryLine`.
+- `EngineCaseTests` runs every `goal`, `streak`, `evaluate`, `series` and `today` case and variant of every other manifest (a formula case without a tracker over an empty one), building each scenario's trackers and logs through `FileLoader` and `EntryLine`.
   The cases it does not compute yet wait in `engineCasesAheadOfCode`, each of which must exist and still fail. `JudgementSettingsTests` holds the honouring tests the catalogue names for the three `judgement.*` keys the engine reads.
 - `TimeTests` checks civil dates against Foundation's Gregorian calendar and, over two years, that every instant lies in its own day's window in zones with one-hour, 30-minute and no offset changes. `TimeSettingsTests` holds the honouring tests the settings catalogue names for the three `time.*` keys the engine reads.
 - Named time zones, including one with a 30-minute daylight saving shift; never the machine's zone.

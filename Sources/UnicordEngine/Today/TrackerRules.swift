@@ -177,7 +177,7 @@ public struct TrackerRules: Sendable, Equatable {
       Goal(name: member.key, versions: (member.value.items ?? []).compactMap(GoalVersion.init))
     }
     streak = tracker["streak"].flatMap(Streak.init)
-    schedule = tracker["schedule"].map(Schedule.init)
+    schedule = tracker["schedule"].map { Schedule($0, units: units) }
     metrics = (tracker["metrics"]?.members ?? []).map { Metric($0.key, $0.value, units: units) }
     computed = (tracker["computed"]?.members ?? []).map { Metric($0.key, $0.value, units: units) }
   }
@@ -454,31 +454,52 @@ public struct Streak: Sendable, Equatable {
   }
 }
 
-/// A tracker's schedule as far as streaks read it: fixed days (`daily`, `weekdays`) and calendar
-/// quotas (`count: N, per: week | month`), each version with its `paused` ranges
-/// (`spec/engine/schedules.md`). Any other family or modifier leaves it unsupported.
+/// A tracker's schedule as far as streaks and Today read it: fixed days (`daily`, `weekdays`,
+/// `every_days`, a `due` predicate over `d`), calendar quotas (`count: N, per: week | month`) and
+/// intervals (`after_last`, `after_last_days`), each version with its `paused` ranges and
+/// `due_window_days` (`spec/engine/schedules.md`). Any other family or modifier leaves it
+/// unsupported.
 public struct Schedule: Sendable, Equatable {
   public enum Family: Sendable, Equatable {
     /// Due on the weekdays given, every day when nil.
     case days(Set<Weekday>?)
+    /// Due on the version's `from` and every `n`th day after it.
+    case everyDays(Int)
+    /// Due on each day the predicate over `d` holds.
+    case predicate(Expression)
     /// Due `count` times in each calendar period.
     case quota(Int, per: Period)
+    /// Due a time after the last satisfying entry.
+    case interval(Interval)
+  }
+
+  /// How long after the last satisfying entry an interval falls due.
+  public enum Interval: Sendable, Equatable {
+    /// Whole logical days after the entry's day.
+    case days(Int)
+    /// Seconds after the entry's instant.
+    case seconds(Int)
   }
 
   public struct Version: Sendable, Equatable {
     public var from: Day
     public var family: Family
     public var paused: [DaySpan]
+    /// `due_window_days`, nil when the version does not write it.
+    public var window: Int?
   }
 
   public var versions: [Version]
   /// False when a version uses a family or modifier this reader does not evaluate.
   public var supported: Bool
 
-  init(_ written: Value) {
+  init(_ written: Value, units: Units = Units()) {
     var versions: [Version] = []
     var supported = true
-    let modifiers: Set<String> = ["from", "daily", "weekdays", "count", "per", "paused"]
+    let modifiers: Set<String> = [
+      "from", "daily", "weekdays", "count", "per", "every_days", "due", "after_last",
+      "after_last_days", "paused", "due_window_days",
+    ]
     for item in written.items ?? [] {
       guard let from = item["from"]?.string.flatMap({ Day($0) }) else {
         supported = false
@@ -489,25 +510,57 @@ public struct Schedule: Sendable, Equatable {
         let ends = (range.items ?? []).compactMap { $0.string.flatMap { Day($0) } }
         return ends.count == 2 ? DaySpan(first: ends[0], last: ends[1]) : nil
       }
-      let family: Family
-      if item["daily"]?.bool == true {
-        family = .days(nil)
-      } else if let days = item["weekdays"]?.items {
-        family = .days(Set(days.compactMap { $0.string.flatMap { Weekday(word: $0) } }))
-      } else if let count = item["count"]?.integer, count > 0,
-        let per = item["per"]?.string.flatMap(Period.init(rawValue:)), per == .week || per == .month
-      {
-        family = .quota(count, per: per)
-      } else {
+      var window: Int?
+      if let written = item["due_window_days"] {
+        guard let days = written.integer, days >= 0 else {
+          supported = false
+          continue
+        }
+        window = days
+      }
+      guard let family = Self.family(item, units: units) else {
         supported = false
         continue
       }
-      versions.append(Version(from: from, family: family, paused: paused))
+      versions.append(Version(from: from, family: family, paused: paused, window: window))
     }
     self.versions = versions.sorted { $0.from < $1.from }
-    // One natural unit: every version fixed-day, or every version a quota of one period.
+    // One natural unit: every version fixed-day, every version a quota of one period, or every
+    // version an interval.
     let units = Set(self.versions.map(\.unit))
     self.supported = supported && !versions.isEmpty && units.count == 1
+  }
+
+  /// The frequency a version writes; nil for one this reader does not evaluate, such as a
+  /// parameter written as an expression.
+  static func family(_ item: Value, units: Units) -> Family? {
+    if item["daily"]?.bool == true { return .days(nil) }
+    if let days = item["weekdays"]?.items {
+      return .days(Set(days.compactMap { $0.string.flatMap { Weekday(word: $0) } }))
+    }
+    if let count = item["count"]?.integer, count > 0,
+      let per = item["per"]?.string.flatMap(Period.init(rawValue:)), per == .week || per == .month
+    {
+      return .quota(count, per: per)
+    }
+    if let every = item["every_days"] {
+      return every.integer.flatMap { $0 > 0 ? .everyDays($0) : nil }
+    }
+    if let due = item["due"] {
+      return due.string.flatMap { try? Expression.parse($0, units: units.registry) }
+        .map(Family.predicate)
+    }
+    if let days = item["after_last_days"] {
+      return days.integer.flatMap { $0 > 0 ? .interval(.days($0)) : nil }
+    }
+    // A duration of whole days counts logical days; any other counts from the entry's instant.
+    guard let text = item["after_last"]?.string, !text.hasPrefix("="),
+      let seconds = Reading.seconds(text), seconds >= 1, seconds == seconds.rounded()
+    else { return nil }
+    if text.dropLast().allSatisfy(\.isNumber), text.last == "d" {
+      return .interval(.days(Int(seconds) / 86_400))
+    }
+    return .interval(.seconds(Int(seconds)))
   }
 
   /// The version in force on a day: the last one whose `from` is not after it.
@@ -515,17 +568,43 @@ public struct Schedule: Sendable, Equatable {
     versions.last { $0.from <= day }
   }
 
-  /// The schedule's natural streak unit: a day for fixed days, the period for quotas.
+  /// The schedule's natural streak unit: a day for fixed days, the period for quotas, nil for
+  /// intervals, whose unit is one interval.
   public var unit: Period? {
     versions.first?.unit
+  }
+
+  /// Whether every version is an interval.
+  public var intervals: Bool {
+    guard case .interval? = versions.first?.family else { return false }
+    return true
   }
 }
 
 extension Schedule.Version {
-  var unit: Period {
+  var unit: Period? {
     switch family {
-    case .days: .day
+    case .days, .everyDays, .predicate: .day
     case .quota(_, let per): per
+    case .interval: nil
+    }
+  }
+
+  /// Whether a fixed-day version is due on `day`; nil for a quota or an interval, and for a
+  /// predicate `evaluate` cannot judge. A paused day is not due.
+  func due(on day: Day, evaluate: (Expression, Day) -> FormulaValue?) -> Bool? {
+    guard day >= from else { return false }
+    if paused.contains(where: { $0.contains(day) }) { return false }
+    switch family {
+    case .days(let weekdays): return weekdays?.contains(day.weekday) ?? true
+    case .everyDays(let every): return from.days(to: day) % every == 0
+    case .predicate(let expression):
+      switch evaluate(expression, day) {
+      case .bool(let holds)?: return holds
+      case .null?: return false
+      default: return nil
+      }
+    case .quota, .interval: return nil
     }
   }
 }

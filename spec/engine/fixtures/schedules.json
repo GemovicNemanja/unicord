@@ -1,6 +1,6 @@
 {
   "formatVersion": 1,
-  "description": "Streak defaults, slot matching by window, due windows and the overdue state on fixed-day and quota versions, goals that count days, streak units with skips, pauses, quotas and forgiveness, and the all-goals-met reading (schedules.md, defaults.md).",
+  "description": "Streak defaults, slot matching by window, every_days, due predicates and interval schedules, due windows and the overdue state on fixed-day, quota and interval versions, Today states, goals that count days, streak units with skips, pauses, quotas and forgiveness, and the all-goals-met reading (schedules.md, defaults.md).",
   "cases": [
     {
       "name": "streak-defaults-without-forgiveness",
@@ -155,6 +155,272 @@
           "clock": { "now": "2026-12-05T12:00:00+01:00", "zone": "Europe/Belgrade" },
           "logs": { "monthly": { "2026-12-05": ["10:00 done"] } },
           "expected": { "today": [{ "tracker": "monthly", "state": "done", "entry": "2026-12-05#1" }] }
+        }
+      ]
+    },
+    {
+      "name": "every-days-from-the-version-start",
+      "covers": "schedules.md, due days: every_days is due on the version's from and every nth day after it; the days between are not due, or a bonus when done",
+      "input": {
+        "json": {
+          "clock": { "now": "2026-12-12T09:00:00+01:00", "zone": "Europe/Belgrade" },
+          "trackers": {
+            "practice": "value: {kind: check}\ncreated: 2026-12-01\nschedule:\n  - {from: 2026-12-01, every_days: 3}\nstreak: {enabled: true}\n"
+          },
+          "logs": {
+            "practice": {
+              "2026-12-01": ["08:00 done"],
+              "2026-12-04": ["08:00 done"],
+              "2026-12-06": ["08:00 done"],
+              "2026-12-10": ["08:00 done"]
+            }
+          }
+        }
+      },
+      "query": { "call": "streak", "tracker": "practice" },
+      "expected": {
+        "current": 1,
+        "longest": 2,
+        "units": {
+          "2026-12-01": "satisfied",
+          "2026-12-02": "notDue",
+          "2026-12-04": "satisfied",
+          "2026-12-06": "bonus",
+          "2026-12-07": "missed",
+          "2026-12-10": "satisfied",
+          "2026-12-12": "notDue"
+        }
+      },
+      "variants": [
+        {
+          "name": "today-on-a-due-day",
+          "clock": { "now": "2026-12-13T09:00:00+01:00", "zone": "Europe/Belgrade" },
+          "query": { "call": "today", "tracker": "practice" },
+          "expected": { "today": [{ "tracker": "practice", "state": "due" }] }
+        },
+        {
+          "name": "today-done",
+          "clock": { "now": "2026-12-13T20:00:00+01:00", "zone": "Europe/Belgrade" },
+          "logs": { "practice": { "2026-12-10": ["08:00 done"], "2026-12-13": ["19:00 done"] } },
+          "query": { "call": "today", "tracker": "practice" },
+          "expected": { "today": [{ "tracker": "practice", "state": "done", "entry": "2026-12-13#1" }] }
+        },
+        {
+          "name": "today-not-due",
+          "query": { "call": "today", "tracker": "practice" },
+          "expected": { "today": [] }
+        }
+      ]
+    },
+    {
+      "name": "due-predicate-on-and-off",
+      "covers": "schedules.md, due days and due windows: a due predicate over d with mod and days_between, four days on and two off, repeating; a missed day stays due inside its window and a break day's entry meets it",
+      "input": {
+        "json": {
+          "clock": { "now": "2026-12-13T09:00:00+01:00", "zone": "Europe/Belgrade" },
+          "trackers": {
+            "pill": "value: {kind: check}\ncreated: 2026-12-01\nschedule:\n  - {from: 2026-12-01, due: \"mod(days_between(date('2026-12-01'), d), 6) < 4\"}\nstreak: {enabled: true}\n"
+          },
+          "logs": {
+            "pill": {
+              "2026-12-01..2026-12-04": ["21:00 done"],
+              "2026-12-07..2026-12-09": ["21:00 done"],
+              "2026-12-11": ["21:00 done"]
+            }
+          }
+        }
+      },
+      "query": { "call": "streak", "tracker": "pill" },
+      "expected": {
+        "current": 0,
+        "longest": 7,
+        "units": {
+          "2026-12-04": "satisfied",
+          "2026-12-05": "notDue",
+          "2026-12-07": "satisfied",
+          "2026-12-10": "missed",
+          "2026-12-11": "bonus",
+          "2026-12-12": "notDue",
+          "2026-12-13": "open"
+        }
+      },
+      "variants": [
+        {
+          "name": "today-on-a-due-day",
+          "query": { "call": "today", "tracker": "pill" },
+          "expected": { "today": [{ "tracker": "pill", "state": "due" }] }
+        },
+        {
+          "name": "today-on-a-break-day",
+          "clock": { "now": "2026-12-12T09:00:00+01:00", "zone": "Europe/Belgrade" },
+          "query": { "call": "today", "tracker": "pill" },
+          "expected": { "today": [] }
+        },
+        {
+          "name": "a-missed-day-stays-due-in-its-window",
+          "clock": { "now": "2026-12-11T09:00:00+01:00", "zone": "Europe/Belgrade" },
+          "trackers": {
+            "pill": "value: {kind: check}\ncreated: 2026-12-01\nschedule:\n  - {from: 2026-12-01, due: \"mod(days_between(date('2026-12-01'), d), 6) < 4\", due_window_days: 1}\nstreak: {enabled: true}\n"
+          },
+          "logs": { "pill": { "2026-12-01..2026-12-04": ["21:00 done"], "2026-12-07..2026-12-09": ["21:00 done"] } },
+          "query": { "call": "today", "tracker": "pill" },
+          "expected": { "today": [{ "tracker": "pill", "unit": "2026-12-10", "state": "due" }] }
+        },
+        {
+          "name": "overdue-after-its-window",
+          "clock": { "now": "2026-12-12T09:00:00+01:00", "zone": "Europe/Belgrade" },
+          "trackers": {
+            "pill": "value: {kind: check}\ncreated: 2026-12-01\nschedule:\n  - {from: 2026-12-01, due: \"mod(days_between(date('2026-12-01'), d), 6) < 4\", due_window_days: 1}\nstreak: {enabled: true}\n"
+          },
+          "logs": { "pill": { "2026-12-01..2026-12-04": ["21:00 done"], "2026-12-07..2026-12-09": ["21:00 done"] } },
+          "query": { "call": "today", "tracker": "pill" },
+          "expected": { "today": [{ "tracker": "pill", "unit": "2026-12-10", "state": "overdue" }] }
+        },
+        {
+          "name": "met-on-a-break-day",
+          "trackers": {
+            "pill": "value: {kind: check}\ncreated: 2026-12-01\nschedule:\n  - {from: 2026-12-01, due: \"mod(days_between(date('2026-12-01'), d), 6) < 4\", due_window_days: 1}\nstreak: {enabled: true}\n"
+          },
+          "expected": { "current": 8, "units": { "2026-12-10": "satisfied", "2026-12-11": "notDue", "2026-12-13": "open" } }
+        }
+      ]
+    },
+    {
+      "name": "after-last-days-due-and-overdue",
+      "covers": "schedules.md, intervals, due windows, Today states and streak units: due 7 days after the last entry, due soon 2 days before, due through n days more, then overdue; an early entry restarts it; one interval per streak unit, missed when done after its window",
+      "input": {
+        "json": {
+          "clock": { "now": "2026-12-09T09:00:00+01:00", "zone": "Europe/Belgrade" },
+          "trackers": {
+            "plants": "value: {kind: check}\ncreated: 2026-12-01\nschedule:\n  - {from: 2026-12-01, after_last_days: 7, due_window_days: 2}\n"
+          },
+          "logs": { "plants": { "2026-12-03": ["10:00 done"] } }
+        }
+      },
+      "query": { "call": "today", "tracker": "plants" },
+      "expected": { "today": [{ "tracker": "plants", "unit": "2026-12-10", "state": "dueSoon" }] },
+      "variants": [
+        {
+          "name": "due-on-its-day",
+          "clock": { "now": "2026-12-10T09:00:00+01:00", "zone": "Europe/Belgrade" },
+          "expected": { "today": [{ "tracker": "plants", "state": "due" }] }
+        },
+        {
+          "name": "due-inside-the-window",
+          "clock": { "now": "2026-12-12T09:00:00+01:00", "zone": "Europe/Belgrade" },
+          "expected": { "today": [{ "tracker": "plants", "unit": "2026-12-10", "state": "due" }] }
+        },
+        {
+          "name": "overdue-after-the-window",
+          "clock": { "now": "2026-12-13T09:00:00+01:00", "zone": "Europe/Belgrade" },
+          "expected": { "today": [{ "tracker": "plants", "unit": "2026-12-10", "state": "overdue" }] }
+        },
+        {
+          "name": "an-early-entry-restarts-it",
+          "clock": { "now": "2026-12-13T09:00:00+01:00", "zone": "Europe/Belgrade" },
+          "logs": { "plants": { "2026-12-03": ["10:00 done"], "2026-12-08": ["10:00 done"] } },
+          "expected": { "today": [{ "tracker": "plants", "unit": "2026-12-15", "state": "dueSoon" }] }
+        },
+        {
+          "name": "done-today",
+          "clock": { "now": "2026-12-13T12:00:00+01:00", "zone": "Europe/Belgrade" },
+          "logs": { "plants": { "2026-12-03": ["10:00 done"], "2026-12-13": ["10:00 done"] } },
+          "expected": { "today": [{ "tracker": "plants", "state": "done", "entry": "2026-12-13#1" }] }
+        },
+        {
+          "name": "not-due-yet",
+          "clock": { "now": "2026-12-06T09:00:00+01:00", "zone": "Europe/Belgrade" },
+          "expected": { "today": [] }
+        },
+        {
+          "name": "due-from-the-start",
+          "clock": { "now": "2026-12-04T09:00:00+01:00", "zone": "Europe/Belgrade" },
+          "logs": { "plants": null },
+          "expected": { "today": [{ "tracker": "plants", "unit": "2026-12-01", "state": "overdue" }] }
+        },
+        {
+          "name": "written-as-a-duration",
+          "clock": { "now": "2026-12-13T09:00:00+01:00", "zone": "Europe/Belgrade" },
+          "trackers": {
+            "plants": "value: {kind: check}\ncreated: 2026-12-01\nschedule:\n  - {from: 2026-12-01, after_last: \"7d\", due_window_days: 2}\n"
+          },
+          "expected": { "today": [{ "tracker": "plants", "unit": "2026-12-10", "state": "overdue" }] }
+        },
+        {
+          "name": "streak-done-late-breaks",
+          "clock": { "now": "2026-12-20T09:00:00+01:00", "zone": "Europe/Belgrade" },
+          "trackers": {
+            "plants": "value: {kind: check}\ncreated: 2026-12-01\nschedule:\n  - {from: 2026-12-01, after_last_days: 7, due_window_days: 2}\nstreak: {enabled: true}\n"
+          },
+          "logs": { "plants": { "2026-12-01": ["10:00 done"], "2026-12-08": ["10:00 done"], "2026-12-18": ["10:00 done"] } },
+          "query": { "call": "streak", "tracker": "plants" },
+          "expected": {
+            "current": 0,
+            "longest": 2,
+            "units": { "2026-12-01": "satisfied", "2026-12-02": "satisfied", "2026-12-09": "missed", "2026-12-19": "open" }
+          }
+        },
+        {
+          "name": "streak-missed-once-overdue",
+          "clock": { "now": "2026-12-18T09:00:00+01:00", "zone": "Europe/Belgrade" },
+          "trackers": {
+            "plants": "value: {kind: check}\ncreated: 2026-12-01\nschedule:\n  - {from: 2026-12-01, after_last_days: 7, due_window_days: 2}\nstreak: {enabled: true}\n"
+          },
+          "logs": { "plants": { "2026-12-01": ["10:00 done"], "2026-12-08": ["10:00 done"] } },
+          "query": { "call": "streak", "tracker": "plants" },
+          "expected": { "current": 0, "longest": 2, "units": { "2026-12-09": "missed" } }
+        },
+        {
+          "name": "streak-awaiting-in-grace",
+          "clock": { "now": "2026-12-18T09:00:00+01:00", "zone": "Europe/Belgrade" },
+          "trackers": {
+            "plants": "value: {kind: check}\ncreated: 2026-12-01\nschedule:\n  - {from: 2026-12-01, after_last_days: 7, due_window_days: 2}\nstreak: {enabled: true, grace_days: 1}\n"
+          },
+          "logs": { "plants": { "2026-12-01": ["10:00 done"], "2026-12-08": ["10:00 done"] } },
+          "query": { "call": "streak", "tracker": "plants" },
+          "expected": { "current": 2, "units": { "2026-12-09": "awaiting" } }
+        }
+      ]
+    },
+    {
+      "name": "after-last-hours-due-at-an-instant",
+      "covers": "schedules.md, intervals and Today states: a sub-day interval falls due at the last entry's instant plus the duration, due soon before it on its day, and overdue from the next logical day",
+      "input": {
+        "json": {
+          "clock": { "now": "2026-12-15T12:30:00+01:00", "zone": "Europe/Belgrade" },
+          "trackers": {
+            "feed": "value: {kind: check}\ncreated: 2026-12-15\nschedule:\n  - {from: 2026-12-15, after_last: \"3h\"}\n"
+          },
+          "logs": { "feed": { "2026-12-15": ["08:00 done"] } }
+        }
+      },
+      "query": { "call": "today", "tracker": "feed" },
+      "expected": { "today": [{ "tracker": "feed", "state": "due" }] },
+      "variants": [
+        {
+          "name": "done-before-it-falls-due",
+          "clock": { "now": "2026-12-15T10:00:00+01:00", "zone": "Europe/Belgrade" },
+          "expected": { "today": [{ "tracker": "feed", "state": "done", "entry": "2026-12-15#1" }] }
+        },
+        {
+          "name": "the-later-entry-counts",
+          "clock": { "now": "2026-12-15T13:00:00+01:00", "zone": "Europe/Belgrade" },
+          "logs": { "feed": { "2026-12-15": ["08:00 done", "11:00 done"] } },
+          "expected": { "today": [{ "tracker": "feed", "state": "done", "entry": "2026-12-15#2" }] }
+        },
+        {
+          "name": "overdue-the-next-day",
+          "clock": { "now": "2026-12-16T09:00:00+01:00", "zone": "Europe/Belgrade" },
+          "expected": { "today": [{ "tracker": "feed", "unit": "2026-12-15", "state": "overdue" }] }
+        },
+        {
+          "name": "due-soon-later-today",
+          "clock": { "now": "2026-12-15T04:30:00+01:00", "zone": "Europe/Belgrade" },
+          "trackers": {
+            "feed": "value: {kind: check}\ncreated: 2026-12-14\nschedule:\n  - {from: 2026-12-14, after_last: \"6h\"}\n"
+          },
+          "logs": { "feed": { "2026-12-14": ["23:00 done"] } },
+          "expected": { "today": [{ "tracker": "feed", "state": "dueSoon" }] }
         }
       ]
     },
