@@ -14,9 +14,13 @@ import Testing
   static let folderGroups = ["library", "samples"]
 
   /// Codes whose cases cannot be format cases: `history_truncated` is an evaluation limit, which
-  /// only the engine's manifests reach. Each must stay registered, and leaves this list once a
-  /// format case expects it.
-  static let casesElsewhere = ["history_truncated"]
+  /// only the engine's manifests reach, and the `settings_*` codes are the settings file's, whose
+  /// cases are `spec/settings`'s. Each must stay registered, and leaves this list once a format
+  /// case expects it.
+  static let casesElsewhere = [
+    "history_truncated", "settings_file_invalid", "settings_key_former", "settings_key_unknown",
+    "settings_scope_invalid", "settings_value_invalid",
+  ]
 
   @Test(arguments: logGroups)
   func everyLogCaseBuildsItsInput(_ group: String) throws {

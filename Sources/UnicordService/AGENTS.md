@@ -10,7 +10,7 @@
 
 ## Boundaries
 
-- **Owns:** operations, their inputs and outputs, errors, access, protected detection and requests, the guidance sections and their caps, settings operations: scopes, broken-file rules and protected keys.
+- **Owns:** operations, their inputs and outputs, errors, access, protected detection and requests, the guidance sections and their caps, settings operations: combining scopes and protected keys. Reading the file, with the broken-file rules, is `UnicordStore`'s.
 - **Depends on:** `UnicordFormat`, `UnicordEngine`, `UnicordStore`; Keel's `KeelSettings` (the catalogue model and combine rules), `KeelText` (diffs) and `KeelMCP` for guidance assembly only.
 - **Must not depend on:** `UnicordMCP`, UI or system UI frameworks.
 - **Platform code:** none beyond what `UnicordStore` hides.
@@ -55,7 +55,8 @@ Each public type and operation is listed here, with the spec section it implemen
 - A use settles a template's switches before binding its params (`TemplateSwitches.swift`): it cuts every mapping whose `only_if` does not hold, every member or list item that refers to an empty optional param, and every list or mapping left empty, from the template's bytes, so what it keeps is written as the template writes it.
 - A use makes every file it writes, and every panel, before its first write, so a failure leaves the folder unchanged.
 - A linked panel is checked on use against a probe folder: the data folder's definitions with the files the use adds, and a dashboard holding the panel alone under a name and id no file takes, loaded through `FolderLoader` (`TemplateLinks.swift`). The probe is never written.
-- Today's numbers read the folder's `registry.md` units with each tracker's own, and judge with the `judgement.*` defaults until settings are read.
+- Today's numbers read the folder's `registry.md` units with each tracker's own, and judge with the `judgement.*` settings in force for each tracker; a tracker without `day.rollover` starts its days, and its new logs, at `time.day_starts_at`.
+- Each folder read reads `unicord.yaml` again after the library's last read (`settings()`), which stands for what the new read refuses, and lists its problems under the path `unicord.yaml` with the folder's. `SettingsRead.value(_:tracker:agent:)` combines the scopes (`spec/settings/README.md`, Combining scopes) and gives nothing for a protected key, whose value in force is the protected flow's.
 
 ## Test expectations
 

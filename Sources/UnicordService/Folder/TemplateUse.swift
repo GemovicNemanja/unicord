@@ -173,7 +173,7 @@ extension FolderLibrary {
     let order = { (s: TemplateSummary) in
       (packs[s.pack]??["order"]?.integer ?? .max, s.pack, s.name.lowercased())
     }
-    let today = DayBoundary(zone: zone, rollover: Self.defaultRollover)
+    let today = DayBoundary(zone: zone, rollover: settings().dayStartsAt)
       .day(containing: Instant(milliseconds: clock())).description
     // The linked panels other templates offer each one, against the folder as it is now.
     let folder = (try? definitionFiles()).map(FolderLoader.load)
@@ -241,7 +241,7 @@ extension FolderLibrary {
     }) {
       throw .invalidArguments(unknown)
     }
-    let today = DayBoundary(zone: zone, rollover: Self.defaultRollover)
+    let today = DayBoundary(zone: zone, rollover: settings().dayStartsAt)
       .day(containing: Instant(milliseconds: clock())).description
     let values = try found.values(params, preset: preset, today: today)
     let template = try found.settled(values)

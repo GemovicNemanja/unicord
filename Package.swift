@@ -15,6 +15,13 @@ let formatSpec = [
   "registry.schema.json", "template.schema.json", "pack.schema.json", "dashboard.schema.json",
   "device.schema.json", "units.json",
 ]
+// The settings catalogue, one file per section of the settings file, compiled into the store from
+// spec/settings/catalogue through the target's links.
+let settingsCatalogue = [
+  "agents", "app", "authoring", "backups", "data", "history", "judgement", "mcp", "menu_bar",
+  "notifications", "privacy", "quick_log", "reminders", "review", "shortcuts", "time", "timers",
+  "units", "widgets",
+]
 
 var products: [Product] = [
   .library(name: "UnicordFormat", targets: ["UnicordFormat"]),
@@ -49,11 +56,15 @@ var targets: [Target] = [
       name: "UnicordStore",
       dependencies: [
         "UnicordFormat", "UnicordEngine", .product(name: "KeelFiles", package: "keel"), watch,
+        .product(name: "KeelSettings", package: "keel"), yaml,
       ],
-      exclude: rules),
+      exclude: rules, resources: settingsCatalogue.map { .embedInCode("Catalogue/\($0).json") }),
     .target(
       name: "UnicordService",
-      dependencies: ["UnicordFormat", "UnicordEngine", "UnicordStore"],
+      dependencies: [
+        "UnicordFormat", "UnicordEngine", "UnicordStore",
+        .product(name: "KeelSettings", package: "keel"),
+      ],
       exclude: rules),
     // The error registry and the tool schemas are compiled in from spec/mcp through the target's
     // links, and the product version from apps/macos/Config, so each has one home.
@@ -71,7 +82,9 @@ var targets: [Target] = [
       name: "unicord-eval",
       dependencies: ["UnicordFormat", "UnicordEngine", "UnicordMCP"],
       exclude: rules),
-    .testTarget(name: "UnicordStoreTests", dependencies: ["UnicordStore", watch, fixtures]),
+    .testTarget(
+      name: "UnicordStoreTests",
+      dependencies: ["UnicordStore", watch, fixtures, .product(name: "KeelSettings", package: "keel")]),
     .testTarget(name: "UnicordServiceTests", dependencies: ["UnicordService", fixtures]),
     .testTarget(
       name: "UnicordMCPTests",

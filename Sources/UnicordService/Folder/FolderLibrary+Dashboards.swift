@@ -29,9 +29,10 @@ extension FolderLibrary {
       return panel
     }
     let rules = tracker.rules
-    let day = today(rules, now: now)
-    let history = History(rules: rules, readings: tracker.readings, today: day)
-    let boundary = DayBoundary(zone: zone, rollover: rules.rollover ?? Self.defaultRollover)
+    let day = today(tracker, now: now)
+    let history = History(
+      rules: rules, readings: tracker.readings, today: day, settings: tracker.judgement)
+    let boundary = DayBoundary(zone: zone, rollover: tracker.rollover)
     let formulas = Formulas(history: history, boundary: boundary, now: Instant(milliseconds: now))
     let result = formulas.panel(Panel(written, dashboardPeriod: period, rules: rules))
     let resolved = result.panel

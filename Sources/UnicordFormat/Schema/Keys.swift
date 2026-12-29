@@ -1,6 +1,6 @@
 /// How a key that its place does not allow is classified (`spec/format/conventions.md`, The closed
 /// schema in two tiers).
-enum KeyClass: Sendable, Hashable {
+public enum KeyClass: Sendable, Hashable {
   /// A key the place allows.
   case known
   /// A key reserved at the place for a later version: `field_reserved_newer`, ignored.
@@ -10,7 +10,7 @@ enum KeyClass: Sendable, Hashable {
   /// Anything else: `field_unknown_newer`, ignored.
   case newer
 
-  static func of(_ key: String, allowed: [String], reserved: Set<String>) -> KeyClass {
+  public static func of(_ key: String, allowed: [String], reserved: Set<String>) -> KeyClass {
     if allowed.contains(key) { return .known }
     if reserved.contains(key) { return .reserved }
     let scalars = Array(key.unicodeScalars)

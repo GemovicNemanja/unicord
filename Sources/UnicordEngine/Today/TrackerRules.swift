@@ -188,7 +188,7 @@ public struct TrackerRules: Sendable, Equatable {
     return TrackerRules(definition, primary: path, units: units)
   }
 
-  /// The rollover a tracker without `day.rollover` takes while settings are not read: the default
+  /// The rollover a tracker without `day.rollover` takes when the settings give none: the default
   /// of `time.day_starts_at`.
   public static let defaultRollover = ClockTime(secondsSinceMidnight: 4 * 3600)
 

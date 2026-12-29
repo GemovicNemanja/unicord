@@ -14,6 +14,8 @@ public final class FolderLibrary: Library {
     var watch: FolderWatch?
     /// The built-in tracker templates' example lines, by template reference, once read.
     var examples: [String: [String]]?
+    /// The last read of the settings file, whose values stand for what a later read refuses.
+    var settings: SettingsRead?
   }
 
   let data: URL
@@ -23,8 +25,6 @@ public final class FolderLibrary: Library {
   let clock: @Sendable () -> Int
   let watchSource: FolderWatch.Source
   let state: Mutex<State>
-
-  static let defaultRollover = TrackerRules.defaultRollover
 
   /// - Parameters:
   ///   - data: the data folder.
@@ -121,6 +121,10 @@ struct TrackerFile {
   let slug: String
   let frontmatter: Value
   let rules: TrackerRules
+  /// Where its days start: its own `day.rollover`, else `time.day_starts_at`.
+  var rollover = TrackerRules.defaultRollover
+  /// The `judgement.*` settings in force for it.
+  var judgement = JudgementSettings.defaults
   var readings: [Day: [Reading]] = [:]
   var problems = 0
   var logs: [LogFile] = []
@@ -206,6 +210,12 @@ extension FolderLibrary {
     }
     let loaded = FolderRead.load(files)
     var view = FolderView()
+    let settings = settings()
+    view.problems = settings.problems.map {
+      ProblemSummary(
+        path: SettingsRead.file, code: $0.code, message: $0.message,
+        severity: $0.severity == .error ? .error : .warning)
+    }
     view.registry = loaded.first { $0.path == "registry.md" }?.frontmatter
     view.dashboards = loaded.compactMap { file in
       file.path.hasPrefix("dashboards/") && file.type == "dashboard" && file.status == .kept
@@ -222,11 +232,12 @@ extension FolderLibrary {
         guard frontmatter["archived"] == nil || frontmatter["archived"]?.bool == false else {
           continue
         }
+        let rules = TrackerRules(frontmatter, registry: view.registry)
         trackers.append(
           TrackerFile(
-            path: file.path, slug: slug, frontmatter: frontmatter,
-            rules: TrackerRules(frontmatter, registry: view.registry))
-        )
+            path: file.path, slug: slug, frontmatter: frontmatter, rules: rules,
+            rollover: rules.rollover ?? settings.dayStartsAt,
+            judgement: settings.judgement(for: slug)))
       } else {
         leftOut[file.path] = view.leftOut.count
         if let id = file.read.frontmatter.flatMap({ Value($0)["id"]?.string }) {
@@ -352,7 +363,7 @@ extension FolderLibrary {
   ) {
     let zone = frontmatter["tz"]?.string.flatMap { Zone(identifier: $0) } ?? self.zone
     let rollover =
-      frontmatter["rollover"]?.string.flatMap { ClockTime($0) } ?? Self.defaultRollover
+      frontmatter["rollover"]?.string.flatMap { ClockTime($0) } ?? tracker.rollover
     let boundary = DayBoundary(zone: zone, rollover: rollover)
     for day in log.days {
       guard let date = Day(day.date) else { continue }
@@ -380,9 +391,8 @@ extension FolderLibrary {
   }
 
   /// The logical day of `now` for a tracker in the device's zone.
-  func today(_ rules: TrackerRules, now: Int) -> Day {
-    DayBoundary(zone: zone, rollover: rules.rollover ?? Self.defaultRollover)
-      .day(containing: Instant(milliseconds: now))
+  func today(_ tracker: TrackerFile, now: Int) -> Day {
+    DayBoundary(zone: zone, rollover: tracker.rollover).day(containing: Instant(milliseconds: now))
   }
 
   public func snapshot() async -> LibrarySnapshot {
@@ -395,12 +405,14 @@ extension FolderLibrary {
 
   func summary(_ tracker: TrackerFile, now: Int) -> TrackerToday {
     let rules = tracker.rules
-    let day = today(rules, now: now)
+    let day = today(tracker, now: now)
     let reduced = TodayNumbers.today(rules: rules, readings: tracker.readings, today: day)
     let value = reduced.uncertain ? nil : reduced.number.map { Display.value($0, rules) }
-    let history = History(rules: rules, readings: tracker.readings, today: day)
+    let history = History(
+      rules: rules, readings: tracker.readings, today: day, settings: tracker.judgement)
     let streak = history.streak()
-    let standings = TodayNumbers.goals(rules: rules, readings: tracker.readings, today: day)
+    let standings = TodayNumbers.goals(
+      rules: rules, readings: tracker.readings, today: day, settings: tracker.judgement)
     var goals = standings.map { standing in
       GoalToday(
         name: standing.name, label: Display.goal(standing, rules), fraction: standing.fraction,
@@ -434,7 +446,7 @@ extension FolderLibrary {
       },
       actions: Action.list(frontmatter, rules).map(\.summary), problemCount: tracker.problems,
       schema: TrackerSchema(frontmatter, examples: examples(frontmatter["template"]?.string)))
-    let boundary = DayBoundary(zone: zone, rollover: rules.rollover ?? Self.defaultRollover)
+    let boundary = DayBoundary(zone: zone, rollover: tracker.rollover)
     let formulas = Formulas(history: history, boundary: boundary, now: Instant(milliseconds: now))
     summary.metrics = rules.metrics.filter { $0.level != .period }.map { metric in
       // A day metric without a value today shows the latest day of the last 30 that has one.
