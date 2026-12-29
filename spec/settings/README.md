@@ -8,6 +8,7 @@ The settings catalogue and the settings file, `unicord.yaml`: every key Unicord 
 | [`unicord.yaml`](unicord.yaml) | The template setup copies into a new data folder: every key with its comment block and default | None; see Versioning |
 | [`settings.schema.json`](settings.schema.json) | The file's JSON Schema (2020-12), for editors and agents | None; see Versioning |
 | `fixtures/settings-file.json` | Schema samples for `settings.schema.json`, valid and invalid, in Keel's schema-sample form | 1, Keel's |
+| `fixtures/settings-read.json` | Settings files as Unicord reads them: values by scope, problems, and what a refused line keeps | 1, Keel's |
 
 The template and the schema are written by hand. [`SettingsSpecTests`](../../Tests/UnicordServiceTests/SettingsSpecTests.swift) checks both against the catalogue: every key, its order, default and comment in the template; every key's type, default and scopes in the schema; and that every key names a test that exists or waits in the test's `settingsKeysAheadOfCode` list. A key leaves that list in the pull request that adds the code and the test that honour it.
 
@@ -25,7 +26,7 @@ The template and the schema are written by hand. [`SettingsSpecTests`](../../Tes
 - **Place.** `unicord.yaml` at the root of the data folder. It is the settings UI: the person and agents edit it, and agents also read it through `settings_show`.
 - **Limits.** A regular file, UTF-8, in the format's strict YAML subset (`spec/format`), at most 256 KiB.
 - **Layout.** Each section is a top-level mapping, and each key a line under it: `time:` then `  day_starts_at: "04:00"`. A value for one tracker goes under `trackers.<tracker>.<section>.<name>`, and for one agent under `clients.<agent>.<section>.<name>`, so an override keeps its global spelling. A tracker is named by its slug and an agent by the name Connect gave it, in the same form.
-- **Values.** Booleans are `true` and `false`, integers are written in digits, and an enum value is written bare. Text is written bare when it is one lowercase word (`none`, `auto`) and in double quotes otherwise (`"04:00"`). Lists are flow sequences: `[needs_you]`, `["20:00"]`. Unicord reads each value by its key's type, so quoting alone never makes a value wrong, though an editor checking against the schema, which follows the template's forms, may flag it.
+- **Values.** Booleans are `true` and `false`, integers are written in digits, and an enum value is written bare. Text is written bare when it is one lowercase word (`none`, `auto`) and in double quotes otherwise (`"04:00"`). Lists are flow sequences: `[needs_you]`, `["20:00"]`. Unicord reads each value by its key's type, so quoting alone never makes a value wrong, though an editor checking against the schema, which follows the template's forms, may flag it. A clock time or a span of clock times written without quotes, as a value, a list item or a flow list's item (`day_starts_at: 05:00`, `[09:00, 20:00]`, `quiet_hours: 23:00-06:30`), reads as if quoted, so only its own line is checked, by its key's type; the format's YAML subset would refuse it and with it the whole file.
 - **Every global key is written.** Setup writes the template: the header, then every key the release honours with its comment block, section by section and each section's keys in catalogue order, then the commented scope examples. The header says that agents may edit the file and that a protected key takes effect at once only when it makes Unicord stricter.
 - **The comment block** above each key is, line by line: the catalogue's `what`; for a key with more scopes, the sentence naming them; `Example: ` and `example`; `Default <value>: ` and `why`; and for a protected key the protected sentence. Each part wraps at 80 columns. Comments decide nothing: a file whose comments were deleted means what it meant.
 - **Lines a template writes.** Using a template may write the new tracker's `reminders` lines in the same managed batch as the tracker (`spec/format`, template.md, Settings). Afterwards they are ordinary lines, the person's to change.
@@ -56,15 +57,16 @@ Three keys change how history is judged or shown alike on every device, so their
 
 ## Reading a file
 
-| The file holds | What happens |
-|---|---|
-| A key the catalogue does not name, or a `former` spelling | Ignored and reported, with the nearest key or the current name as its fix |
-| A key in a scope it does not take | Ignored and reported |
-| A value its type refuses, or a value the rules below refuse | That key keeps its last good value, not the default; a protected key keeps its value in force |
-| Invalid YAML, anything outside the strict subset, or more than 256 KiB | The whole last good read stays in force |
-| No file | Preferences take their defaults; nothing protected changes |
+| The file holds | What happens | Code |
+|---|---|---|
+| A key the catalogue does not name, or a `former` spelling | Ignored and reported, with the nearest key or the current name as its fix | `settings_key_unknown`, `settings_key_former` |
+| A key in a scope it does not take | Ignored and reported | `settings_scope_invalid` |
+| A value its type refuses, a value the rules below refuse, or a section or scope that is not a mapping | That key, or each key below, keeps its last good value, not the default; a protected key keeps its value in force | `settings_value_invalid` |
+| Invalid YAML, anything outside the strict subset, a document that is not a mapping, or more than 256 KiB | The whole last good read stays in force | `settings_file_invalid` |
+| No file | Preferences take their defaults; nothing protected changes | None |
 
 - **Rules a type can't state.** `menu_bar.dashboard` names a dashboard that exists, or `none`. A `units.*` value is `auto` or a unit of the key's dimension. `notifications.quiet_hours` starts and ends at different times.
+- **The last good read** is the last read the same process made. A process that has made none reads a refused line or file as absent, so preferences take their defaults, and the problem is still reported.
 - **A protected key never loosens** because the file is broken or missing; an agent that deletes the file undoes nothing.
 - **Problems** are reported in Problems and `problem_list` with `settings_*` codes from `spec/format`'s diagnostic registry. Nothing stops or waits because of the file.
 - **Unicord's own writes** are managed writes (`PLAN.md` §2.4) that change only the lines concerned and keep every other byte, comments included.
@@ -78,3 +80,4 @@ The settings file carries no format version. Every key is optional, an unknown k
 | Manifest | Each case's `expected` |
 |---|---|
 | `fixtures/settings-file.json` | Keel's schema-sample outcome: `valid`, and for an invalid sample the `pointer` where the failure is reported |
+| `fixtures/settings-read.json` | `values`, by `global`, `trackers.<tracker>` and `clients.<agent>`, then key; and `problems` in file order, each a `code` with the line's dotted `part` and the `fix` to write. A case's `after` is a file read before it, whose values stand for what the case's read refuses |

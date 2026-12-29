@@ -32,6 +32,15 @@
         {"type": "object", "required": ["every_days", "anchor"], "additionalProperties": false, "properties": {"every_days": {"type": "integer", "minimum": 1}, "anchor": {"$ref": "tracker.schema.json#/$defs/date"}}}
       ]
     },
+    "panelSpan": {"description": "A panel's span: a dashboard's, or a segment period (dashboard.md, Segments).", "oneOf": [{"$ref": "#/$defs/span"}, {"$ref": "#/$defs/segments"}]},
+    "segments": {"type": "object", "required": ["between"], "additionalProperties": false, "properties": {"between": {"$ref": "tracker.schema.json#/$defs/expression"}, "min_days": {"type": "integer", "minimum": 1}, "where": {"$ref": "tracker.schema.json#/$defs/expression"}}},
+    "series": {
+      "description": "One series of a panel: a path of the panel's tracker, or a mapping (dashboard.md, Series).",
+      "oneOf": [
+        {"$ref": "tracker.schema.json#/$defs/path"},
+        {"type": "object", "additionalProperties": false, "properties": {"tracker": {"$ref": "header.schema.json#/$defs/slug"}, "field": {"$ref": "tracker.schema.json#/$defs/path"}, "stat": {"$ref": "tracker.schema.json#/$defs/reducer"}, "where": {"$ref": "tracker.schema.json#/$defs/where"}, "chart": {"enum": ["line", "bars"]}, "axis": {"enum": ["left", "right"]}, "trend": {"$ref": "tracker.schema.json#/$defs/view/properties/trend"}, "label": {"$ref": "tracker.schema.json#/$defs/text"}}}
+      ]
+    },
     "slugs": {"type": "array", "minItems": 1, "items": {"$ref": "header.schema.json#/$defs/slug"}},
     "panel": {
       "type": "object",
@@ -40,15 +49,17 @@
         "tracker": {"$ref": "header.schema.json#/$defs/slug"},
         "trackers": {"$ref": "#/$defs/slugs"},
         "tag": {"$ref": "tracker.schema.json#/$defs/text"},
+        "series": {"type": "array", "minItems": 2, "maxItems": 4, "items": {"$ref": "#/$defs/series"}},
         "formula": {"$ref": "tracker.schema.json#/$defs/expression"},
         "field": {"$ref": "tracker.schema.json#/$defs/path"},
         "chart": {"description": "A chart; one this version does not draw is drawn as number (dashboard.md, Panels).", "type": "string", "pattern": "^[a-z][a-z0-9_]*$"},
-        "period": {"$ref": "#/$defs/span"},
+        "period": {"$ref": "#/$defs/panelSpan"},
         "week_start": {"$ref": "tracker.schema.json#/$defs/weekday"},
         "year_start": {"$ref": "tracker.schema.json#/$defs/monthDay"},
-        "bucket": {"enum": ["day", "week", "month", "quarter", "year"]},
+        "bucket": {"enum": ["day", "week", "month", "quarter", "year", "segment"]},
+        "align": {"enum": ["segment"]},
         "window": {"type": "integer", "minimum": 1},
-        "stat": {"oneOf": [{"$ref": "tracker.schema.json#/$defs/reducer"}, {"enum": ["streak", "consistency", "records", "firsts", "pace"]}]},
+        "stat": {"oneOf": [{"$ref": "tracker.schema.json#/$defs/reducer"}, {"enum": ["streak", "consistency", "records", "firsts", "pace", "length"]}]},
         "where": {"$ref": "tracker.schema.json#/$defs/where"},
         "group_by": {
           "anyOf": [

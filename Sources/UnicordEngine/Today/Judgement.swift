@@ -204,6 +204,14 @@ extension History {
       }
       comparator = converted
     }
+    let whole = counts || judged.kind == .count || judged.kind == .occurrence
+    if version.tapers, case .atMost(let target) = comparator {
+      guard let limit = tapered(target, version, span, judged: judged, whole: whole) else {
+        period.state = .uncertain
+        return period
+      }
+      comparator = limit
+    }
     if settings.prorateExcused == .atLeast, case .atLeast(let target) = comparator, span.count > 1 {
       let excused = days.count { day in
         let all = readings[day] ?? []
@@ -211,7 +219,6 @@ extension History {
       }
       if excused > 0 {
         let share = target * Double(span.count - excused) / Double(span.count)
-        let whole = counts || judged.kind == .count || judged.kind == .occurrence
         comparator = .atLeast(whole ? share.rounded(.up) : share)
       }
     }

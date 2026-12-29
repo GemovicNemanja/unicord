@@ -6,12 +6,12 @@ import UnicordFormat
 @testable import UnicordService
 
 /// The panels each built-in template offers its tracker, read in a dashboard that holds them all:
-/// each is computed, or waits in `panelsAheadOfCode` until the engine computes it.
+/// each is computed.
 @Suite struct BuiltInPanelTests {
-  /// The panels the engine does not compute yet, by template and by their place among the panels
-  /// its use keeps: records. Each must still be undrawn.
-  static let panelsAheadOfCode: [String: Set<Int>] = [
-    "health/exercise": [4]
+  /// Each records panel's records over the examples: its kind, and its value or that it is not
+  /// computed. Exercise's top weight reads rows, which the engine does not read.
+  static let records: [String: [Int: String]] = [
+    "health/exercise": [4: "declared not computed; best_day 3600; longest_gap none"]
   ]
 
   /// Each query panel's groups over the examples: the group, its size and its columns' values.
@@ -35,7 +35,7 @@ import UnicordFormat
     let all = BuiltIn.all(in: FolderLibraryTests.templates)
     let found = try #require(BuiltIn.resolve(template, among: all))
     let values = try found.values(params, preset: nil, today: BuiltInTodayTests.today.description)
-    return try found.settled(values).panelItems(tracker: tracker)
+    return try found.settled(values).panelItems(tracker: tracker).map(\.item)
   }
 
   @Test(arguments: BuiltInTodayTests.uses)
@@ -66,7 +66,6 @@ import UnicordFormat
     #expect(problems.isEmpty, "\(use.template): \(problems.map(\.code))")
     let panels = try #require(await library.dashboards().first).panels
     #expect(panels.count == written.count, "\(use.template)")
-    let waiting = Self.panelsAheadOfCode[use.template] ?? []
     for (index, panel) in panels.enumerated() {
       let computed = panel.drawn && !panel.uncertain && panel.problems.isEmpty
       if let rows = Self.tables[use.template]?[index] {
@@ -76,14 +75,17 @@ import UnicordFormat
         }
         #expect(found?.joined(separator: "; ") == rows, "\(use.template) panel \(index)")
       }
+      if let records = Self.records[use.template]?[index] {
+        let found = panel.records?.map { record in
+          let value = record.value.map { "\(Int($0))" } ?? "none"
+          return "\(record.kind) " + (record.computed ? value : "not computed")
+        }
+        #expect(found?.joined(separator: "; ") == records, "\(use.template) panel \(index)")
+      }
       if let text = Self.metricTexts[use.template]?[index] {
         #expect(panel.text?.text == text, "\(use.template) panel \(index)")
       }
-      if waiting.contains(index) {
-        #expect(!computed, "\(use.template) panel \(index) is computed: take it out of the list")
-      } else {
-        #expect(computed, "\(use.template) panel \(index): \(written[index]) \(panel.problems)")
-      }
+      #expect(computed, "\(use.template) panel \(index): \(written[index]) \(panel.problems)")
     }
   }
 }

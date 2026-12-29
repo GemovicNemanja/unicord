@@ -32,6 +32,8 @@ public struct Formulas: Sendable {
     /// A bucket: a period metric's, whose windows end on its last day that has begun.
     case period(DaySpan)
     case now
+    /// The current bucket of a `now` metric's declared period, as of now.
+    case nowIn(DaySpan)
   }
 
   public let history: History
@@ -86,7 +88,11 @@ public struct Formulas: Sendable {
     switch metric.level {
     case .day:
       return evaluate(expression, Scope(level: .day(day ?? history.today), depth: depth + 1))
-    case .now: return evaluate(expression, Scope(level: .now, depth: depth + 1))
+    case .now:
+      let span = metric.period.flatMap {
+        history.calendar(nil).span(of: $0, containing: history.today)
+      }
+      return evaluate(expression, Scope(level: span.map(Level.nowIn) ?? .now, depth: depth + 1))
     case .period:
       let day = day ?? history.today
       return evaluate(
@@ -104,7 +110,10 @@ public struct Formulas: Sendable {
 
     /// The last instant the scope sees: now, or the end of its last day when that is earlier.
     func end(_ formulas: Formulas) -> Int {
-      if case .now = level { return formulas.now.milliseconds }
+      switch level {
+      case .now, .nowIn: return formulas.now.milliseconds
+      default: break
+      }
       let day = last(formulas)
       return min(formulas.boundary.window(of: day).end.milliseconds - 1, formulas.now.milliseconds)
     }
@@ -119,7 +128,7 @@ public struct Formulas: Sendable {
       switch level {
       case .day(let day): day
       case .period(let span): min(span.last, formulas.history.today)
-      case .now: formulas.history.today
+      case .now, .nowIn: formulas.history.today
       }
     }
   }

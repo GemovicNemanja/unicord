@@ -1,0 +1,431 @@
+{
+  "formatVersion": 1,
+  "description": "Settings files as Unicord reads them: each value by scope and key, every problem with its settings code, and what a refused line or file keeps from the read before it (README.md, Reading a file).",
+  "cases": [
+    {
+      "name": "empty-file",
+      "covers": "an empty file sets nothing, so every preference takes its default",
+      "input": {
+        "text": ""
+      },
+      "expected": {
+        "values": {},
+        "problems": []
+      }
+    },
+    {
+      "name": "comments-only",
+      "covers": "comments decide nothing",
+      "input": {
+        "text": "# Unicord settings.\n\n# Nothing set.\n"
+      },
+      "expected": {
+        "values": {},
+        "problems": []
+      }
+    },
+    {
+      "name": "global-tracker-and-agent-values",
+      "covers": "a value at each scope, each under its section and read by its key's type",
+      "input": {
+        "text": "time:\n  day_starts_at: \"05:30\"\njudgement:\n  first_partial_period: judged\nreminders:\n  enabled: true\n  times: [\"20:00\", \"21:30\"]\nnotifications:\n  quiet_hours: none\ntrackers:\n  focus:\n    reminders:\n      times: [\"09:00\"]\n      skip_when: goal_met\n    judgement:\n      prorate_excused: none\nclients:\n  helper:\n    agents:\n      max_entries_per_call: 10\n"
+      },
+      "expected": {
+        "values": {
+          "global": {
+            "time.day_starts_at": "05:30",
+            "judgement.first_partial_period": "judged",
+            "reminders.enabled": true,
+            "reminders.times": [
+              "20:00",
+              "21:30"
+            ],
+            "notifications.quiet_hours": "none"
+          },
+          "trackers": {
+            "focus": {
+              "reminders.times": [
+                "09:00"
+              ],
+              "reminders.skip_when": "goal_met",
+              "judgement.prorate_excused": "none"
+            }
+          },
+          "clients": {
+            "helper": {
+              "agents.max_entries_per_call": 10
+            }
+          }
+        },
+        "problems": []
+      }
+    },
+    {
+      "name": "unquoted-text-and-enum",
+      "covers": "a text or enum value written without quotes reads as written, since quoting alone never makes a value wrong",
+      "input": {
+        "text": "menu_bar:\n  width_pt: 440\njudgement:\n  consistency_half_life: 30\n"
+      },
+      "expected": {
+        "values": {
+          "global": {
+            "menu_bar.width_pt": "440",
+            "judgement.consistency_half_life": "30"
+          }
+        },
+        "problems": []
+      }
+    },
+    {
+      "name": "unknown-key-near-one",
+      "covers": "a key the catalogue does not hold, with the key within edit distance 2 as its fix",
+      "input": {
+        "text": "time:\n  day_start_at: \"05:30\"\n"
+      },
+      "expected": {
+        "values": {},
+        "problems": [
+          {
+            "code": "settings_key_unknown",
+            "part": "time.day_start_at",
+            "fix": "time.day_starts_at"
+          }
+        ]
+      }
+    },
+    {
+      "name": "unknown-key-near-none",
+      "covers": "a key near no key of the catalogue is ignored with no fix",
+      "input": {
+        "text": "appearance:\n  theme: dark\n"
+      },
+      "expected": {
+        "values": {},
+        "problems": [
+          {
+            "code": "settings_key_unknown",
+            "part": "appearance.theme"
+          }
+        ]
+      }
+    },
+    {
+      "name": "unknown-section-not-a-mapping",
+      "covers": "a top-level line that is no section is an unknown key",
+      "input": {
+        "text": "version: 1\n"
+      },
+      "expected": {
+        "values": {},
+        "problems": [
+          {
+            "code": "settings_key_unknown",
+            "part": "version"
+          }
+        ]
+      }
+    },
+    {
+      "name": "former-spelling",
+      "covers": "a former spelling is ignored, never read as the key, with the current name as its fix",
+      "input": {
+        "text": "day:\n  rollover: \"05:00\"\n"
+      },
+      "expected": {
+        "values": {},
+        "problems": [
+          {
+            "code": "settings_key_former",
+            "part": "day.rollover",
+            "fix": "time.day_starts_at"
+          }
+        ]
+      }
+    },
+    {
+      "name": "scope-the-key-does-not-take",
+      "covers": "a global-only key set for one tracker is ignored, with the global name as its fix",
+      "input": {
+        "text": "trackers:\n  focus:\n    time:\n      day_starts_at: \"05:00\"\n    reminders:\n      enabled: true\n"
+      },
+      "expected": {
+        "values": {
+          "trackers": {
+            "focus": {
+              "reminders.enabled": true
+            }
+          }
+        },
+        "problems": [
+          {
+            "code": "settings_scope_invalid",
+            "part": "trackers.focus.time.day_starts_at",
+            "fix": "time.day_starts_at"
+          }
+        ]
+      }
+    },
+    {
+      "name": "value-of-the-wrong-kind",
+      "covers": "a value its type refuses, with no read before it, leaves the key unset",
+      "input": {
+        "text": "reminders:\n  enabled: \"yes\"\n  skip_when: logged\n"
+      },
+      "expected": {
+        "values": {
+          "global": {
+            "reminders.skip_when": "logged"
+          }
+        },
+        "problems": [
+          {
+            "code": "settings_value_invalid",
+            "part": "reminders.enabled"
+          }
+        ]
+      }
+    },
+    {
+      "name": "value-keeps-its-last-good-value",
+      "covers": "a refused value keeps the value the last good read gave the key, not the default",
+      "input": {
+        "text": "reminders:\n  enabled: \"yes\"\n"
+      },
+      "after": "reminders:\n  enabled: true\n",
+      "expected": {
+        "values": {
+          "global": {
+            "reminders.enabled": true
+          }
+        },
+        "problems": [
+          {
+            "code": "settings_value_invalid",
+            "part": "reminders.enabled"
+          }
+        ]
+      }
+    },
+    {
+      "name": "tracker-value-keeps-its-last-good-value",
+      "covers": "a refused tracker value keeps that tracker's last good value",
+      "input": {
+        "text": "trackers:\n  focus:\n    reminders:\n      times: [\"25:00\"]\n"
+      },
+      "after": "trackers:\n  focus:\n    reminders:\n      times: [\"09:00\"]\n",
+      "expected": {
+        "values": {
+          "trackers": {
+            "focus": {
+              "reminders.times": [
+                "09:00"
+              ]
+            }
+          }
+        },
+        "problems": [
+          {
+            "code": "settings_value_invalid",
+            "part": "trackers.focus.reminders.times"
+          }
+        ]
+      }
+    },
+    {
+      "name": "quiet-hours-that-start-where-they-end",
+      "covers": "quiet hours that start and end at the same time are refused, a rule the type can't state",
+      "input": {
+        "text": "notifications:\n  quiet_hours: \"22:00-22:00\"\n"
+      },
+      "expected": {
+        "values": {},
+        "problems": [
+          {
+            "code": "settings_value_invalid",
+            "part": "notifications.quiet_hours"
+          }
+        ]
+      }
+    },
+    {
+      "name": "too-many-reminder-times",
+      "covers": "a list longer than its maxItems is refused",
+      "input": {
+        "text": "reminders:\n  times: [\"01:00\", \"02:00\", \"03:00\", \"04:00\", \"05:00\", \"06:00\", \"07:00\", \"08:00\", \"09:00\"]\n"
+      },
+      "expected": {
+        "values": {},
+        "problems": [
+          {
+            "code": "settings_value_invalid",
+            "part": "reminders.times"
+          }
+        ]
+      }
+    },
+    {
+      "name": "section-not-a-mapping",
+      "covers": "a section that holds a value keeps the last good value of each of its keys",
+      "input": {
+        "text": "time: 5\nreminders:\n  enabled: true\n"
+      },
+      "after": "time:\n  day_starts_at: \"05:00\"\nreminders:\n  enabled: false\n",
+      "expected": {
+        "values": {
+          "global": {
+            "time.day_starts_at": "05:00",
+            "reminders.enabled": true
+          }
+        },
+        "problems": [
+          {
+            "code": "settings_value_invalid",
+            "part": "time"
+          }
+        ]
+      }
+    },
+    {
+      "name": "trackers-not-a-mapping",
+      "covers": "a trackers section that holds a value keeps every tracker's last good values",
+      "input": {
+        "text": "trackers: none\n"
+      },
+      "after": "trackers:\n  focus:\n    reminders:\n      enabled: true\n",
+      "expected": {
+        "values": {
+          "trackers": {
+            "focus": {
+              "reminders.enabled": true
+            }
+          }
+        },
+        "problems": [
+          {
+            "code": "settings_value_invalid",
+            "part": "trackers"
+          }
+        ]
+      }
+    },
+    {
+      "name": "invalid-yaml",
+      "covers": "a file outside the strict subset keeps the whole last good read in force",
+      "input": {
+        "text": "time:\n\tday_starts_at: \"06:00\"\n"
+      },
+      "after": "time:\n  day_starts_at: \"05:00\"\ntrackers:\n  focus:\n    reminders:\n      enabled: true\n",
+      "expected": {
+        "values": {
+          "global": {
+            "time.day_starts_at": "05:00"
+          },
+          "trackers": {
+            "focus": {
+              "reminders.enabled": true
+            }
+          }
+        },
+        "problems": [
+          {
+            "code": "settings_file_invalid"
+          }
+        ]
+      }
+    },
+    {
+      "name": "unquoted-clock",
+      "covers": "a clock time written without quotes reads as if quoted",
+      "input": {
+        "text": "time:\n  day_starts_at: 05:00  # before the alarm\n"
+      },
+      "expected": {
+        "values": {
+          "global": {
+            "time.day_starts_at": "05:00"
+          }
+        },
+        "problems": []
+      }
+    },
+    {
+      "name": "unquoted-clocks-in-a-list-and-a-span",
+      "covers": "clock times in a flow list, a block list and a span of quiet hours read as if quoted",
+      "input": {
+        "text": "reminders:\n  times: [09:00, \"13:00\", 20:30]\nnotifications:\n  quiet_hours: 23:00-06:30\ntrackers:\n  focus:\n    reminders:\n      times:\n        - 07:15\n"
+      },
+      "expected": {
+        "values": {
+          "global": {
+            "reminders.times": [
+              "09:00",
+              "13:00",
+              "20:30"
+            ],
+            "notifications.quiet_hours": "23:00-06:30"
+          },
+          "trackers": {
+            "focus": {
+              "reminders.times": [
+                "07:15"
+              ]
+            }
+          }
+        },
+        "problems": []
+      }
+    },
+    {
+      "name": "unquoted-clock-out-of-range",
+      "covers": "an unquoted clock its key's type refuses is checked on its own line, and the rest of the file reads",
+      "input": {
+        "text": "time:\n  day_starts_at: 25:00\nreminders:\n  enabled: true\n"
+      },
+      "after": "time:\n  day_starts_at: \"05:00\"\n",
+      "expected": {
+        "values": {
+          "global": {
+            "time.day_starts_at": "05:00",
+            "reminders.enabled": true
+          }
+        },
+        "problems": [
+          {
+            "code": "settings_value_invalid",
+            "part": "time.day_starts_at"
+          }
+        ]
+      }
+    },
+    {
+      "name": "not-a-mapping",
+      "covers": "a file whose document is not a mapping is refused as a whole",
+      "input": {
+        "text": "- time\n"
+      },
+      "expected": {
+        "values": {},
+        "problems": [
+          {
+            "code": "settings_file_invalid"
+          }
+        ]
+      }
+    },
+    {
+      "name": "duplicate-key",
+      "covers": "a key written twice is outside the subset",
+      "input": {
+        "text": "reminders:\n  enabled: true\n  enabled: false\n"
+      },
+      "expected": {
+        "values": {},
+        "problems": [
+          {
+            "code": "settings_file_invalid"
+          }
+        ]
+      }
+    }
+  ]
+}

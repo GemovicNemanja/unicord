@@ -374,7 +374,8 @@ public struct TemplateSummary: Sendable, Equatable, Codable, Identifiable {
   public var packIcon: String?
   /// For a preset, the template it starts from, whose entry it follows; nil for a template.
   public var presetOf: String?
-  /// How many panels it brings for a dashboard, before its switches are settled.
+  /// How many panels it brings for a dashboard: its own, before its switches are settled, and the
+  /// linked panels other templates offer it in the folder now.
   public var panels = 0
 
   public init(id: String, pack: String, name: String, summary: String, params: [Param] = []) {
@@ -383,46 +384,6 @@ public struct TemplateSummary: Sendable, Equatable, Codable, Identifiable {
     self.name = name
     self.summary = summary
     self.params = params
-  }
-}
-
-/// A template's condition on its params (`spec/format/template.md`, Switches): `{{p}}`, `!{{p}}`,
-/// `{{p}} == word` or `{{p}} != word`.
-public struct TemplateCondition: Sendable, Equatable {
-  /// The param it names.
-  public let name: String
-  let negated: Bool
-  /// `==` or `!=` with the word compared, or nil for a yes-or-no test.
-  let comparison: String?
-  let word: String
-
-  /// The condition `text` writes, or nil for a text of another form.
-  public init?(_ text: String) {
-    var text = Substring(text.trimmingCharacters(in: .whitespaces))
-    negated = text.hasPrefix("!")
-    if negated { text = text.dropFirst() }
-    guard text.hasPrefix("{{"), let close = text.firstRange(of: "}}") else { return nil }
-    name = String(text[text.index(text.startIndex, offsetBy: 2)..<close.lowerBound])
-    let rest = text[close.upperBound...].split(separator: " ")
-    switch (negated, rest.count) {
-    case (_, 0): (comparison, word) = (nil, "")
-    case (false, 2) where ["==", "!="].contains(rest[0]):
-      (comparison, word) = (String(rest[0]), String(rest[1]))
-    default: return nil
-    }
-    guard !name.isEmpty, !name.contains(where: { $0 == "{" || $0 == "}" || $0 == " " }) else {
-      return nil
-    }
-  }
-
-  /// Whether it holds over `values` by param name, a name missing from them being empty.
-  public func holds(_ values: [String: String]) -> Bool {
-    let value = values[name] ?? ""
-    switch comparison {
-    case "==": return value == word
-    case "!=": return value != word
-    default: return negated == (value.isEmpty || value == "false")
-    }
   }
 }
 

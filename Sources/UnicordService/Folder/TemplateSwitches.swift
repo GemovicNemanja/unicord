@@ -71,15 +71,17 @@ extension BuiltIn {
     member.keySpan.lowerBound..<max(member.keySpan.upperBound, member.value.span.upperBound)
   }
 
-  /// Whether a condition holds (`TemplateCondition`), refusing one of another form or naming no
-  /// param.
+  /// Whether a condition holds (`TemplateCondition`), refusing one of another form or with a term
+  /// naming no param.
   func holds(_ condition: Value, values: [String: String], declared: Set<String>)
     throws(LibraryError) -> Bool
   {
     guard let parsed = condition.string.flatMap(TemplateCondition.init) else {
       throw .validationFailed("template_condition_invalid")
     }
-    guard declared.contains(parsed.name) else { throw .validationFailed("template_param_unknown") }
+    guard parsed.names.allSatisfy(declared.contains) else {
+      throw .validationFailed("template_param_unknown")
+    }
     return parsed.holds(values)
   }
 

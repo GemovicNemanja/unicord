@@ -29,9 +29,10 @@ extension FolderLibrary {
       return panel
     }
     let rules = tracker.rules
-    let day = today(rules, now: now)
-    let history = History(rules: rules, readings: tracker.readings, today: day)
-    let boundary = DayBoundary(zone: zone, rollover: rules.rollover ?? Self.defaultRollover)
+    let day = today(tracker, now: now)
+    let history = History(
+      rules: rules, readings: tracker.readings, today: day, settings: tracker.judgement)
+    let boundary = DayBoundary(zone: zone, rollover: tracker.rollover)
     let formulas = Formulas(history: history, boundary: boundary, now: Instant(milliseconds: now))
     let result = formulas.panel(Panel(written, dashboardPeriod: period, rules: rules))
     let resolved = result.panel
@@ -100,6 +101,16 @@ extension FolderLibrary {
     if let query = resolved.query, let table = result.table {
       panel.table = Self.table(query, table, frontmatter)
       panel.uncertain = panel.uncertain || table.uncertain
+    }
+    panel.records = result.records?.map { record in
+      var mapped = PanelToday.Record(
+        kind: record.kind.rawValue, label: record.label, group: record.group, value: record.value)
+      (mapped.first, mapped.last) = (record.first?.description, record.last?.description)
+      (mapped.per, mapped.open, mapped.computed) = (
+        record.per?.rawValue, record.open, record.computed
+      )
+      (mapped.unit, mapped.duration) = (record.unit, record.duration)
+      return mapped
     }
     panel.streak = result.streak.flatMap { $0.interval ? nil : $0 }.map {
       StreakToday(

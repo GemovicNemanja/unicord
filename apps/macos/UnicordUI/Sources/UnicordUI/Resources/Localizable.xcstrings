@@ -329,6 +329,12 @@
     "Average %@ · %@ of %@ days" : {
       "extractionState" : "manual"
     },
+    "Best" : {
+      "extractionState" : "manual"
+    },
+    "Best day" : {
+      "extractionState" : "manual"
+    },
     "Browse templates" : {
       "extractionState" : "manual"
     },
@@ -437,6 +443,12 @@
     "Logged “%@”" : {
       "extractionState" : "manual"
     },
+    "Longest gap" : {
+      "extractionState" : "manual"
+    },
+    "Longest streak" : {
+      "extractionState" : "manual"
+    },
     "Make me a Unicord tracker from the built-in template %@, the file %@. Ask me what to change first, then create it with Unicord’s tools." : {
       "extractionState" : "manual"
     },
@@ -480,6 +492,12 @@
       "extractionState" : "manual"
     },
     "None" : {
+      "extractionState" : "manual"
+    },
+    "None yet" : {
+      "extractionState" : "manual"
+    },
+    "Not computed" : {
       "extractionState" : "manual"
     },
     "Not done" : {
@@ -531,6 +549,9 @@
       "extractionState" : "manual"
     },
     "Quit Unicord" : {
+      "extractionState" : "manual"
+    },
+    "Record" : {
       "extractionState" : "manual"
     },
     "Required" : {
@@ -599,6 +620,9 @@
     "What you’ll log" : {
       "extractionState" : "manual"
     },
+    "When" : {
+      "extractionState" : "manual"
+    },
     "a day" : {
       "extractionState" : "manual"
     },
@@ -657,6 +681,9 @@
       "extractionState" : "manual"
     },
     "so far" : {
+      "extractionState" : "manual"
+    },
+    "some records are not computed" : {
       "extractionState" : "manual"
     },
     "this month" : {
