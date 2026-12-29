@@ -22,7 +22,7 @@ Changes here are not gated (`AGENTS.md` §7): fixtures merge on green, and a pul
 | [`rules.md`](rules.md) | Rule evaluation: evaluation points, partitions, edge state and effects |
 | [`panels.md`](panels.md) | A dashboard panel computed: its chart, span and buckets, values with coverage, goal states and lines, marks, trends, comparisons, groups and the summary |
 
-The rest of `PLAN.md` §6 (comparisons, anchored and custom spans, times of day on a circle, goal pace, the score's calibration, records, firsts, narration, correlations) is stated there; the pull request that builds a part moves it into these documents with its fixtures.
+The rest of `PLAN.md` §6 (comparisons, anchored and custom spans, times of day on a circle, goal pace, the score's calibration, row-level records and the new-record badge, firsts, narration, correlations) is stated there; the pull request that builds a part moves it into these documents with its fixtures.
 
 ## Readings the stress test settled
 

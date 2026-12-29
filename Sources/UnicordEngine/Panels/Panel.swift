@@ -40,6 +40,8 @@ public struct Panel: Sendable, Equatable {
   public var selection: Selection
   /// `streak` as the stat: the panel shows the tracker's streak.
   public var streak: Bool
+  /// `records` as the stat: the panel lists the tracker's records as a table.
+  public var records: Bool
   public var goal: String?
   public var compare: Compare
   public var trend: Trend?
@@ -65,13 +67,16 @@ public struct Panel: Sendable, Equatable {
     let view = rules.definition["view"]
     tracker = written["tracker"]?.string
     problems = []
+    let statWord = written["stat"]?.string
+    records = statWord == "records"
     let sources = ["tracker", "trackers", "tag", "formula"].count { written[$0] != nil }
     let queried = ["source", "columns", "having", "sort", "limit"].contains { written[$0] != nil }
     query = written["source"] == nil ? nil : Query(written, rules: rules)
     unsupported = (queried && query == nil) || sources != 1 || tracker == nil
-    // A query is drawn as a table unless its chart says otherwise.
+    // A query or records are drawn as a table unless the chart says otherwise.
     let chartWord =
-      written["chart"]?.string ?? (queried ? Chart.table.rawValue : view?["chart"]?.string)
+      written["chart"]?.string
+      ?? (queried || records ? Chart.table.rawValue : view?["chart"]?.string)
     if let chartWord, Chart(rawValue: chartWord) == nil {
       problems.append("chart_unsupported")
     }
@@ -83,17 +88,17 @@ public struct Panel: Sendable, Equatable {
     let bucketWord = written["bucket"]?.string
     let drawsOne = [.number, .progress, .ring].contains(chart)
     bucket =
-      query != nil
+      query != nil || records
       ? nil : bucketWord.flatMap(Period.init(rawValue:)) ?? (drawsOne ? nil : Self.bucket(span))
-    if chart == .table, query == nil { unsupported = true }
+    if chart == .table, query == nil, !records { unsupported = true }
+    if records, chart != .table || query != nil { unsupported = true }
     var selection = Selection(path: written["field"]?.string)
     if let filter = written["where"] {
       selection.filter = filter.string.flatMap(Predicate.init)
       if selection.filter == nil { unsupported = true }
     }
-    let statWord = written["stat"]?.string
     streak = statWord == "streak"
-    if let statWord, !streak {
+    if let statWord, !streak, !records {
       selection.stat = Selection.stat(statWord)
       if selection.stat == .unsupported { unsupported = true }
     }

@@ -225,7 +225,10 @@ struct PanelCardView: View {
           .keelType(role)
           .monospacedDigit()
           .foregroundStyle(Color(tokens.color[keyPath: index == 0 ? first : rest]))
-          .lineLimit(1)
+          // A word too long for its column wraps rather than losing its end.
+          .lineLimit(2)
+          .multilineTextAlignment(index == 0 ? .leading : .trailing)
+          .fixedSize(horizontal: false, vertical: true)
           .frame(maxWidth: .infinity, alignment: index == 0 ? .leading : .trailing)
       }
     }

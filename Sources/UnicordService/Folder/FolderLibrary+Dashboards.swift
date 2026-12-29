@@ -101,6 +101,16 @@ extension FolderLibrary {
       panel.table = Self.table(query, table, frontmatter)
       panel.uncertain = panel.uncertain || table.uncertain
     }
+    panel.records = result.records?.map { record in
+      var mapped = PanelToday.Record(
+        kind: record.kind.rawValue, label: record.label, group: record.group, value: record.value)
+      (mapped.first, mapped.last) = (record.first?.description, record.last?.description)
+      (mapped.per, mapped.open, mapped.computed) = (
+        record.per?.rawValue, record.open, record.computed
+      )
+      (mapped.unit, mapped.duration) = (record.unit, record.duration)
+      return mapped
+    }
     panel.streak = result.streak.map {
       StreakToday(
         current: $0.current, best: $0.longest, unit: $0.unit.rawValue, runs: $0.runs.count)

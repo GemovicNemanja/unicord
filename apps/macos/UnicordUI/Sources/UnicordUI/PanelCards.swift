@@ -120,6 +120,7 @@ struct PanelWords {
   /// over the buckets with an entry, else what is still missing.
   func summary(_ panel: PanelToday) -> String {
     if let table = panel.table { return summary(table) }
+    if let records = panel.records { return summary(records: records, days: panel.days) }
     let summary = panel.summary
     let unit = panel.bucket ?? panel.period
     if let streak = panel.streak, panel.chart == "number" {
@@ -177,6 +178,7 @@ struct PanelWords {
 
   func content(_ panel: PanelToday) -> PanelCard.Content {
     if let table = panel.table { return query(table, chart: panel.chart) }
+    if let records = panel.records { return self.records(records) }
     switch panel.chart {
     case "progress", "ring":
       if let goal = panel.goal, let value = goal.value {

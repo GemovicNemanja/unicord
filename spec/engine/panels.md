@@ -44,10 +44,21 @@ A panel with `source: entries` or `source: days` is a query over its span, drawn
 - **Columns** each take a stat of a path over a group's elements: `count` counts the values, a check's only where it holds; `distinct_days` the days with a value; `sum`, `mean`, `min` and `max` the numbers, none for a group without one.
 - **Order.** `sort` orders by its columns, missing values last and ties as the groups first appear; without it, groups whose values are all numbers go in their order and others by size, most first. `(none)` is always last. `limit` keeps the first, and past `groups_per_result` the rest are cut and the result says so.
 
+## Records
+
+A panel with `stat: records` lists the tracker's records over its span, from the tracker's start through today, drawn only as `table`, with no buckets.
+
+- **Declared records** come first, in the order the tracker writes them (`spec/format/judgement.md`, Records). `level: entry` takes each kept entry's value of `of`, one record per value of `group_by`, the groups as they first appear. `day`, `week` and `month` take each calendar bucket's value of `of` and allow no `group_by`. `best` says whether the highest or the lowest wins.
+- **The best day** of the primary follows its `direction`, else the tracker's `polarity`: the highest day for `build`, the lowest for `limit`, and none for `neutral` or a check.
+- **The longest streak** is the tracker's longest run, in its streak's unit, when it keeps a streak.
+- **The longest gap** is the longest run of days without an entry after the first day with one. A gap that reaches yesterday while today has none is open, as it may still grow.
+- Ties keep the earlier record. A day whose value is uncertain sets none. A record nothing has set yet has no value.
+- **Not computed:** a record at `level: row`, with `for_each`, of a path the tracker does not hold, or with a value this reader cannot read. It is listed as not computed, never with a value.
+
 ## The summary
 
 Over the closed buckets from the tracker's start: how many there are, how many hold a value and their mean, the highest, and how many the goal met of those it judged met or missed; and the first and last bucket with a value, open ones included. The app writes the one sentence from these numbers.
 
 ## What is not computed
 
-A query with another `source`, `having`, a column with `expr` or `rank`, or a stat this section does not list; several sources (`trackers`, `tag`, `formula`), a nested path, a stat other than the reducers and `distinct_days` (`streak` gives the tracker's streak), `table` without a query, `ahead` and `marks` are not computed: such a panel draws nothing, and nothing is guessed.
+A query with another `source`, `having`, a column with `expr` or `rank`, or a stat this section does not list; several sources (`trackers`, `tag`, `formula`), a nested path, a stat other than the reducers and `distinct_days` (`streak` gives the tracker's streak, `records` its records), `table` without a query or records, records on another chart, `ahead` and `marks` are not computed: such a panel draws nothing, and nothing is guessed.
