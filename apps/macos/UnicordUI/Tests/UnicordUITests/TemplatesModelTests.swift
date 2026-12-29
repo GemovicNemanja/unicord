@@ -270,6 +270,46 @@ import UnicordService
     #expect(model.panelsTarget == .none)
   }
 
+  /// A template with no panels of its own still offers the panel another template links it by,
+  /// once that template has a tracker: the setup shows the switch and the use writes the panel.
+  @Test func aLinkedPanelFromTheOtherSideIsOffered() async throws {
+    let root = FileManager.default.temporaryDirectory.appending(
+      path: "unicord-ui-links-\(UUID())", directoryHint: .isDirectory)
+    defer { try? FileManager.default.removeItem(at: root) }
+    let data = root.appending(path: "data", directoryHint: .isDirectory)
+    let pack = root.appending(path: "templates/basics", directoryHint: .isDirectory)
+    try FileManager.default.createDirectory(at: data, withIntermediateDirectories: true)
+    try FileManager.default.createDirectory(at: pack, withIntermediateDirectories: true)
+    func template(_ name: String, _ more: String) -> String {
+      "---\nunicord: 1\ntype: template\nname: \(name)\ntitle: \(name.capitalized)\nversion: 1\n"
+        + "pack: basics\nof: tracker\ntracker:\n  title: \(name.capitalized)\n"
+        + "  value: {kind: count}\nexamples:\n  - \"- 1\"\n  - \"- 2\"\n\(more)---\nCounts.\n"
+    }
+    try Data(template("daily", "").utf8).write(to: pack.appending(path: "daily.md"))
+    let link = "panels:\n  - {chart: line, period: month, trackers: [{template: basics/daily}]}\n"
+    try Data(template("hours", link).utf8).write(to: pack.appending(path: "hours.md"))
+    let library = LibraryFactory.library(
+      folder: data, templates: root.appending(path: "templates"),
+      environment: ["UNICORD_LOCAL": root.path], home: root)
+    let model = TemplatesModel(library: library, locale: Locale(identifier: "en_US"))
+    await model.refresh()
+    let daily = try #require(model.templates.first { $0.title == "Daily" })
+    #expect(!daily.bringsPanels)
+    #expect(try await library.useTemplate("basics/hours", params: [:]) == "hours")
+    await model.refresh()
+    let offered = try #require(model.templates.first { $0.title == "Daily" })
+    #expect(offered.bringsPanels)
+    model.open(offered.id)
+    #expect(model.sheet?.addsPanels == true && model.panelsTarget == .create(title: "My trackers"))
+    model.add()
+    await model.settle()
+    let written = try String(
+      contentsOf: data.appending(path: "dashboards/my-trackers.md"), encoding: .utf8)
+    #expect(
+      written.contains("\n  - {chart: line, period: month, trackers: [hours, daily]}\n"),
+      "\(written)")
+  }
+
   @Test func aSwitchRevealsWhatItNeedsAndOnlyThatIsSent() async throws {
     let (model, root) = try await builtIn()
     defer { try? FileManager.default.removeItem(at: root) }
