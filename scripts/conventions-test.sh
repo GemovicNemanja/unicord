@@ -515,7 +515,7 @@ perl -e 'my $d = "Comment\0a $ARGV[0] here"; print "\x89PNG\r\n\x1a\n", pack("N"
 head -c 5242881 /dev/zero > docs/large.bin
 git add docs
 out="$(scripts/check-private.sh 2>&1)" && fail "the private check: passed the planted leaks"
-for expected in "docs/address.md:1: the email address \"someone${AT}inbox.io\"" 'docs/home.md:1: the home folder path of "alex"' \
+for expected in "docs/address.md:1: an email address outside the reserved and no-reply domains" "docs/home.md:1: the home folder path of a real account" \
   'docs/alias.md:1: a git address through a host alias' 'docs/key.txt:1: a private key' \
   'docs/word.md:1: a word on line 2 of your list of private words' \
   'docs/link.md:1: links to missing.md, which the repository does not hold' \
@@ -526,6 +526,9 @@ for expected in "docs/address.md:1: the email address \"someone${AT}inbox.io\"" 
 done
 cases=$((cases + 1))
 [[ "$out" != *"$WORD"* ]] || fail "the private check printed a private word"
+# A public CI log shows what the check prints, so it never repeats an address or an account name.
+cases=$((cases + 1))
+[[ "$out" != *"inbox.io"* && "$out" != *'"alex"'* ]] || fail "the private check printed an address or an account"
 # The secret scan needs gitleaks; without it, --secrets refuses to pass.
 printf 'token = "ghp_%s"\n' "$(head -c 4000 /dev/urandom | LC_ALL=C tr -dc 'A-Za-z0-9' | head -c 36)" > docs/token.txt
 git add docs/token.txt
@@ -560,7 +563,7 @@ git commit --quiet --no-gpg-sign -m "docs: add an address"
 added="$(git rev-parse --short=10 HEAD)"
 git rm --quiet docs/address.md
 git commit --quiet --no-gpg-sign -m "docs: remove the address"
-expect_refusal "the history check reads a removed line" "commit $added: docs/address.md:1: the email address" \
+expect_refusal "the history check reads a removed line" "commit $added: docs/address.md:1: an email address outside" \
   -- scripts/check-private.sh --history "$base"
 expect_refusal "the pre-push hook reads every commit the remote lacks" "brings something this repository must not hold" \
   -- sh -c "printf 'refs/heads/fix/a-history %s refs/heads/fix/a-history %040d\n' '$(git rev-parse HEAD)' 0 | .githooks/pre-push origin '$WORK/none.git'"
@@ -568,7 +571,7 @@ git checkout --quiet main
 git branch --quiet -D fix/a-history
 GIT_AUTHOR_EMAIL="someone${AT}inbox.io" git commit --quiet --no-gpg-sign --allow-empty -m "chore: another author"
 other="$(git rev-parse --short=10 HEAD)"
-expect_refusal "the history check reads the author" "commit $other: author: the email address" \
+expect_refusal "the history check reads the author" "commit $other: author: an email address outside" \
   -- scripts/check-private.sh --history "$base"
 git reset --quiet --hard "$base"
 GIT_AUTHOR_EMAIL="someone${AT}example.invalid" GIT_COMMITTER_EMAIL="someone${AT}example.invalid" \

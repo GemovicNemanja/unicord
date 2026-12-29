@@ -74,8 +74,9 @@ jobs:
 
   macos:
     name: macos
-    # It builds unsigned: the signing identity never reaches CI.
-    runs-on: macos-latest
+    # It builds unsigned: the signing identity never reaches CI. Xcode 27 is the toolchain the app
+    # is developed with; the default macOS image's Swift 6.3 crashes compiling the service tests.
+    runs-on: xcode-27
     timeout-minutes: 30
     steps:
       # The full history: the build number is the commit count (AGENTS.md §5), which a shallow
