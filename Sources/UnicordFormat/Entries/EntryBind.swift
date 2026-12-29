@@ -60,7 +60,9 @@ public struct EntryBinding: Sendable, Equatable {
 public enum EntryBind {
   static let statuses: Set = ["done", "partial", "failed", "skipped", "excused", "na"]
   static let universal = ["dur", "pause", "att"]
-  static let metadata: Set = [
+  /// The metadata tokens of `provenance.md`, which say who wrote an entry and how, never what it
+  /// holds.
+  public static let metadata: Set = [
     "by", "key", "src", "conf", "estimated", "rev", "updated", "ed", "approx", "deleted",
     "deleted_by", "reason",
   ]

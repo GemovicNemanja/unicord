@@ -2217,7 +2217,7 @@ The owner widened the built-in templates to twenty-three and brought forward the
 | ID | Ticket | Reqs | Depends on | Gate | Done when |
 |---|---|---|---|---|---|
 | M2.15 | Session timers (part of M1.28 and M2.1): Start and Stop actions, a stop on a later day refiled by §3.5's stop-day rule, the running row with "so far", the timer state on the menu bar icon, `timers.max_open_hours` | S1 S2 | - | Data-destroying, Design (the P1 timer states approved first) | A session stopped past midnight is refiled in one undoable batch; the running row's image matches its board |
-| M2.16 | Quick-log row table (part of M2.5): one row per child row, "Repeat last row" | E3 N7 | - | - | The table logs the same row block as `entry_record`; its image matches the Quick Log Rows artboard |
+| M2.16 | Quick-log row table (part of M2.5): one row per child row, "Repeat last row" | E3 N7 | M2.5 | - | The table logs the same row block as `entry_record`; its image matches the Quick Log Rows artboard |
 | M2.17 | Draw two series on one chart: two lines, or bars and a line, two axes, a legend, narration and VoiceOver | B1 D9 | M0.25 M1.47, query panels | - | `make snapshots` draws both forms in light and dark, matching their boards; the narration names both series |
 | M2.18 | Draw cycle charts: bars per cycle; a strip or heatmap aligned on day 1 | B1 | M0.25 M1.48 M2.17 | - | `make snapshots` draws each in light and dark, matching their boards |
 | M2.19 | Today rows for slots, checklists and time of day: slot rows with overdue first, a tick per checklist step, rows grouped and ordered by `group`, the "Partly" button | R1 R6 | M0.25 M1.42 M1.45 | - | View-model tests cover each state; the images match their boards |

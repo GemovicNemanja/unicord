@@ -1,6 +1,9 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "%@ %@ of %@" : {
+      "extractionState" : "manual"
+    },
     "%@ a day" : {
       "extractionState" : "manual"
     },
@@ -131,6 +134,9 @@
       "extractionState" : "manual"
     },
     "%@ · 1 panel" : {
+      "extractionState" : "manual"
+    },
+    "%@ → note" : {
       "extractionState" : "manual"
     },
     "%@, off" : {
@@ -293,6 +299,12 @@
     "A row under Today." : {
       "extractionState" : "manual"
     },
+    "Add a note" : {
+      "extractionState" : "manual"
+    },
+    "Add a tag" : {
+      "extractionState" : "manual"
+    },
     "Add its charts to" : {
       "extractionState" : "manual"
     },
@@ -305,7 +317,13 @@
     "All templates" : {
       "extractionState" : "manual"
     },
+    "All trackers" : {
+      "extractionState" : "manual"
+    },
     "Always. Its values stay hidden in the menu until you show them, and never reach widgets, notifications or agents." : {
+      "extractionState" : "manual"
+    },
+    "Amount" : {
       "extractionState" : "manual"
     },
     "Another Unicord process is writing. Try again." : {
@@ -330,6 +348,9 @@
       "extractionState" : "manual"
     },
     "Browse templates" : {
+      "extractionState" : "manual"
+    },
+    "Choice" : {
       "extractionState" : "manual"
     },
     "Clear" : {
@@ -365,7 +386,13 @@
     "Day" : {
       "extractionState" : "manual"
     },
+    "Did you mean %@?" : {
+      "extractionState" : "manual"
+    },
     "Done" : {
+      "extractionState" : "manual"
+    },
+    "Due today · %lld" : {
       "extractionState" : "manual"
     },
     "Earlier" : {
@@ -378,6 +405,15 @@
       "extractionState" : "manual"
     },
     "Entries on %@ of %@ days" : {
+      "extractionState" : "manual"
+    },
+    "Esc" : {
+      "extractionState" : "manual"
+    },
+    "Fix the line to log" : {
+      "extractionState" : "manual"
+    },
+    "From" : {
       "extractionState" : "manual"
     },
     "From %lld entries" : {
@@ -404,6 +440,9 @@
     "Goal met · %@" : {
       "extractionState" : "manual"
     },
+    "Hidden from agents" : {
+      "extractionState" : "manual"
+    },
     "Hidden until you show them." : {
       "extractionState" : "manual"
     },
@@ -419,6 +458,12 @@
     "In the menu" : {
       "extractionState" : "manual"
     },
+    "Last %@" : {
+      "extractionState" : "manual"
+    },
+    "Length" : {
+      "extractionState" : "manual"
+    },
     "Let Claude Code or Codex set up trackers" : {
       "extractionState" : "manual"
     },
@@ -426,9 +471,6 @@
       "extractionState" : "manual"
     },
     "Log" : {
-      "extractionState" : "manual"
-    },
-    "Log a line" : {
       "extractionState" : "manual"
     },
     "Log an entry" : {
@@ -476,6 +518,9 @@
     "No templates found." : {
       "extractionState" : "manual"
     },
+    "No tracker has that name." : {
+      "extractionState" : "manual"
+    },
     "No trackers yet." : {
       "extractionState" : "manual"
     },
@@ -491,7 +536,13 @@
     "Not saved: %@" : {
       "extractionState" : "manual"
     },
+    "Note" : {
+      "extractionState" : "manual"
+    },
     "Nothing named “%@” exists." : {
+      "extractionState" : "manual"
+    },
+    "Nothing to log until the line reads right" : {
       "extractionState" : "manual"
     },
     "Now" : {
@@ -509,6 +560,9 @@
     "Optional" : {
       "extractionState" : "manual"
     },
+    "Optional · not rated" : {
+      "extractionState" : "manual"
+    },
     "Or start from" : {
       "extractionState" : "manual"
     },
@@ -524,6 +578,9 @@
     "Pick a template to see its setup and how it looks on your dashboard." : {
       "extractionState" : "manual"
     },
+    "Prefilled from %@" : {
+      "extractionState" : "manual"
+    },
     "Private" : {
       "extractionState" : "manual"
     },
@@ -533,7 +590,25 @@
     "Quit Unicord" : {
       "extractionState" : "manual"
     },
+    "Rating" : {
+      "extractionState" : "manual"
+    },
+    "Read as" : {
+      "extractionState" : "manual"
+    },
+    "Recent" : {
+      "extractionState" : "manual"
+    },
+    "Repeat last" : {
+      "extractionState" : "manual"
+    },
     "Required" : {
+      "extractionState" : "manual"
+    },
+    "Return" : {
+      "extractionState" : "manual"
+    },
+    "Return to log · ⌘Return to log and keep open" : {
       "extractionState" : "manual"
     },
     "Run this in Terminal, then ask Claude Code to set up a tracker." : {
@@ -543,6 +618,9 @@
       "extractionState" : "manual"
     },
     "Search templates" : {
+      "extractionState" : "manual"
+    },
+    "Sensitive" : {
       "extractionState" : "manual"
     },
     "Settings" : {
@@ -563,10 +641,16 @@
     "System" : {
       "extractionState" : "manual"
     },
+    "Tags" : {
+      "extractionState" : "manual"
+    },
     "Templates" : {
       "extractionState" : "manual"
     },
     "The data folder can’t be used: %@" : {
+      "extractionState" : "manual"
+    },
+    "The line logged" : {
       "extractionState" : "manual"
     },
     "The name shows; what you logged stays hidden." : {
@@ -575,13 +659,19 @@
     "This build cannot read the data folder." : {
       "extractionState" : "manual"
     },
+    "To" : {
+      "extractionState" : "manual"
+    },
     "Today" : {
       "extractionState" : "manual"
     },
     "Today · %@ of %@" : {
       "extractionState" : "manual"
     },
-    "Tracker" : {
+    "Tracker and entry" : {
+      "extractionState" : "manual"
+    },
+    "Tracker, or a whole entry: water 250 green tea" : {
       "extractionState" : "manual"
     },
     "Turn on only what you need" : {
@@ -593,10 +683,22 @@
     "Unicord couldn’t write to the disk: %@" : {
       "extractionState" : "manual"
     },
+    "Unit" : {
+      "extractionState" : "manual"
+    },
+    "Use it" : {
+      "extractionState" : "manual"
+    },
     "Use template" : {
       "extractionState" : "manual"
     },
+    "Value" : {
+      "extractionState" : "manual"
+    },
     "What you’ll log" : {
+      "extractionState" : "manual"
+    },
+    "When" : {
       "extractionState" : "manual"
     },
     "a day" : {
@@ -609,6 +711,9 @@
       "extractionState" : "manual"
     },
     "a year" : {
+      "extractionState" : "manual"
+    },
+    "at %@" : {
       "extractionState" : "manual"
     },
     "at most %@" : {
@@ -633,6 +738,9 @@
       "extractionState" : "manual"
     },
     "last %lld days" : {
+      "extractionState" : "manual"
+    },
+    "like 1h30m or 45m" : {
       "extractionState" : "manual"
     },
     "month in a row" : {
@@ -671,6 +779,9 @@
     "this year" : {
       "extractionState" : "manual"
     },
+    "today at %@" : {
+      "extractionState" : "manual"
+    },
     "week in a row" : {
       "extractionState" : "manual"
     },
@@ -687,6 +798,12 @@
       "extractionState" : "manual"
     },
     "“Track my reading: 20 pages a day, and show this week in the menu bar.”" : {
+      "extractionState" : "manual"
+    },
+    "↑↓ to choose · Return to log · Esc" : {
+      "extractionState" : "manual"
+    },
+    "↑↓ tracker" : {
       "extractionState" : "manual"
     }
   },

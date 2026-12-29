@@ -244,14 +244,12 @@ import UnicordService
     try draw("menu-no-dashboard", await model())
   }
 
-  @Test func menuTodayDoneOpenAndLogging() async throws {
+  @Test func menuTodayDoneOpenAndLogged() async throws {
     let model = await model()
     model.toggleDone()
     model.perform(action: "preset-1", tracker: "water")
-    model.toggleLog()
-    model.logTracker = "reading"
     await model.settle()
-    try draw("menu-no-dashboard-logging", model)
+    try draw("menu-no-dashboard-logged", model)
   }
 
   @Test func menuSensitiveRevealed() async throws {

@@ -192,7 +192,12 @@ public struct Reading: Sendable, Equatable {
     return any && digits.isEmpty && total.isFinite ? total : nil
   }
 
-  static func span(_ when: EntryLine.When?, day: Day, boundary: DayBoundary, now: Instant)
+  /// The instants, in milliseconds, a span filed under `day` covers: each clock placed in `day`
+  /// as `boundary` says, the end the first instant after the start with its wall-clock time, an
+  /// open end at `now`. Nil for a point, a span without a start, or one that ends before it starts.
+  public static func span(
+    _ when: EntryLine.When?, day: Day, boundary: DayBoundary, now: Instant
+  )
     -> Range<Int>?
   {
     guard case .span(let first?, let last) = when,

@@ -159,6 +159,16 @@ public struct UnitRegistry: Sendable {
     return nil
   }
 
+  /// `unit` and then every ID of its dimension, smallest first: the units a value of it may be
+  /// written in. Empty when `unit` names no unit or a variable one.
+  public func units(like unit: String) -> [String] {
+    guard let given = resolve(unit), !given.variable else { return [] }
+    let others = byID.values.map(\.unit).filter {
+      $0.dimension == given.dimension && !$0.variable && $0.id != given.id
+    }
+    return [unit] + others.sorted { ($0.factor, $0.id) < ($1.factor, $1.id) }.map(\.id)
+  }
+
   /// `value` in `from` converted to `to`; nil when either is unknown or they are of different
   /// dimensions, or variable ones that need a rate.
   public func convert(_ value: Double, from: String, to: String) -> Double? {

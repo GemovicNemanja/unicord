@@ -302,6 +302,24 @@ extension FolderLibrary {
     return view
   }
 
+  /// The latest entry up to `today`, by its day and then its time, the later line winning a tie,
+  /// as a form logs it again: without its time, check, metadata tokens and id.
+  static func last(_ readings: [Day: [Reading]], through today: Day) -> LastEntry? {
+    guard let day = readings.keys.filter({ $0 <= today }).max(), let entries = readings[day]
+    else { return nil }
+    let latest = entries.enumerated().max { first, second in
+      (first.element.instant ?? Int.min, first.offset)
+        < (second.element.instant ?? Int.min, second.offset)
+    }
+    guard var line = latest?.element.entry else { return nil }
+    line.when = nil
+    line.check = nil
+    line.id = nil
+    line.fields.removeAll { EntryBind.metadata.contains($0.name) }
+    let text = line.text
+    return text.isEmpty ? nil : LastEntry(line: text, day: day.description)
+  }
+
   /// A problem of a whole file with its code's message from the registry.
   static func problem(_ path: String, _ code: String) -> ProblemSummary {
     let entry = EntryProblem(code)
@@ -389,11 +407,12 @@ extension FolderLibrary {
     let now = clock()
     let view = read(now: now)
     return LibrarySnapshot(
-      folder: data.path, trackers: view.trackers.map { summary($0, now: now) } + view.leftOut,
+      folder: data.path,
+      trackers: view.trackers.map { summary($0, now: now, registry: view.registry) } + view.leftOut,
       problems: view.problems)
   }
 
-  func summary(_ tracker: TrackerFile, now: Int) -> TrackerToday {
+  func summary(_ tracker: TrackerFile, now: Int, registry: Value?) -> TrackerToday {
     let rules = tracker.rules
     let day = today(rules, now: now)
     let reduced = TodayNumbers.today(rules: rules, readings: tracker.readings, today: day)
@@ -420,6 +439,18 @@ extension FolderLibrary {
       (goals[index].daysMet, goals[index].daysJudged) = days
     }
     let frontmatter = tracker.frontmatter
+    let actions = Action.list(frontmatter, rules)
+    var schema = TrackerSchema(
+      frontmatter, examples: examples(frontmatter["template"]?.string), registry: registry)
+    // An action that writes a value alone is a quick value of the value's.
+    if schema.value?.presets.isEmpty == true {
+      schema.value?.presets = actions.compactMap { action in
+        guard let content = action.content, let line = try? EntryLine.parse(content),
+          line == EntryLine(words: line.words), !line.words.isEmpty
+        else { return nil }
+        return line.words.joined(separator: " ")
+      }
+    }
     var summary = TrackerToday(
       slug: tracker.slug, name: frontmatter["title"]?.string ?? tracker.slug,
       icon: frontmatter["icon"]?.string, color: frontmatter["color"]?.string,
@@ -432,8 +463,8 @@ extension FolderLibrary {
         StreakToday(
           current: $0.current, best: $0.longest, unit: $0.unit.rawValue, runs: $0.runs.count)
       },
-      actions: Action.list(frontmatter, rules).map(\.summary), problemCount: tracker.problems,
-      schema: TrackerSchema(frontmatter, examples: examples(frontmatter["template"]?.string)))
+      actions: actions.map(\.summary), problemCount: tracker.problems, schema: schema)
+    summary.last = Self.last(tracker.readings, through: day)
     let boundary = DayBoundary(zone: zone, rollover: rules.rollover ?? Self.defaultRollover)
     let formulas = Formulas(history: history, boundary: boundary, now: Instant(milliseconds: now))
     summary.metrics = rules.metrics.filter { $0.level != .period }.map { metric in

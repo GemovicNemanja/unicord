@@ -4,13 +4,14 @@ import SwiftUI
 import UnicordUI
 
 // The app's sources are this synchronized folder, so adding a file never edits the project. The
-// app is a status item, its panel and the Templates window; everything they draw and decide lives
-// in UnicordUI.
+// app is a status item, its panel, the quick-log panel and the Templates window; everything they
+// draw and decide lives in UnicordUI.
 @main
 struct UnicordApp: App {
   @State private var model: MenuModel
   private let effects: MenuEffects
   private let windows: TemplatesWindowHost
+  private let quickLog: QuickLogHost
 
   init() {
     let files = FileManager.default
@@ -36,6 +37,8 @@ struct UnicordApp: App {
     }
     let windows = TemplatesWindowHost(library: library, folder: templates, copy: copy)
     self.windows = windows
+    let quickLog = QuickLogHost(library: library)
+    self.quickLog = quickLog
     effects = MenuEffects(
       openDataFolder: { NSWorkspace.shared.activateFileViewerSelecting([folder]) },
       openFile: { NSWorkspace.shared.open($0) },
@@ -48,6 +51,7 @@ struct UnicordApp: App {
         }
       },
       openTemplates: { windows.open() },
+      openQuickLog: { quickLog.open() },
       quit: { NSApplication.shared.terminate(nil) })
   }
 

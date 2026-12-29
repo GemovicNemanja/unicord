@@ -10,3 +10,7 @@ medication apps/macos/UnicordUI/Tests/UnicordUITests/Snapshots.swift the busy me
 exercise apps/macos/UnicordUI/Tests/UnicordUITests/DashboardSnapshots.swift the dashboard images use each built-in template by its id, with entries written in its own lines
 mood apps/macos/UnicordUI/Tests/UnicordUITests/DashboardSnapshots.swift the dashboard images use each built-in template by its id, with entries written in its own lines
 medication apps/macos/UnicordUI/Tests/UnicordUITests/DashboardSnapshots.swift the dashboard images use each built-in template by its id, with entries written in its own lines
+exercise apps/macos/UnicordUI/Tests/UnicordUITests/QuickLogModelTests.swift the panel's tests use built-in templates by their ids, with entries written in their own lines
+mood apps/macos/UnicordUI/Tests/UnicordUITests/QuickLogModelTests.swift the panel's tests use built-in templates by their ids, with entries written in their own lines
+mood apps/macos/UnicordUI/Tests/UnicordUITests/QuickLogSnapshots.swift the quick-log images define the trackers the canvas draws, by their names
+protein apps/macos/UnicordUI/Tests/UnicordUITests/QuickLogSnapshots.swift the quick-log images define the trackers the canvas draws, by their names
