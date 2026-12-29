@@ -1,0 +1,37 @@
+# The Swift calls that create persistent state outside the data folder, one Perl pattern a line,
+# read by the state-register line of scripts/conventions.rules (record 0025). Each matching line in
+# the covered code carries a `// state: <entry>` tag naming its entry in spec/store/state-register.json,
+# on the line itself or alone on the line above. The local folder's root is resolved in one place
+# (spec/store/local.md) and is no entry of its own, so its call is not listed; a file written under it
+# without an entry is what the invariant test's inventory finds.
+# Defaults, scene and window storage.
+\bUserDefaults\b
+@AppStorage\b
+@SceneStorage\b
+\bsetFrameAutosaveName\b
+\bframeAutosaveName\b
+\bautosaveName\b
+\bNSUbiquitousKeyValueStore\b
+# Caches and containers.
+\bcachesDirectory\b
+\bLibrary/Caches\b
+\bforSecurityApplicationGroupIdentifier\b
+\bforUbiquityContainerIdentifier\b
+\.local/bin\b
+# The agent hosts' configuration files Connect edits.
+\.claude\.json\b
+\.codex/config\.toml\b
+\bclaude_desktop_config\.json\b
+# The keychain, databases, the system's URL stores (the shared session uses both), the login item,
+# directly or through KeelMacEdge, the notification prompt and scheduled notifications.
+\bSecItemAdd\b
+\bsqlite3_open
+\bURLCache\b
+\bHTTPCookieStorage\b
+\bURLSessionConfiguration\.default\b
+\bURLSession\.shared\b
+\bSMAppService\b
+\bMainAppLoginItem\b
+\bLoginItemKeeper\b
+\brequestAuthorization\(options:
+\bUNNotificationRequest\b

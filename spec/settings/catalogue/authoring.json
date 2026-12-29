@@ -1,0 +1,62 @@
+{
+  "formatVersion": 1,
+  "description": "Values agents write into new files; read only by agents.",
+  "keys": [
+    {
+      "key": "authoring.log_period",
+      "class": "preference",
+      "combine": "most_specific",
+      "type": {"kind": "enum", "values": ["month", "year"]},
+      "default": "month",
+      "scopes": ["global"],
+      "comment": {
+        "what": "The log_period an agent writes into a new tracker: how much time each of its log files holds.",
+        "example": "year, if most of your trackers get a few entries a week.",
+        "why": "a month per file keeps each file small enough to read and edit by hand."
+      },
+      "test": "authoringLogPeriodIsHonoured"
+    },
+    {
+      "key": "authoring.streaks",
+      "class": "preference",
+      "combine": "most_specific",
+      "type": {"kind": "boolean"},
+      "default": false,
+      "scopes": ["global"],
+      "comment": {
+        "what": "Whether an agent turns streaks on in a new tracker.",
+        "example": "true, if streaks keep you going.",
+        "why": "streaks spur some people on and weigh on others, so you opt in."
+      },
+      "test": "authoringStreaksIsHonoured"
+    },
+    {
+      "key": "authoring.review",
+      "class": "preference",
+      "combine": "most_specific",
+      "type": {"kind": "enum", "values": ["none", "agents", "all"]},
+      "default": "none",
+      "scopes": ["global"],
+      "comment": {
+        "what": "The review an agent writes into a new tracker: none, agents (agent entries wait for your review) or all (every entry does).",
+        "example": "agents, to review what agents log into the trackers they create.",
+        "why": "you can see and undo every agent entry, so review is for the trackers you choose."
+      },
+      "test": "authoringReviewIsHonoured"
+    },
+    {
+      "key": "authoring.add_to_menu_dashboard",
+      "class": "preference",
+      "combine": "most_specific",
+      "type": {"kind": "enum", "values": ["ask", "always", "never"]},
+      "default": "ask",
+      "scopes": ["global"],
+      "comment": {
+        "what": "Whether an agent adds a new tracker's panel to the dashboard the menu shows. ask asks you first, and with no dashboard yet it asks before creating one.",
+        "example": "always, to see every new tracker in the menu at once.",
+        "why": "the menu is yours to arrange."
+      },
+      "test": "authoringAddToMenuDashboardIsHonoured"
+    }
+  ]
+}

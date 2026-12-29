@@ -1,0 +1,412 @@
+{
+ "formatVersion": 1,
+ "description": "Schema samples for a universality case.",
+ "schema": "../universality-case.schema.json",
+ "cases": [
+  {
+   "name": "graded",
+   "covers": "a case with its grade only",
+   "input": {
+    "json": {
+     "name": "c1-01",
+     "covers": "C1-01 of the universality stress test",
+     "round": "retest",
+     "expected": {
+      "core": "yes",
+      "second_layer": "yes",
+      "v1x": "yes"
+     }
+    }
+   },
+   "expected": {
+    "valid": true
+   }
+  },
+  {
+   "name": "regraded",
+   "covers": "a grade from a later round, with the earlier one",
+   "input": {
+    "json": {
+     "name": "c1-01",
+     "covers": "C1-01 of the universality stress test",
+     "round": "frontier-1",
+     "expected": {
+      "core": "yes",
+      "second_layer": "yes",
+      "v1x": "yes"
+     },
+     "earlier": [
+      {
+       "round": "retest",
+       "core": "partial",
+       "second_layer": "partial",
+       "v1x": "yes"
+      }
+     ]
+    }
+   },
+   "expected": {
+    "valid": true
+   }
+  },
+  {
+   "name": "written",
+   "covers": "a case with its folder, clock and checks",
+   "input": {
+    "json": {
+     "name": "c1-01",
+     "covers": "C1-01 of the universality stress test",
+     "round": "retest",
+     "expected": {
+      "core": "yes",
+      "second_layer": "yes",
+      "v1x": "yes"
+     },
+     "folder": "files/universality/c1-01",
+     "clock": {
+      "now": "2026-12-14T09:00:00Z",
+      "zone": "Europe/London"
+     },
+     "checks": [
+      {
+       "check": 1,
+       "probes": [
+        {
+         "query": {
+          "call": "streak",
+          "tracker": "alpha"
+         },
+         "expected": {
+          "current": 0
+         }
+        }
+       ]
+      }
+     ]
+    }
+   },
+   "expected": {
+    "valid": true
+   }
+  },
+  {
+   "name": "later-phase-check",
+   "covers": "a check that passes only from a later phase may have no probe",
+   "input": {
+    "json": {
+     "name": "c1-01",
+     "covers": "C1-01 of the universality stress test",
+     "round": "retest",
+     "expected": {
+      "core": "yes",
+      "second_layer": "yes",
+      "v1x": "yes"
+     },
+     "folder": "files/universality/c1-01",
+     "clock": {
+      "now": "2026-12-14T09:00:00Z",
+      "zone": "Europe/London"
+     },
+     "checks": [
+      {
+       "check": 1,
+       "probes": [
+        {
+         "query": {
+          "call": "streak",
+          "tracker": "alpha"
+         },
+         "expected": {
+          "current": 0
+         }
+        }
+       ]
+      },
+      {
+       "check": 2,
+       "passes_from": "v1x"
+      }
+     ]
+    }
+   },
+   "expected": {
+    "valid": true
+   }
+  },
+  {
+   "name": "probe-clock",
+   "covers": "a probe with its own clock",
+   "input": {
+    "json": {
+     "name": "c1-01",
+     "covers": "C1-01 of the universality stress test",
+     "round": "retest",
+     "expected": {
+      "core": "yes",
+      "second_layer": "yes",
+      "v1x": "yes"
+     },
+     "folder": "files/universality/c1-01",
+     "clock": {
+      "now": "2026-12-14T09:00:00Z",
+      "zone": "Europe/London"
+     },
+     "checks": [
+      {
+       "check": 1,
+       "probes": [
+        {
+         "query": {
+          "call": "streak",
+          "tracker": "alpha"
+         },
+         "expected": {
+          "current": 0
+         },
+         "clock": {
+          "now": "2026-12-14T09:00:00Z",
+          "zone": "Europe/London"
+         },
+         "precision": 4
+        }
+       ]
+      }
+     ]
+    }
+   },
+   "expected": {
+    "valid": true
+   }
+  },
+  {
+   "name": "grade-word",
+   "covers": "a grade is yes, partial or blocked",
+   "input": {
+    "json": {
+     "name": "c1-01",
+     "covers": "C1-01 of the universality stress test",
+     "round": "retest",
+     "expected": {
+      "core": "pass",
+      "second_layer": "yes",
+      "v1x": "yes"
+     }
+    }
+   },
+   "expected": {
+    "valid": false,
+    "pointer": "/expected/core"
+   }
+  },
+  {
+   "name": "grade-phase-missing",
+   "covers": "a grade names every phase",
+   "input": {
+    "json": {
+     "name": "c1-01",
+     "covers": "C1-01 of the universality stress test",
+     "round": "retest",
+     "expected": {
+      "core": "yes",
+      "v1x": "yes"
+     }
+    }
+   },
+   "expected": {
+    "valid": false,
+    "pointer": "/expected"
+   }
+  },
+  {
+   "name": "round-unknown",
+   "covers": "a round is one of the stress test's",
+   "input": {
+    "json": {
+     "name": "c1-01",
+     "covers": "C1-01 of the universality stress test",
+     "round": "frontier-3",
+     "expected": {
+      "core": "yes",
+      "second_layer": "yes",
+      "v1x": "yes"
+     }
+    }
+   },
+   "expected": {
+    "valid": false,
+    "pointer": "/round"
+   }
+  },
+  {
+   "name": "folder-alone",
+   "covers": "a folder comes with its clock and checks",
+   "input": {
+    "json": {
+     "name": "c1-01",
+     "covers": "C1-01 of the universality stress test",
+     "round": "retest",
+     "expected": {
+      "core": "yes",
+      "second_layer": "yes",
+      "v1x": "yes"
+     },
+     "folder": "files/universality/c1-01"
+    }
+   },
+   "expected": {
+    "valid": false,
+    "pointer": ""
+   }
+  },
+  {
+   "name": "folder-elsewhere",
+   "covers": "a folder is the case's own under files/universality",
+   "input": {
+    "json": {
+     "name": "c1-01",
+     "covers": "C1-01 of the universality stress test",
+     "round": "retest",
+     "expected": {
+      "core": "yes",
+      "second_layer": "yes",
+      "v1x": "yes"
+     },
+     "folder": "files/library/c1-01",
+     "clock": {
+      "now": "2026-12-14T09:00:00Z",
+      "zone": "Europe/London"
+     },
+     "checks": [
+      {
+       "check": 1,
+       "probes": [
+        {
+         "query": {
+          "call": "streak",
+          "tracker": "alpha"
+         },
+         "expected": {
+          "current": 0
+         }
+        }
+       ]
+      }
+     ]
+    }
+   },
+   "expected": {
+    "valid": false,
+    "pointer": "/folder"
+   }
+  },
+  {
+   "name": "check-without-probes",
+   "covers": "a check that passes from the core has probes",
+   "input": {
+    "json": {
+     "name": "c1-01",
+     "covers": "C1-01 of the universality stress test",
+     "round": "retest",
+     "expected": {
+      "core": "yes",
+      "second_layer": "yes",
+      "v1x": "yes"
+     },
+     "folder": "files/universality/c1-01",
+     "clock": {
+      "now": "2026-12-14T09:00:00Z",
+      "zone": "Europe/London"
+     },
+     "checks": [
+      {
+       "check": 1
+      }
+     ]
+    }
+   },
+   "expected": {
+    "valid": false,
+    "pointer": "/checks/0"
+   }
+  },
+  {
+   "name": "probe-without-expected",
+   "covers": "a probe states what it expects",
+   "input": {
+    "json": {
+     "name": "c1-01",
+     "covers": "C1-01 of the universality stress test",
+     "round": "retest",
+     "expected": {
+      "core": "yes",
+      "second_layer": "yes",
+      "v1x": "yes"
+     },
+     "folder": "files/universality/c1-01",
+     "clock": {
+      "now": "2026-12-14T09:00:00Z",
+      "zone": "Europe/London"
+     },
+     "checks": [
+      {
+       "check": 1,
+       "probes": [
+        {
+         "query": {
+          "call": "streak",
+          "tracker": "alpha"
+         }
+        }
+       ]
+      }
+     ]
+    }
+   },
+   "expected": {
+    "valid": false,
+    "pointer": "/checks/0/probes/0"
+   }
+  },
+  {
+   "name": "member-unknown",
+   "covers": "no member beyond the schema's",
+   "input": {
+    "json": {
+     "name": "c1-01",
+     "covers": "C1-01 of the universality stress test",
+     "round": "retest",
+     "expected": {
+      "core": "yes",
+      "second_layer": "yes",
+      "v1x": "yes"
+     },
+     "note": "x"
+    }
+   },
+   "expected": {
+    "valid": false,
+    "pointer": "/note"
+   }
+  },
+  {
+   "name": "name-form",
+   "covers": "a name is a slice and a number",
+   "input": {
+    "json": {
+     "name": "c1-1",
+     "covers": "C1-01 of the universality stress test",
+     "round": "retest",
+     "expected": {
+      "core": "yes",
+      "second_layer": "yes",
+      "v1x": "yes"
+     }
+    }
+   },
+   "expected": {
+    "valid": false,
+    "pointer": "/name"
+   }
+  }
+ ]
+}

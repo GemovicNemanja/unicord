@@ -1,0 +1,76 @@
+{
+  "formatVersion": 1,
+  "description": "The units values are shown in, per dimension; entries keep the unit they were written in.",
+  "keys": [
+    {
+      "key": "units.system",
+      "class": "preference",
+      "combine": "most_specific",
+      "type": {"kind": "enum", "values": ["metric", "us", "uk"]},
+      "default": "metric",
+      "scopes": ["global"],
+      "comment": {
+        "what": "The unit system that fills every units setting left at auto. Entries keep the unit they were written in; this changes only how values are shown.",
+        "example": "us, to see every dimension in US customary units.",
+        "why": "values read in the units you already think in, and the value is written out so every device shows the same."
+      },
+      "test": "unitsSystemIsHonoured"
+    },
+    {
+      "key": "units.mass",
+      "class": "preference",
+      "combine": "most_specific",
+      "type": {"kind": "text", "maxLength": 32, "pattern": "^\\S+$"},
+      "default": "auto",
+      "scopes": ["global"],
+      "comment": {
+        "what": "The unit masses are shown in: auto, which takes the unit units.system gives, or a mass unit from Unicord's unit table. A field's own display unit beats it.",
+        "example": "the ID of a mass unit in Unicord's unit table, to see every mass in that unit.",
+        "why": "one choice in units.system sets every dimension at once."
+      },
+      "test": "unitsMassIsHonoured"
+    },
+    {
+      "key": "units.volume",
+      "class": "preference",
+      "combine": "most_specific",
+      "type": {"kind": "text", "maxLength": 32, "pattern": "^\\S+$"},
+      "default": "auto",
+      "scopes": ["global"],
+      "comment": {
+        "what": "The unit volumes are shown in: auto, which takes the unit units.system gives, or a volume unit from Unicord's unit table. A field's own display unit beats it.",
+        "example": "the ID of a volume unit in Unicord's unit table, to see every volume in that unit.",
+        "why": "one choice in units.system sets every dimension at once."
+      },
+      "test": "unitsVolumeIsHonoured"
+    },
+    {
+      "key": "units.energy",
+      "class": "preference",
+      "combine": "most_specific",
+      "type": {"kind": "text", "maxLength": 32, "pattern": "^\\S+$"},
+      "default": "auto",
+      "scopes": ["global"],
+      "comment": {
+        "what": "The unit energy is shown in: auto, which takes the unit Unicord's unit table gives your Mac's region, or an energy unit from that table. A field's own display unit beats it.",
+        "example": "the ID of an energy unit in Unicord's unit table, to see every energy value in that unit.",
+        "why": "values read in the unit your region uses, and the value is written out so every device shows the same."
+      },
+      "test": "unitsEnergyIsHonoured"
+    },
+    {
+      "key": "units.length",
+      "class": "preference",
+      "combine": "most_specific",
+      "type": {"kind": "text", "maxLength": 32, "pattern": "^\\S+$"},
+      "default": "auto",
+      "scopes": ["global"],
+      "comment": {
+        "what": "The unit lengths are shown in: auto, which takes the unit units.system gives, or a length unit from Unicord's unit table. A field's own display unit beats it.",
+        "example": "the ID of a length unit in Unicord's unit table, to see every length in that unit.",
+        "why": "one choice in units.system sets every dimension at once."
+      },
+      "test": "unitsLengthIsHonoured"
+    }
+  ]
+}

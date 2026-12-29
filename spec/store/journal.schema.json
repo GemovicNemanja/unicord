@@ -1,0 +1,103 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Unicord journal line, format version 1",
+  "description": "One line of journal/<folder-key>/<yyyy-mm>.jsonl: a change to one file, or a marker that settles intents. What before and after hold for each kind of file, intents, recovery, retry keys and retention are in journal.md.",
+  "oneOf": [{"$ref": "#/$defs/change"}, {"$ref": "#/$defs/done"}, {"$ref": "#/$defs/void"}],
+  "$defs": {
+    "change": {
+      "type": "object",
+      "required": [
+        "v", "op", "at", "by", "client", "device", "batch", "action", "tracker", "entry", "key", "path", "to",
+        "before", "after", "file_sha_before", "file_sha_after", "undoes", "request", "requested_by", "note"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "v": {"const": 1},
+        "op": {"description": "The change's identifier.", "$ref": "common.schema.json#/$defs/ulid"},
+        "at": {"description": "When the change was made.", "$ref": "common.schema.json#/$defs/instant"},
+        "by": {
+          "description": "The writer, in the format's by= vocabulary.",
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9._-]*(:[A-Za-z0-9._-]+)?$",
+          "maxLength": 96
+        },
+        "client": {
+          "description": "The agent's client name and version; null for the person.",
+          "oneOf": [{"$ref": "common.schema.json#/$defs/client"}, {"type": "null"}]
+        },
+        "device": {"description": "The device that wrote the line.", "$ref": "common.schema.json#/$defs/device"},
+        "batch": {"description": "The batch the change belongs to.", "$ref": "common.schema.json#/$defs/ulid"},
+        "action": {
+          "enum": [
+            "create", "edit", "delete", "restore", "confirm", "reject", "move", "trash", "purge", "adopt", "external"
+          ]
+        },
+        "tracker": {
+          "description": "The tracker the change concerns; null for other files.",
+          "oneOf": [{"$ref": "common.schema.json#/$defs/uuid"}, {"type": "null"}]
+        },
+        "entry": {
+          "description": "The entry changed; null for a whole file.",
+          "oneOf": [{"$ref": "common.schema.json#/$defs/ulid"}, {"type": "null"}]
+        },
+        "key": {
+          "description": "The retry key of the call; null when it had none. Never written to a file.",
+          "oneOf": [{"type": "string", "minLength": 1, "maxLength": 256}, {"type": "null"}]
+        },
+        "path": {
+          "description": "The file changed, or a move's source.",
+          "$ref": "common.schema.json#/$defs/relative_path"
+        },
+        "to": {
+          "description": "A move's destination; null otherwise.",
+          "oneOf": [{"$ref": "common.schema.json#/$defs/relative_path"}, {"type": "null"}]
+        },
+        "before": {"description": "The text before; null when nothing existed.", "type": ["string", "null"]},
+        "after": {"description": "The text after; null when nothing exists.", "type": ["string", "null"]},
+        "file_sha_before": {"oneOf": [{"$ref": "common.schema.json#/$defs/revision"}, {"type": "null"}]},
+        "file_sha_after": {"oneOf": [{"$ref": "common.schema.json#/$defs/revision"}, {"type": "null"}]},
+        "undoes": {
+          "description": "The op this change undoes; null otherwise.",
+          "oneOf": [{"$ref": "common.schema.json#/$defs/ulid"}, {"type": "null"}]
+        },
+        "request": {
+          "description": "The request whose allowing made this change; null otherwise.",
+          "oneOf": [{"$ref": "common.schema.json#/$defs/ulid"}, {"type": "null"}]
+        },
+        "requested_by": {
+          "description": "The agent that asked for that request; null otherwise.",
+          "oneOf": [{"$ref": "common.schema.json#/$defs/agent"}, {"type": "null"}]
+        },
+        "note": {
+          "description": "A note, such as a definition change's reason; null when none.",
+          "type": ["string", "null"]
+        }
+      },
+      "if": {"properties": {"request": {"type": "string"}}},
+      "then": {"properties": {"requested_by": {"type": "string"}}}
+    },
+    "done": {
+      "description": "The intents named landed.",
+      "type": "object",
+      "required": ["v", "at", "done"],
+      "additionalProperties": false,
+      "properties": {
+        "v": {"const": 1},
+        "at": {"$ref": "common.schema.json#/$defs/instant"},
+        "done": {"$ref": "#/$defs/ops"}
+      }
+    },
+    "void": {
+      "description": "The intents named did not land.",
+      "type": "object",
+      "required": ["v", "at", "void"],
+      "additionalProperties": false,
+      "properties": {
+        "v": {"const": 1},
+        "at": {"$ref": "common.schema.json#/$defs/instant"},
+        "void": {"$ref": "#/$defs/ops"}
+      }
+    },
+    "ops": {"type": "array", "minItems": 1, "uniqueItems": true, "items": {"$ref": "common.schema.json#/$defs/ulid"}}
+  }
+}

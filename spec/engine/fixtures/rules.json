@@ -1,0 +1,114 @@
+{
+  "formatVersion": 1,
+  "description": "Rule evaluation: entry rules with warn, refuse and valid, edge-triggered day rules from a warm and a cold start, and rules per partition (rules.md).",
+  "cases": [
+    {
+      "name": "entry-rules-warn-refuse-and-valid",
+      "covers": "rules.md, effects: an entry rule warns or refuses with its say filled; valid refuses when false and passes when null (UST A12, A27)",
+      "input": {
+        "json": {
+          "clock": { "now": "2026-12-14T12:00:00+01:00", "zone": "Europe/Belgrade" },
+          "trackers": {
+            "reading": "value: {kind: quantity, dimension: dimensionless}\nfields:\n  limit: {kind: quantity, dimension: dimensionless}\nvalid: \"value <= limit\"\nrules:\n  - {id: high, \"on\": entry, when: \"value > 10\", then: warn, say: \"High: {value}\"}\n  - {id: cap, \"on\": entry, when: \"value > 100\", then: refuse, say: \"Over the cap\"}\ncreated: 2026-12-14\n"
+          },
+          "logs": { "reading": { "2026-12-14": ["08:00 12", "09:00 150", "10:00 8 limit=5", "11:00 5"] } }
+        }
+      },
+      "query": {
+        "call": "rules",
+        "tracker": "reading",
+        "points": [
+          { "on": "entry", "entry": "2026-12-14#1" },
+          { "on": "entry", "entry": "2026-12-14#2" },
+          { "on": "entry", "entry": "2026-12-14#3" },
+          { "on": "entry", "entry": "2026-12-14#4" }
+        ]
+      },
+      "expected": {
+        "points": [
+          { "fired": [], "warnings": [{ "rule": "high", "say": "High: 12" }], "refused": [] },
+          { "fired": [], "warnings": [{ "rule": "high", "say": "High: 150" }], "refused": [{ "rule": "cap", "say": "Over the cap" }] },
+          { "fired": [], "warnings": [], "refused": [{}] },
+          { "fired": [], "warnings": [], "refused": [] }
+        ]
+      }
+    },
+    {
+      "name": "day-rule-edge-triggered",
+      "covers": "rules.md, edge state: a day rule fires when its predicate turns true, stays quiet while it stays true, and re-arms once false (UST A27)",
+      "input": {
+        "json": {
+          "clock": { "now": "2026-12-18T09:00:00+01:00", "zone": "Europe/Belgrade" },
+          "trackers": {
+            "counts": "value: {kind: count}\naggregate: sum\nrules:\n  - {id: big, \"on\": day, when: \"sum(value) > 5\", then: notify}\ncreated: 2026-12-14\n"
+          },
+          "logs": { "counts": { "2026-12-14": ["09:00 6"], "2026-12-15": ["09:00 7"], "2026-12-16": ["09:00 2"], "2026-12-17": ["09:00 9"] } }
+        }
+      },
+      "query": {
+        "call": "rules",
+        "tracker": "counts",
+        "points": [
+          { "on": "day", "date": "2026-12-14" },
+          { "on": "day", "date": "2026-12-15" },
+          { "on": "day", "date": "2026-12-16" },
+          { "on": "day", "date": "2026-12-17" }
+        ],
+        "edge": [{ "rule": "big", "state": false }]
+      },
+      "expected": { "points": [{ "fired": [{ "rule": "big" }] }, { "fired": [] }, { "fired": [] }, { "fired": [{ "rule": "big" }] }] },
+      "variants": [
+        {
+          "name": "cold-start-does-not-notify",
+          "query": {
+            "call": "rules",
+            "tracker": "counts",
+            "points": [
+              { "on": "day", "date": "2026-12-14" },
+              { "on": "day", "date": "2026-12-15" },
+              { "on": "day", "date": "2026-12-16" },
+              { "on": "day", "date": "2026-12-17" }
+            ]
+          },
+          "expected": { "points": [{ "fired": [] }, { "fired": [] }, { "fired": [] }, { "fired": [{ "rule": "big" }] }] }
+        }
+      ]
+    },
+    {
+      "name": "rules-per-partition",
+      "covers": "rules.md, per partition: a rule runs once per partition value, each instance with its own edge state (UST A27)",
+      "input": {
+        "json": {
+          "clock": { "now": "2026-12-16T09:00:00+01:00", "zone": "Europe/Belgrade" },
+          "trackers": {
+            "sides": "value: {kind: count}\naggregate: sum\nfields:\n  side: {kind: choice, options: [left, right]}\npartition_by: side\nrules:\n  - {id: big, \"on\": day, when: \"sum(value) > 5\", then: notify}\ncreated: 2026-12-14\n"
+          },
+          "logs": {
+            "sides": {
+              "2026-12-14": ["09:00 6 side=left", "10:00 2 side=right"],
+              "2026-12-15": ["09:00 1 side=left", "10:00 7 side=right"]
+            }
+          }
+        }
+      },
+      "query": {
+        "call": "rules",
+        "tracker": "sides",
+        "points": [
+          { "on": "day", "date": "2026-12-14" },
+          { "on": "day", "date": "2026-12-15" }
+        ],
+        "edge": [
+          { "rule": "big", "partition": "left", "state": false },
+          { "rule": "big", "partition": "right", "state": false }
+        ]
+      },
+      "expected": {
+        "points": [
+          { "fired": [{ "rule": "big", "partition": "left" }] },
+          { "fired": [{ "rule": "big", "partition": "right" }] }
+        ]
+      }
+    }
+  ]
+}

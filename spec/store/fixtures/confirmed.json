@@ -1,0 +1,168 @@
+{
+  "formatVersion": 1,
+  "description": "Samples of the last-confirmed copy.",
+  "schema": "../confirmed.schema.json",
+  "cases": [
+    {
+      "name": "settings-and-trackers",
+      "covers": "protected settings at several scopes, and a tracker's and a field's confirmed values",
+      "input": {
+        "json": {
+          "format_version": 1,
+          "folders": {
+            "1ce6da04910b2dbf": {
+              "updated": "2026-12-16T21:40:00.000Z",
+              "settings": {
+                "agents.access": "append",
+                "clients.claude-code.agents.access": "read_write",
+                "backups.keep_daily": 14,
+                "privacy.blur_sensitive": "always"
+              },
+              "trackers": {
+                "4d069fe5-ce08-4c12-81d7-57842d202439": {
+                  "sensitivity": "sensitive",
+                  "widget_controls": "data_free",
+                  "local": true
+                },
+                "7e7ba429-8140-4c57-b7cc-1408e1ce5914": {
+                  "fields": {
+                    "note": "sensitive"
+                  }
+                }
+              },
+              "collections": {}
+            }
+          }
+        }
+      },
+      "expected": {
+        "valid": true
+      }
+    },
+    {
+      "name": "no-folders",
+      "covers": "a copy with no folder recorded",
+      "input": {
+        "json": {
+          "format_version": 1,
+          "folders": {}
+        }
+      },
+      "expected": {
+        "valid": true
+      }
+    },
+    {
+      "name": "folder-key-not-hex",
+      "covers": "folders are keyed by folder key",
+      "input": {
+        "json": {
+          "format_version": 1,
+          "folders": {
+            "Unicord": {
+              "updated": "2026-12-16T21:40:00.000Z",
+              "settings": {
+                "agents.access": "append",
+                "clients.claude-code.agents.access": "read_write",
+                "backups.keep_daily": 14,
+                "privacy.blur_sensitive": "always"
+              },
+              "trackers": {
+                "4d069fe5-ce08-4c12-81d7-57842d202439": {
+                  "sensitivity": "sensitive",
+                  "widget_controls": "data_free",
+                  "local": true
+                },
+                "7e7ba429-8140-4c57-b7cc-1408e1ce5914": {
+                  "fields": {
+                    "note": "sensitive"
+                  }
+                }
+              },
+              "collections": {}
+            }
+          }
+        }
+      },
+      "expected": {
+        "valid": false,
+        "pointer": "/folders/Unicord"
+      }
+    },
+    {
+      "name": "unknown-widget-controls",
+      "covers": "widget controls take the format's values",
+      "input": {
+        "json": {
+          "format_version": 1,
+          "folders": {
+            "1ce6da04910b2dbf": {
+              "updated": "2026-12-16T21:40:00.000Z",
+              "settings": {
+                "agents.access": "append",
+                "clients.claude-code.agents.access": "read_write",
+                "backups.keep_daily": 14,
+                "privacy.blur_sensitive": "always"
+              },
+              "trackers": {
+                "4d069fe5-ce08-4c12-81d7-57842d202439": {
+                  "sensitivity": "sensitive",
+                  "widget_controls": "always",
+                  "local": true
+                },
+                "7e7ba429-8140-4c57-b7cc-1408e1ce5914": {
+                  "fields": {
+                    "note": "sensitive"
+                  }
+                }
+              },
+              "collections": {}
+            }
+          }
+        }
+      },
+      "expected": {
+        "valid": false,
+        "pointer": "/folders/1ce6da04910b2dbf/trackers/4d069fe5-ce08-4c12-81d7-57842d202439/widget_controls"
+      }
+    },
+    {
+      "name": "empty-tracker-record",
+      "covers": "a tracker is recorded only with a value",
+      "input": {
+        "json": {
+          "format_version": 1,
+          "folders": {
+            "1ce6da04910b2dbf": {
+              "updated": "2026-12-16T21:40:00.000Z",
+              "settings": {
+                "agents.access": "append",
+                "clients.claude-code.agents.access": "read_write",
+                "backups.keep_daily": 14,
+                "privacy.blur_sensitive": "always"
+              },
+              "trackers": {
+                "4d069fe5-ce08-4c12-81d7-57842d202439": {
+                  "sensitivity": "sensitive",
+                  "widget_controls": "data_free",
+                  "local": true
+                },
+                "7e7ba429-8140-4c57-b7cc-1408e1ce5914": {
+                  "fields": {
+                    "note": "sensitive"
+                  }
+                },
+                "0b8c2f4e-9d1a-4e3b-8c5d-6f7a8b9c0d1e": {}
+              },
+              "collections": {}
+            }
+          }
+        }
+      },
+      "expected": {
+        "valid": false,
+        "pointer": "/folders/1ce6da04910b2dbf/trackers/0b8c2f4e-9d1a-4e3b-8c5d-6f7a8b9c0d1e"
+      }
+    }
+  ]
+}

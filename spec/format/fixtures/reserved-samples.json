@@ -1,0 +1,13 @@
+{
+  "formatVersion": 1,
+  "description": "Schema samples for the reserved names.",
+  "schema": "../reserved.schema.json",
+  "cases": [
+    {"name": "names-and-constructs", "covers": "each kind of entry", "input": {"json": {"formatVersion": 1, "description": "Reserved names.", "names": [{"name": "hw", "kind": "key", "in": "a device file", "use": "later", "meaning": "Hardware"}, {"name": "none", "kind": "slug", "in": "a name", "use": "never", "meaning": "No value"}], "constructs": [{"id": "span-sets", "in": "a formula", "meaning": "Span sets"}]}}, "expected": {"valid": true}},
+    {"name": "slug-reserved-for-later", "covers": "a slug is never a name", "input": {"json": {"formatVersion": 1, "description": "Reserved names.", "names": [{"name": "none", "kind": "slug", "in": "a name", "use": "later", "meaning": "No value"}], "constructs": []}}, "expected": {"valid": false, "pointer": "/names/0/use"}},
+    {"name": "key-never-valid", "covers": "only a slug is never valid", "input": {"json": {"formatVersion": 1, "description": "Reserved names.", "names": [{"name": "hw", "kind": "key", "in": "a device file", "use": "never", "meaning": "Hardware"}], "constructs": []}}, "expected": {"valid": false, "pointer": "/names/0/use"}},
+    {"name": "unknown-kind", "covers": "kinds are the format's", "input": {"json": {"formatVersion": 1, "description": "Reserved names.", "names": [{"name": "hw", "kind": "macro", "in": "a device file", "use": "later", "meaning": "Hardware"}], "constructs": []}}, "expected": {"valid": false, "pointer": "/names/0/kind"}},
+    {"name": "name-without-place", "covers": "a name says where it sits", "input": {"json": {"formatVersion": 1, "description": "Reserved names.", "names": [{"name": "hw", "kind": "key", "use": "later", "meaning": "Hardware"}], "constructs": []}}, "expected": {"valid": false, "pointer": "/names/0"}},
+    {"name": "construct-id-with-space", "covers": "a construct id is lowercase words", "input": {"json": {"formatVersion": 1, "description": "Reserved names.", "names": [{"name": "hw", "kind": "key", "in": "a device file", "use": "later", "meaning": "Hardware"}], "constructs": [{"id": "span sets", "in": "a formula", "meaning": "Span sets"}]}}, "expected": {"valid": false, "pointer": "/constructs/0/id"}}
+  ]
+}

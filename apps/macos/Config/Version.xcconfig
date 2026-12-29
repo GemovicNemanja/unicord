@@ -1,0 +1,3 @@
+// The one home of the product version (AGENTS.md §5). Every executable reports it, never a literal.
+// The build number, CURRENT_PROJECT_VERSION, is `git rev-list --count HEAD`, set by the build step.
+MARKETING_VERSION = 0.1.0

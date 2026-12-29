@@ -1,0 +1,265 @@
+{
+  "$schema": "https://raw.githubusercontent.com/GemovicNemanja/keel/v0.1.1/spec/state-register/state-register.schema.json",
+  "formatVersion": 1,
+  "allowedClasses": ["rebuildable", "disposable"],
+  "places": {
+    "support": "The local folder, Application Support's dev.unicord.app folder, or the folder UNICORD_LOCAL names (spec/store/local.md)",
+    "app-group": "The App Group container group.dev.unicord.app",
+    "library": "The Library folder of the person's home folder",
+    "home": "The person's home folder"
+  },
+  "entries": [
+    {
+      "name": "index",
+      "where": "<support>/index/<folder-key>/*",
+      "class": "rebuildable",
+      "reason": ["cache"],
+      "altered": "detected: a corrupt index is removed and built again from the files while data calls answer index_rebuilding (spec/store/write.md); a change that keeps it readable shows until the next rebuild, which PLAN.md §7.1 accepts",
+      "onLoss": "Built again from the files; data calls answer index_rebuilding until it is whole",
+      "record": "spec/decisions/0026-classify-state-outside-the-data-folder.md",
+      "spec": "spec/store/local.md",
+      "writers": ["Sources/UnicordStore/"]
+    },
+    {
+      "name": "widget snapshots",
+      "where": "<app-group>/snapshots/*",
+      "class": "rebuildable",
+      "reason": ["cache"],
+      "altered": "not detected: a widget draws what a snapshot holds until the app rewrites it, and a tap runs as a managed write in the app, which checks it again; PLAN.md §7.1 accepts it",
+      "onLoss": "Each widget shows that Unicord has nothing to show until the app rewrites every snapshot at its next launch or change",
+      "record": "spec/decisions/0026-classify-state-outside-the-data-folder.md",
+      "spec": "spec/store/widgets.md",
+      "writers": ["Sources/UnicordStore/", "apps/macos/"]
+    },
+    {
+      "name": "folder lock",
+      "where": "<support>/locks/folder.lock",
+      "class": "rebuildable",
+      "reason": ["bookkeeping"],
+      "altered": "not detected: its bytes mean nothing; removed while a writer holds it, a second writer can lock a new file, and the managed write's revision check still refuses an overtaken write; PLAN.md §7.1 accepts it",
+      "onLoss": "Created again, empty, by the next writer",
+      "record": "spec/decisions/0026-classify-state-outside-the-data-folder.md",
+      "spec": "spec/store/write.md",
+      "writers": ["Sources/UnicordStore/"]
+    },
+    {
+      "name": "journal",
+      "where": "<support>/journal/<folder-key>/*",
+      "class": "disposable",
+      "reason": ["history"],
+      "altered": "not detected: undo and the change trail read what an altered line says; PLAN.md §7.1 accepts it, since a process that can alter the journal can alter the files",
+      "onLoss": "Undo and the change trail before the loss are gone, never an entry; a retry key lost with it can let a retried call add an entry twice, which the person sees and deletes",
+      "record": "spec/decisions/0026-classify-state-outside-the-data-folder.md",
+      "spec": "spec/store/journal.md",
+      "writers": ["Sources/UnicordStore/"]
+    },
+    {
+      "name": "last-confirmed copy",
+      "where": "<support>/confirmed.json",
+      "class": "disposable",
+      "reason": ["trust"],
+      "altered": "not detected: one that fails its schema or has a newer version is read as missing; one altered to stay valid is believed, which PLAN.md §7.1 accepts",
+      "onLoss": "Every protected value looser than its default stays out of force and waits in Needs you until the person confirms it again",
+      "record": "spec/decisions/0026-classify-state-outside-the-data-folder.md",
+      "spec": "spec/store/protected.md",
+      "writers": ["Sources/UnicordStore/"]
+    },
+    {
+      "name": "requests",
+      "where": "<support>/requests/<folder-key>/*",
+      "class": "disposable",
+      "reason": ["bookkeeping", "history"],
+      "altered": "not detected: a request decides nothing by itself, so an altered one at most shows the person another ask to decline; PLAN.md §7.1 accepts it",
+      "onLoss": "A waiting ask is gone and the agent asks again; an answered one drops out of status",
+      "record": "spec/decisions/0026-classify-state-outside-the-data-folder.md",
+      "spec": "spec/store/protected.md",
+      "writers": ["Sources/UnicordService/", "Sources/UnicordStore/"]
+    },
+    {
+      "name": "device identity",
+      "where": "<support>/device.json",
+      "class": "disposable",
+      "reason": ["bookkeeping"],
+      "altered": "detected: a missing identity or a slug whose device file disagrees stops writes with device_unknown until the person says which device this Mac is; a lowered high-water mark is raised again by the newest identifier in the target file",
+      "onLoss": "The CLI and MCP fail writes with device_unknown and the app asks whether this Mac continues as a device the folder lists or starts as a new one",
+      "record": "spec/decisions/0026-classify-state-outside-the-data-folder.md",
+      "spec": "spec/store/local.md",
+      "writers": ["Sources/UnicordStore/"]
+    },
+    {
+      "name": "data folder pointer",
+      "where": "<support>/data-folder.json",
+      "class": "disposable",
+      "reason": ["bookkeeping"],
+      "altered": "not detected: one that fails its schema stops resolution with pointer_invalid; one changed to another valid folder is followed, which PLAN.md §7.1 accepts",
+      "onLoss": "Resolution reaches the default folder: the app opens it when it is a data folder and otherwise asks for the folder in Setup; each folder keeps its own journal, requests and confirmed values",
+      "record": "spec/decisions/0026-classify-state-outside-the-data-folder.md",
+      "spec": "spec/store/local.md",
+      "writers": ["Sources/UnicordStore/", "apps/macos/"]
+    },
+    {
+      "name": "mcp call log",
+      "where": "<support>/mcp/*",
+      "class": "disposable",
+      "reason": ["history"],
+      "altered": "not detected: Connections reads what it says; PLAN.md §7.1 accepts it",
+      "onLoss": "Connections reads Waiting for the first call for each agent until it calls again",
+      "record": "spec/decisions/0026-classify-state-outside-the-data-folder.md",
+      "writers": ["Sources/UnicordMCP/"]
+    },
+    {
+      "name": "backups",
+      "where": "<support>/Backups/<folder-key>/*",
+      "class": "disposable",
+      "reason": ["history"],
+      "altered": "not detected: a backup is a plain archive the person opens; Unicord never restores one by itself, and PLAN.md §7.1 accepts an altered copy",
+      "onLoss": "The copies are gone and the data folder is untouched; the next backup run makes today's",
+      "record": "spec/decisions/0026-classify-state-outside-the-data-folder.md",
+      "spec": "spec/store/retention.md",
+      "writers": ["Sources/UnicordStore/"]
+    },
+    {
+      "name": "updater state",
+      "where": "<support>/updates/*",
+      "class": "disposable",
+      "reason": ["bookkeeping"],
+      "altered": "not detected: a changed check time or skipped version changes only when the next check runs or what it offers, and every release is verified before it installs; PLAN.md §7.1 accepts it",
+      "onLoss": "The next check runs as on a first launch; a version skipped after a rollback may be offered again and is rolled back again if its health check fails",
+      "record": "spec/decisions/0026-classify-state-outside-the-data-folder.md",
+      "writers": ["apps/macos/"]
+    },
+    {
+      "name": "defaults domain",
+      "where": "<library>/Preferences/dev.unicord.app.plist",
+      "class": "disposable",
+      "reason": ["bookkeeping"],
+      "altered": "not detected: it holds window and menu bar placement only; PLAN.md §7.1 accepts it",
+      "onLoss": "Windows and the menu bar icon start at their default places",
+      "record": "spec/decisions/0026-classify-state-outside-the-data-folder.md",
+      "writers": ["apps/macos/"]
+    },
+    {
+      "name": "saved window state",
+      "where": "<library>/Saved Application State/dev.unicord.app.savedState",
+      "class": "disposable",
+      "reason": ["bookkeeping"],
+      "altered": "not detected: it holds window restoration only; PLAN.md §7.1 accepts it",
+      "onLoss": "Windows open as at a first launch",
+      "record": "spec/decisions/0026-classify-state-outside-the-data-folder.md",
+      "writers": ["apps/macos/"]
+    },
+    {
+      "name": "url cache",
+      "where": "<library>/Caches/dev.unicord.app/*",
+      "class": "disposable",
+      "reason": ["bookkeeping"],
+      "altered": "not detected: every release is verified against its signed tag and hash before it installs, whatever the cache returned; PLAN.md §7.1 accepts it",
+      "onLoss": "The updater's next requests fetch again",
+      "record": "spec/decisions/0026-classify-state-outside-the-data-folder.md",
+      "writers": ["apps/macos/"]
+    },
+    {
+      "name": "http storage",
+      "where": "<library>/HTTPStorages/dev.unicord.app/*",
+      "class": "disposable",
+      "reason": ["bookkeeping"],
+      "altered": "not detected: the updater sends nothing about the Mac and verifies every release; PLAN.md §7.1 accepts it",
+      "onLoss": "The updater's next requests start without cookies",
+      "record": "spec/decisions/0026-classify-state-outside-the-data-folder.md",
+      "writers": ["apps/macos/"]
+    },
+    {
+      "name": "widget container",
+      "where": "<library>/Containers/dev.unicord.app.widgets/*",
+      "class": "disposable",
+      "reason": ["bookkeeping"],
+      "altered": "not detected: the widget writes nothing into it and reads only the App Group's snapshots; PLAN.md §7.1 accepts it",
+      "onLoss": "The system creates it again for the widget extension",
+      "record": "spec/decisions/0026-classify-state-outside-the-data-folder.md",
+      "writers": ["apps/macos/"]
+    },
+    {
+      "name": "command line link",
+      "where": "<home>/.local/bin/unicord",
+      "class": "disposable",
+      "reason": ["bookkeeping"],
+      "altered": "not detected: a link changed to point elsewhere runs what it names, which PLAN.md §7.1 accepts",
+      "onLoss": "unicord is not on the shell's path until Connect runs again",
+      "record": "spec/decisions/0026-classify-state-outside-the-data-folder.md",
+      "writers": ["Sources/unicord/", "apps/macos/"]
+    }
+  ],
+  "elsewhere": [
+    {
+      "name": "claude code config",
+      "where": "<home>/.claude.json",
+      "what": "Connect adds mcpServers.unicord, running the helper at its real path with mcp and --agent; Update connections rewrites its path; nothing else in the file changes",
+      "backup": "A .before-unicord copy beside the file before the first edit; the edit replaces the file by rename keeping its permissions, and a file that would not parse after the edit is left untouched",
+      "uninstall": "Disconnect and uninstall remove only Unicord's entry; every other byte stays, and so does the .before-unicord copy",
+      "record": "spec/decisions/0021-connect-edits-host-configs.md",
+      "writers": ["Sources/unicord/", "apps/macos/"]
+    },
+    {
+      "name": "codex config",
+      "where": "<home>/.codex/config.toml",
+      "what": "Connect adds [mcp_servers.unicord], running the helper at its real path with mcp and --agent; Update connections rewrites its path; nothing else in the file changes",
+      "backup": "A .before-unicord copy beside the file before the first edit; the edit replaces the file by rename keeping its permissions, and a file that would not parse after the edit is left untouched",
+      "uninstall": "Disconnect and uninstall remove only Unicord's entry; every other byte stays, and so does the .before-unicord copy",
+      "record": "spec/decisions/0021-connect-edits-host-configs.md",
+      "writers": ["Sources/unicord/", "apps/macos/"]
+    },
+    {
+      "name": "claude desktop config",
+      "where": "<library>/Application Support/Claude/claude_desktop_config.json",
+      "what": "Connect adds mcpServers.unicord, running the helper at its real path with mcp and --agent; Update connections rewrites its path; nothing else in the file changes",
+      "backup": "A .before-unicord copy beside the file before the first edit; the edit replaces the file by rename keeping its permissions, and a file that would not parse after the edit is left untouched",
+      "uninstall": "Disconnect and uninstall remove only Unicord's entry; every other byte stays, and so does the .before-unicord copy",
+      "record": "spec/decisions/0021-connect-edits-host-configs.md",
+      "writers": ["Sources/unicord/", "apps/macos/"]
+    }
+  ],
+  "system": [
+    {
+      "name": "login item",
+      "what": "The app registered as a login item through SMAppService while app.open_at_login is true, only by an installed copy",
+      "uninstall": "Unregistered",
+      "record": "spec/decisions/0026-classify-state-outside-the-data-folder.md",
+      "writers": ["apps/macos/"]
+    },
+    {
+      "name": "notification permission",
+      "what": "The person's answer to the system's prompt to allow Unicord's notifications, kept by the system",
+      "uninstall": "Kept by the system until the person changes it in System Settings",
+      "record": "spec/decisions/0026-classify-state-outside-the-data-folder.md",
+      "writers": ["apps/macos/"]
+    },
+    {
+      "name": "scheduled notifications",
+      "what": "Reminder notifications the app schedules with the system, computed from the files and scheduled again at launch",
+      "uninstall": "The system drops them with the app",
+      "record": "spec/decisions/0026-classify-state-outside-the-data-folder.md",
+      "writers": ["apps/macos/"]
+    },
+    {
+      "name": "widget configurations",
+      "what": "The widgets and controls the person placed, each with the tracker, dashboard or action chosen for it, kept by the system",
+      "uninstall": "The system drops them with the app",
+      "record": "spec/decisions/0026-classify-state-outside-the-data-folder.md",
+      "writers": ["apps/macos/"]
+    },
+    {
+      "name": "privacy consents",
+      "what": "The person's answers to the system's prompts when Unicord first reads a protected folder they chose as the data folder",
+      "uninstall": "Kept by the system until the person resets them in System Settings",
+      "record": "spec/decisions/0026-classify-state-outside-the-data-folder.md",
+      "writers": []
+    },
+    {
+      "name": "icloud container",
+      "what": "The iCloud container iCloud.dev.unicord.app, reserved by the app's entitlements for a later phone app; nothing is stored in it",
+      "uninstall": "Nothing to remove",
+      "record": "spec/decisions/0026-classify-state-outside-the-data-folder.md",
+      "writers": []
+    }
+  ]
+}

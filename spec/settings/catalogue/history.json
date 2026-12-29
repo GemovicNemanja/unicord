@@ -1,0 +1,21 @@
+{
+  "formatVersion": 1,
+  "description": "The change history that undo reads.",
+  "keys": [
+    {
+      "key": "history.keep_days",
+      "class": "protected",
+      "combine": "strictest",
+      "type": {"kind": "integer", "minimum": 30, "maximum": 3650},
+      "default": 400,
+      "stricter": "higher",
+      "scopes": ["global"],
+      "comment": {
+        "what": "How many days of change history Unicord keeps: what undo and the record of who changed what can reach.",
+        "example": "1095, to keep three years of history.",
+        "why": "a little over a year reaches any change since the same day last year."
+      },
+      "test": "historyKeepDaysIsHonoured"
+    }
+  ]
+}

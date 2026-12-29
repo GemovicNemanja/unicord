@@ -1,0 +1,46 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Unicord frontmatter header, format version 1",
+  "description": "The members every file's frontmatter shares, and in $defs the identity members of the files that carry one. Each type's own schema adds its keys and closes the mapping; the rules a schema cannot state are in conventions.md and identity.md.",
+  "type": "object",
+  "required": ["unicord", "type"],
+  "properties": {
+    "unicord": { "$ref": "#/$defs/version" },
+    "type": { "$ref": "#/$defs/type" },
+    "aliases": { "$ref": "#/$defs/strings" },
+    "cssclasses": { "$ref": "#/$defs/strings" },
+    "tags": { "$ref": "#/$defs/strings" },
+    "metadata": {
+      "description": "An inert mapping for extensions. Unicord never reads it.",
+      "type": "object"
+    }
+  },
+  "$defs": {
+    "version": { "description": "The format version.", "const": 1 },
+    "type": {
+      "description": "What the file is. A pack is a group of built-in templates and exists only inside the app.",
+      "enum": ["tracker", "log", "collection", "library", "template", "pack", "registry", "dashboard", "device"]
+    },
+    "strings": { "type": "array", "items": { "type": "string" } },
+    "id": {
+      "description": "An immutable lowercase UUID version 4.",
+      "type": "string",
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+    },
+    "slug": {
+      "description": "A name: a lowercase letter, then lowercase letters, digits and hyphens, 63 characters at most. reserved.json lists the slugs that are never names.",
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9-]{0,62}$"
+    },
+    "identity": {
+      "description": "The members of a file that carries an identity: a tracker, a collection, an item, a dashboard or a custom template.",
+      "type": "object",
+      "required": ["id", "name"],
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "name": { "$ref": "#/$defs/slug" },
+        "former_names": { "type": "array", "items": { "$ref": "#/$defs/slug" } }
+      }
+    }
+  }
+}

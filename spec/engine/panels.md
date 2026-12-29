@@ -1,0 +1,53 @@
+# Panels
+
+What the engine computes for one panel of a dashboard ([`spec/format/dashboard.md`](../format/dashboard.md) says what a panel may write): the days it covers, its buckets, the whole span as one value, the goal it draws, a trend, a comparison, groups, and the numbers its one summary sentence states. Every value comes from the entries; a chart draws what it is given and computes nothing a person reads.
+
+## Resolution
+
+- **Chart.** The panel's `chart`, else the tracker's `view.chart`, else the default for the primary: `strip` for a check, `line` for a scale, a stock or a mean, `bars` for an amount that adds up, `number` for anything else. A chart this version does not draw is drawn as `number` with `chart_unsupported`.
+- **Span.** The panel's `period`, else the dashboard's, else `view.period`, else `month` for `bars` and `line` and `day` for the rest. A period is the one holding today, `lifetime` runs from the tracker's start to today, `{rolling: <n>d}` is the `n` days ending today, `{from, to}` its two dates, and `{every_days, anchor}` the cycle holding today. `window: n` takes `n` such spans ending with that one.
+- **Bucket.** The panel's `bucket`; without one, `number`, `progress` and `ring` draw the whole span as one value, and the other charts take days for a span up to 92 days, weeks up to a year and months past it. A bucket keeps its whole span where the span cuts it, so a week may begin before the span.
+- **Calendar.** The panel's `week_start` and `year_start`, else the tracker's, else the settings'.
+
+## Values
+
+- **A day's value** reduces the entries the panel keeps (`where`, and a group's value) by the stat, else the path's reducer, as [`aggregation.md`](aggregation.md) reduces a day: missing is null, a closed day of a tracker with `day.empty: zero` is zero, and an open today is never filled. A day metric's value is the metric on that day.
+- **A bucket's value** rolls its days up as the reducer rolls up: sums and counts add, a mean is day-weighted, `last` and a stock take the latest, `any` counts the days done, and `distinct_days` counts the days with a kept entry. A metric takes its latest day. A future-dated entry counts in the bucket of its date. A bucket where any day is uncertain is uncertain and has no value.
+- **Coverage** is the bucket's days with a kept entry, against the days it counts: from the tracker's start, today only once it has data ([`time.md`](time.md)). A day filled with zero has no entry.
+- **The whole span** is one bucket over the span, with its coverage.
+- **A metric path's number** is a day metric's value today, a `now` metric's value now, or a period metric's value over the span, and each bucket's a period metric's over the bucket, never rolled up from its days. A value that is not a number, such as a time of day, has no number to chart and is shown as the metric's own value.
+
+## Goals
+
+- **Judgement per bucket.** When the panel's `goal` judges periods as long as its bucket, each bucket carries that period's state as [`goals.md`](goals.md) judges it.
+- **Today's period.** The goal's period holding today, judged so far, gives `progress` and `ring` their value, target and what is left.
+- **The line.** The goal's comparator in force today is drawn over the buckets only when the goal judges the panel's own path by its value, and the panel draws either the path's own reducer or the whole span.
+
+## Marks
+
+A one-day bucket is marked by the precedence of `PLAN.md` §6.4: a satisfying entry is `done`, or `partial` when its status says so; else `excused`, `skipped`, `na`, then `failed`; an entry that satisfies nothing is `missed`. A day without a kept entry has no mark.
+
+## Trends, comparisons and groups
+
+- **Which trend.** The panel's `trend`, else `view.trend` when the panel draws the primary: the view charts the primary, so a panel of another path takes no trend from it.
+- **`sma:<n>`** at a bucket with a value is the mean of the values among the last `n` buckets, once at least half of them hold one. **`ema:<n>`** steps toward each value by `2 / (n + 1)` and waits over gaps. A day-metric path draws the metric on each bucket's last day that has begun. A bucket without a value of its own has no trend point.
+- **`compare`** gives each bucket's value over the same days `previous_period` back (the span's length earlier) or a year back by the calendar; an open bucket compares only the days it has elapsed.
+- **`group_by`** a field splits the buckets by its values, an entry without it in `(none)`, largest total first. A panel of a partitioned tracker is grouped by its partition unless `group_by: none`.
+
+## Query panels
+
+A panel with `source: entries` or `source: days` is a query over its span, drawn as `table` unless its `chart` says otherwise, with no buckets.
+
+- **Elements.** `entries` are the entries of the span's days, from the tracker's start, that `where` keeps. `days` are the span's days from the tracker's start through today, today only once it has an entry.
+- **Groups.** `group_by` a path takes each element's value of it, each member of a `multiple` choice; `{expr: "entry.tags"}` each of the entry's tags, without its intensity; any other `{expr}` its value, with `it.date` the element's day. An element without a value is in `(none)`. A partitioned tracker is grouped by its partition unless `group_by: none`. When an element can fall in several groups the result says so, `multi`, since its groups do not add up to the whole.
+- **Each group** carries its size, the elements it holds, so a split always shows how many entries or days stand behind each value.
+- **Columns** each take a stat of a path over a group's elements: `count` counts the values, a check's only where it holds; `distinct_days` the days with a value; `sum`, `mean`, `min` and `max` the numbers, none for a group without one.
+- **Order.** `sort` orders by its columns, missing values last and ties as the groups first appear; without it, groups whose values are all numbers go in their order and others by size, most first. `(none)` is always last. `limit` keeps the first, and past `groups_per_result` the rest are cut and the result says so.
+
+## The summary
+
+Over the closed buckets from the tracker's start: how many there are, how many hold a value and their mean, the highest, and how many the goal met of those it judged met or missed; and the first and last bucket with a value, open ones included. The app writes the one sentence from these numbers.
+
+## What is not computed
+
+A query with another `source`, `having`, a column with `expr` or `rank`, or a stat this section does not list; several sources (`trackers`, `tag`, `formula`), a nested path, a stat other than the reducers and `distinct_days` (`streak` gives the tracker's streak), `table` without a query, `ahead` and `marks` are not computed: such a panel draws nothing, and nothing is guessed.

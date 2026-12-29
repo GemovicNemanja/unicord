@@ -1,0 +1,38 @@
+# Size budgets per module, in lines that are neither blank nor comments (PLAN.md §12.8), measured by
+# Keel's vendored scripts/keel/repo/size.sh, whose header gives the columns: name, source budget,
+# tests budget, source patterns, test patterns, separated by tabs. `make size` reports them; raising
+# one is a plan change. Generic code lives in Keel's packages and its own budgets; the minus figures
+# in each row's note, the line above it, are what moved there.
+# Sources/UnicordFormat: +200 core, +70 second layer, +540 the expression parser and earlier growth; -700 YAML subset
+Sources/UnicordFormat	4050	3000	Sources/UnicordFormat/**/*.swift ! **/*Tests/**	Tests/UnicordFormatTests/**/*.swift
+# Sources/UnicordEngine: +1410 core, +120 A4, +790 second layer, +400 the template expansion (two series on one
+# panel 150; segments between a predicate's moments, with the day-of-segment axis 250); tests +500 for its fixtures
+Sources/UnicordEngine	6780	5200	Sources/UnicordEngine/**/*.swift ! **/*Tests/**	Tests/UnicordEngineTests/**/*.swift
+# Sources/UnicordStore: +40 core; -550 atomic write, watcher loop, line edits; 1050 if the index is kept in memory
+Sources/UnicordStore	2050	1700	Sources/UnicordStore/**/*.swift ! **/*Tests/**	Tests/UnicordStoreTests/**/*.swift
+# Sources/UnicordService: +100 core, +30 A4, +40 second layer, +200 template switches and params, +100 goals and streaks today,
+# +150 params asked only when and presets, +250 dashboards, +200 panels written on use and what the menu's panels say;
+# -220 settings model, guidance assembly; +600 the template expansion (and/or conditions and panels that name
+# another template 200, settings read for reminders and the day's start 150, a template's settings written on use
+# 130, session timers 120)
+# Its tests take 300 more: the first build's folder tests of refused lines, template use and numbers;
+# and 1350 more: template use, today's numbers and every built-in template's panels and query groups; and 1000
+# more for the expansion: the twelve new templates against disposable folders and its service tickets.
+Sources/UnicordService	3150	3850	Sources/UnicordService/**/*.swift ! **/*Tests/**	Tests/UnicordServiceTests/**/*.swift
+# Sources/UnicordMCP: +10 core; -530 transport, eras, validator, bundler
+Sources/UnicordMCP	450	400	Sources/UnicordMCP/**/*.swift ! **/*Tests/**	Tests/UnicordMCPTests/**/*.swift
+# Sources/unicord: -30 stdio loop
+Sources/unicord	690	300	Sources/unicord/**/*.swift ! **/*Tests/**	Tests/unicordTests/**/*.swift
+# Sources/unicord-eval: dev tool, never shipped
+Sources/unicord-eval	800	500	Sources/unicord-eval/**/*.swift ! **/*Tests/**	Tests/unicord-evalTests/**/*.swift
+# apps/macos: +130 core, +300 A3, +250 second layer; -830 hosts, login item, hotkey, design, snapshots; tests +200 each goal's line in the menu, the busy menu image and the template options, +600 the dashboard's words and every built-in template's panels
+# apps/macos, the template expansion: +700 (two series on one chart 200, cycle charts 200, Today rows for slots,
+# checklists and time of day 120, the running timer's row 60, the Remind me switch and repeated reminders 120);
+# tests +600 for their models and images
+apps/macos	6450	2700	apps/macos/**/*.swift ! **/*Tests/**	apps/macos/**/*Tests/**/*.swift
+# spec: the contracts' Markdown and schemas; fixture JSON excluded; +1000 for the template expansion's
+# conditions, template settings, series and segments
+spec	10000	-	spec/**/*.md spec/**/*.json ! **/fixtures/**	-
+# templates: the built-in packs and the standard define pack; their fixture files excluded; 3800 for
+# twenty-three deepened templates in five packs with about 60 presets
+templates	3800	-	templates/**/*.md templates/**/*.json ! **/fixtures/**	-

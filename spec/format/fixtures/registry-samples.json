@@ -1,0 +1,11 @@
+{
+  "formatVersion": 1,
+  "description": "Schema samples for the registry frontmatter.",
+  "schema": "../registry.schema.json",
+  "cases": [
+    {"name": "minimal", "covers": "the required keys", "input": {"json": {"unicord": 1, "type": "registry"}}, "expected": {"valid": true}},
+    {"name": "full", "covers": "every registry key", "input": {"json": {"unicord": 1, "type": "registry", "units": {"lap": {"dimension": "count", "label": "lap"}, "glass": "250 mL"}, "convert": {"1 L": "1 kg"}, "option_sets": {"levels": ["low", "high"]}, "define": {"half(x)": "x / 2"}}}, "expected": {"valid": true}},
+    {"name": "fields", "covers": "a registry holds no fields", "input": {"json": {"unicord": 1, "type": "registry", "fields": {}}}, "expected": {"valid": false, "pointer": "/fields"}},
+    {"name": "named", "covers": "a data folder's registry has no name", "input": {"json": {"unicord": 1, "type": "registry", "name": "standard"}}, "expected": {"valid": false, "pointer": "/name"}}
+  ]
+}

@@ -1,0 +1,694 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "%@ a day" : {
+      "extractionState" : "manual"
+    },
+    "%@ a month" : {
+      "extractionState" : "manual"
+    },
+    "%@ a week" : {
+      "extractionState" : "manual"
+    },
+    "%@ a year" : {
+      "extractionState" : "manual"
+    },
+    "%@ above goal" : {
+      "extractionState" : "manual"
+    },
+    "%@ below goal" : {
+      "extractionState" : "manual"
+    },
+    "%@ is made the first time." : {
+      "extractionState" : "manual"
+    },
+    "%@ left" : {
+      "extractionState" : "manual"
+    },
+    "%@ of %@" : {
+      "extractionState" : "manual"
+    },
+    "%@ of %lld days" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ of %2$#@count@"
+          },
+          "substitutions" : {
+            "count" : {
+              "argNum" : 2,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg day"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg days"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%@ of %lld entries" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ of %2$#@count@"
+          },
+          "substitutions" : {
+            "count" : {
+              "argNum" : 2,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg entry"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg entries"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%@ of %lld on" : {
+      "extractionState" : "manual"
+    },
+    "%@ pack." : {
+      "extractionState" : "manual"
+    },
+    "%@ so far" : {
+      "extractionState" : "manual"
+    },
+    "%@ this month" : {
+      "extractionState" : "manual"
+    },
+    "%@ this week" : {
+      "extractionState" : "manual"
+    },
+    "%@ this year" : {
+      "extractionState" : "manual"
+    },
+    "%@ to %@" : {
+      "extractionState" : "manual"
+    },
+    "%@ to go" : {
+      "extractionState" : "manual"
+    },
+    "%@ today" : {
+      "extractionState" : "manual"
+    },
+    "%@ · %@" : {
+      "extractionState" : "manual"
+    },
+    "%@ · %@ of %@" : {
+      "extractionState" : "manual"
+    },
+    "%@ · %lld panels" : {
+      "extractionState" : "manual"
+    },
+    "%@ · 1 panel" : {
+      "extractionState" : "manual"
+    },
+    "%@, off" : {
+      "extractionState" : "manual"
+    },
+    "%@, on" : {
+      "extractionState" : "manual"
+    },
+    "%lld days" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld day"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld days"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld days in a row" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld day in a row"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld days in a row"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld done · %@" : {
+      "extractionState" : "manual"
+    },
+    "%lld entries" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld entry"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld entries"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld months in a row" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld month in a row"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld months in a row"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld of %@ templates" : {
+      "extractionState" : "manual"
+    },
+    "%lld panels." : {
+      "extractionState" : "manual"
+    },
+    "%lld problems" : {
+      "extractionState" : "manual"
+    },
+    "%lld switches, all off" : {
+      "extractionState" : "manual"
+    },
+    "%lld templates" : {
+      "extractionState" : "manual"
+    },
+    "%lld weeks in a row" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld week in a row"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld weeks in a row"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "1 panel." : {
+      "extractionState" : "manual"
+    },
+    "1 problem" : {
+      "extractionState" : "manual"
+    },
+    "1 template" : {
+      "extractionState" : "manual"
+    },
+    "A row under Today, with a %@ and a %@ button." : {
+      "extractionState" : "manual"
+    },
+    "A row under Today, with a %@ button." : {
+      "extractionState" : "manual"
+    },
+    "A row under Today, with a Log menu for each thing you log in one tap." : {
+      "extractionState" : "manual"
+    },
+    "A row under Today." : {
+      "extractionState" : "manual"
+    },
+    "Add its charts to" : {
+      "extractionState" : "manual"
+    },
+    "Added %@. It’s in Today in the menu, with its charts." : {
+      "extractionState" : "manual"
+    },
+    "Added %@. It’s in Today in the menu." : {
+      "extractionState" : "manual"
+    },
+    "All templates" : {
+      "extractionState" : "manual"
+    },
+    "Always. Its values stay hidden in the menu until you show them, and never reach widgets, notifications or agents." : {
+      "extractionState" : "manual"
+    },
+    "Another Unicord process is writing. Try again." : {
+      "extractionState" : "manual"
+    },
+    "Another change to the same file finished first. Try again." : {
+      "extractionState" : "manual"
+    },
+    "Answer here, then use the template. You can change anything later." : {
+      "extractionState" : "manual"
+    },
+    "Appearance" : {
+      "extractionState" : "manual"
+    },
+    "Average %@ a month · %@ of %@ months" : {
+      "extractionState" : "manual"
+    },
+    "Average %@ a week · %@ of %@ weeks" : {
+      "extractionState" : "manual"
+    },
+    "Average %@ · %@ of %@ days" : {
+      "extractionState" : "manual"
+    },
+    "Browse templates" : {
+      "extractionState" : "manual"
+    },
+    "Clear" : {
+      "extractionState" : "manual"
+    },
+    "Closed" : {
+      "extractionState" : "manual"
+    },
+    "Connect an agent" : {
+      "extractionState" : "manual"
+    },
+    "Copied" : {
+      "extractionState" : "manual"
+    },
+    "Copied: paste it into your agent" : {
+      "extractionState" : "manual"
+    },
+    "Copies a prompt for anything the options don’t cover." : {
+      "extractionState" : "manual"
+    },
+    "Copy" : {
+      "extractionState" : "manual"
+    },
+    "Customize with your agent…" : {
+      "extractionState" : "manual"
+    },
+    "Dark" : {
+      "extractionState" : "manual"
+    },
+    "Dashboard" : {
+      "extractionState" : "manual"
+    },
+    "Day" : {
+      "extractionState" : "manual"
+    },
+    "Done" : {
+      "extractionState" : "manual"
+    },
+    "Earlier" : {
+      "extractionState" : "manual"
+    },
+    "Entries in %@ of %@ months" : {
+      "extractionState" : "manual"
+    },
+    "Entries in %@ of %@ weeks" : {
+      "extractionState" : "manual"
+    },
+    "Entries on %@ of %@ days" : {
+      "extractionState" : "manual"
+    },
+    "From %lld entries" : {
+      "extractionState" : "manual"
+    },
+    "Get started" : {
+      "extractionState" : "manual"
+    },
+    "Give a value for “%@”." : {
+      "extractionState" : "manual"
+    },
+    "Goal met" : {
+      "extractionState" : "manual"
+    },
+    "Goal met in %@ of %@ months" : {
+      "extractionState" : "manual"
+    },
+    "Goal met in %@ of %@ weeks" : {
+      "extractionState" : "manual"
+    },
+    "Goal met on %@ of %@ days" : {
+      "extractionState" : "manual"
+    },
+    "Goal met · %@" : {
+      "extractionState" : "manual"
+    },
+    "Hidden until you show them." : {
+      "extractionState" : "manual"
+    },
+    "Hidden · sensitive" : {
+      "extractionState" : "manual"
+    },
+    "Hide values" : {
+      "extractionState" : "manual"
+    },
+    "How the menu shows it, with sample entries. Yours replace them." : {
+      "extractionState" : "manual"
+    },
+    "In the menu" : {
+      "extractionState" : "manual"
+    },
+    "Let Claude Code or Codex set up trackers" : {
+      "extractionState" : "manual"
+    },
+    "Light" : {
+      "extractionState" : "manual"
+    },
+    "Log" : {
+      "extractionState" : "manual"
+    },
+    "Log a line" : {
+      "extractionState" : "manual"
+    },
+    "Log an entry" : {
+      "extractionState" : "manual"
+    },
+    "Logged “%@”" : {
+      "extractionState" : "manual"
+    },
+    "Make me a Unicord tracker from the built-in template %@, the file %@. Ask me what to change first, then create it with Unicord’s tools." : {
+      "extractionState" : "manual"
+    },
+    "Missed · %@" : {
+      "extractionState" : "manual"
+    },
+    "More options" : {
+      "extractionState" : "manual"
+    },
+    "My trackers" : {
+      "extractionState" : "manual"
+    },
+    "Needs you · %lld" : {
+      "extractionState" : "manual"
+    },
+    "New tracker" : {
+      "extractionState" : "manual"
+    },
+    "No data · %@" : {
+      "extractionState" : "manual"
+    },
+    "No entries yet" : {
+      "extractionState" : "manual"
+    },
+    "No entry" : {
+      "extractionState" : "manual"
+    },
+    "No entry yet" : {
+      "extractionState" : "manual"
+    },
+    "No entry yet · %@" : {
+      "extractionState" : "manual"
+    },
+    "No template matches “%@”." : {
+      "extractionState" : "manual"
+    },
+    "No templates found." : {
+      "extractionState" : "manual"
+    },
+    "No trackers yet." : {
+      "extractionState" : "manual"
+    },
+    "None" : {
+      "extractionState" : "manual"
+    },
+    "Not done" : {
+      "extractionState" : "manual"
+    },
+    "Not due" : {
+      "extractionState" : "manual"
+    },
+    "Not saved: %@" : {
+      "extractionState" : "manual"
+    },
+    "Nothing named “%@” exists." : {
+      "extractionState" : "manual"
+    },
+    "Now" : {
+      "extractionState" : "manual"
+    },
+    "On your dashboard" : {
+      "extractionState" : "manual"
+    },
+    "Open" : {
+      "extractionState" : "manual"
+    },
+    "Open data folder" : {
+      "extractionState" : "manual"
+    },
+    "Optional" : {
+      "extractionState" : "manual"
+    },
+    "Or start from" : {
+      "extractionState" : "manual"
+    },
+    "Other" : {
+      "extractionState" : "manual"
+    },
+    "Over %lld days" : {
+      "extractionState" : "manual"
+    },
+    "Panels" : {
+      "extractionState" : "manual"
+    },
+    "Pick a template to see its setup and how it looks on your dashboard." : {
+      "extractionState" : "manual"
+    },
+    "Private" : {
+      "extractionState" : "manual"
+    },
+    "Private, so the menu hides it like this. Press the eye on a panel to show it." : {
+      "extractionState" : "manual"
+    },
+    "Quit Unicord" : {
+      "extractionState" : "manual"
+    },
+    "Required" : {
+      "extractionState" : "manual"
+    },
+    "Run this in Terminal, then ask Claude Code to set up a tracker." : {
+      "extractionState" : "manual"
+    },
+    "Sample entries over seven days" : {
+      "extractionState" : "manual"
+    },
+    "Search templates" : {
+      "extractionState" : "manual"
+    },
+    "Settings" : {
+      "extractionState" : "manual"
+    },
+    "Setup" : {
+      "extractionState" : "manual"
+    },
+    "Show values" : {
+      "extractionState" : "manual"
+    },
+    "Skipped" : {
+      "extractionState" : "manual"
+    },
+    "Still to come" : {
+      "extractionState" : "manual"
+    },
+    "System" : {
+      "extractionState" : "manual"
+    },
+    "Templates" : {
+      "extractionState" : "manual"
+    },
+    "The data folder can’t be used: %@" : {
+      "extractionState" : "manual"
+    },
+    "The name shows; what you logged stays hidden." : {
+      "extractionState" : "manual"
+    },
+    "This build cannot read the data folder." : {
+      "extractionState" : "manual"
+    },
+    "Today" : {
+      "extractionState" : "manual"
+    },
+    "Today · %@ of %@" : {
+      "extractionState" : "manual"
+    },
+    "Tracker" : {
+      "extractionState" : "manual"
+    },
+    "Turn on only what you need" : {
+      "extractionState" : "manual"
+    },
+    "Type something to log." : {
+      "extractionState" : "manual"
+    },
+    "Unicord couldn’t write to the disk: %@" : {
+      "extractionState" : "manual"
+    },
+    "Use template" : {
+      "extractionState" : "manual"
+    },
+    "What you’ll log" : {
+      "extractionState" : "manual"
+    },
+    "a day" : {
+      "extractionState" : "manual"
+    },
+    "a month" : {
+      "extractionState" : "manual"
+    },
+    "a week" : {
+      "extractionState" : "manual"
+    },
+    "a year" : {
+      "extractionState" : "manual"
+    },
+    "at most %@" : {
+      "extractionState" : "manual"
+    },
+    "best %@" : {
+      "extractionState" : "manual"
+    },
+    "day in a row" : {
+      "extractionState" : "manual"
+    },
+    "days" : {
+      "extractionState" : "manual"
+    },
+    "days in a row" : {
+      "extractionState" : "manual"
+    },
+    "goal %@" : {
+      "extractionState" : "manual"
+    },
+    "goal %@–%@" : {
+      "extractionState" : "manual"
+    },
+    "last %lld days" : {
+      "extractionState" : "manual"
+    },
+    "month in a row" : {
+      "extractionState" : "manual"
+    },
+    "months in a row" : {
+      "extractionState" : "manual"
+    },
+    "of %@" : {
+      "extractionState" : "manual"
+    },
+    "of %@ so far" : {
+      "extractionState" : "manual"
+    },
+    "one entry can count in several groups" : {
+      "extractionState" : "manual"
+    },
+    "only the first groups are shown" : {
+      "extractionState" : "manual"
+    },
+    "over by %@" : {
+      "extractionState" : "manual"
+    },
+    "so far" : {
+      "extractionState" : "manual"
+    },
+    "this month" : {
+      "extractionState" : "manual"
+    },
+    "this quarter" : {
+      "extractionState" : "manual"
+    },
+    "this week" : {
+      "extractionState" : "manual"
+    },
+    "this year" : {
+      "extractionState" : "manual"
+    },
+    "week in a row" : {
+      "extractionState" : "manual"
+    },
+    "weeks in a row" : {
+      "extractionState" : "manual"
+    },
+    "within goal" : {
+      "extractionState" : "manual"
+    },
+    "“%@” is taken; choose another name." : {
+      "extractionState" : "manual"
+    },
+    "“I drank two glasses of water and had coffee at 9.”" : {
+      "extractionState" : "manual"
+    },
+    "“Track my reading: 20 pages a day, and show this week in the menu bar.”" : {
+      "extractionState" : "manual"
+    }
+  },
+  "version" : "1.0"
+}

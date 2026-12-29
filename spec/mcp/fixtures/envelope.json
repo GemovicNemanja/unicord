@@ -1,0 +1,222 @@
+{
+  "formatVersion": 1,
+  "description": "Samples of the result envelope every tool returns.",
+  "schema": "../tools.schema.json#/$defs/envelope",
+  "cases": [
+    {
+      "name": "success",
+      "covers": "a result with no truncation",
+      "input": {
+        "json": {
+          "ok": true,
+          "result": {
+            "created": 1
+          }
+        }
+      },
+      "expected": {
+        "valid": true
+      }
+    },
+    {
+      "name": "success-truncated",
+      "covers": "a list cut at a whole row, with its cursor",
+      "input": {
+        "json": {
+          "ok": true,
+          "result": {
+            "rows": []
+          },
+          "truncated": {
+            "next_cursor": "c1",
+            "omitted": 12
+          }
+        }
+      },
+      "expected": {
+        "valid": true
+      }
+    },
+    {
+      "name": "failure-with-repair",
+      "covers": "an error with a field, a next step and details",
+      "input": {
+        "json": {
+          "ok": false,
+          "error": {
+            "code": "revision_conflict",
+            "message": "The file changed since you read it; read it again and repeat the change.",
+            "field": "/expected_revision",
+            "retryable": false,
+            "next_step": {
+              "tool": "tracker_show",
+              "arguments": {
+                "tracker": "sample"
+              }
+            },
+            "details": {
+              "current_revision": "sha256:0000000000000000000000000000000000000000000000000000000000000000"
+            }
+          }
+        }
+      },
+      "expected": {
+        "valid": true
+      }
+    },
+    {
+      "name": "failure-with-diagnostics",
+      "covers": "an error carrying format diagnostics",
+      "input": {
+        "json": {
+          "ok": false,
+          "error": {
+            "code": "validation_failed",
+            "message": "The change would leave an invalid file, so nothing was written. See the diagnostics.",
+            "retryable": false,
+            "diagnostics": [
+              {
+                "code": "sample_code"
+              }
+            ]
+          }
+        }
+      },
+      "expected": {
+        "valid": true
+      }
+    },
+    {
+      "name": "ok-missing",
+      "covers": "every envelope says ok",
+      "input": {
+        "json": {
+          "result": {}
+        }
+      },
+      "expected": {
+        "valid": false,
+        "pointer": ""
+      }
+    },
+    {
+      "name": "success-without-result",
+      "covers": "a success carries its result",
+      "input": {
+        "json": {
+          "ok": true
+        }
+      },
+      "expected": {
+        "valid": false,
+        "pointer": ""
+      }
+    },
+    {
+      "name": "success-with-error",
+      "covers": "a success carries no error",
+      "input": {
+        "json": {
+          "ok": true,
+          "result": {},
+          "error": {}
+        }
+      },
+      "expected": {
+        "valid": false,
+        "pointer": "/error"
+      }
+    },
+    {
+      "name": "failure-without-retryable",
+      "covers": "an error always says whether a retry can succeed",
+      "input": {
+        "json": {
+          "ok": false,
+          "error": {
+            "code": "not_found",
+            "message": "Nothing by that name or identifier exists."
+          }
+        }
+      },
+      "expected": {
+        "valid": false,
+        "pointer": "/error"
+      }
+    },
+    {
+      "name": "code-not-a-code",
+      "covers": "a code is lowercase words joined by underscores",
+      "input": {
+        "json": {
+          "ok": false,
+          "error": {
+            "code": "Not Found",
+            "message": "Nothing.",
+            "retryable": false
+          }
+        }
+      },
+      "expected": {
+        "valid": false,
+        "pointer": "/error/code"
+      }
+    },
+    {
+      "name": "next-step-empty",
+      "covers": "a next step names something to do",
+      "input": {
+        "json": {
+          "ok": false,
+          "error": {
+            "code": "not_found",
+            "message": "Nothing.",
+            "retryable": false,
+            "next_step": {}
+          }
+        }
+      },
+      "expected": {
+        "valid": false,
+        "pointer": "/error/next_step"
+      }
+    },
+    {
+      "name": "field-not-a-pointer",
+      "covers": "field is a JSON pointer into the arguments",
+      "input": {
+        "json": {
+          "ok": false,
+          "error": {
+            "code": "invalid_arguments",
+            "message": "x",
+            "retryable": false,
+            "field": "entries.2"
+          }
+        }
+      },
+      "expected": {
+        "valid": false,
+        "pointer": "/error/field"
+      }
+    },
+    {
+      "name": "truncated-nothing-omitted",
+      "covers": "a truncated list left something out",
+      "input": {
+        "json": {
+          "ok": true,
+          "result": {},
+          "truncated": {
+            "next_cursor": "c1",
+            "omitted": 0
+          }
+        }
+      },
+      "expected": {
+        "valid": false,
+        "pointer": "/truncated/omitted"
+      }
+    }
+  ]
+}

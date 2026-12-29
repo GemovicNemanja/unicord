@@ -1,0 +1,13 @@
+{
+  "formatVersion": 1,
+  "description": "What the exercise template's examples give: template cases (spec/engine/fixtures.md, Template cases).",
+  "cases": [
+    {
+      "name": "minutes-add-up",
+      "covers": "fields.md, kinds: a duration is reduced by its sum, so 30m and 1h make the day 90 minutes",
+      "input": { "json": { "clock": { "now": "2026-12-17T09:00:00+01:00", "zone": "Europe/Belgrade" }, "examples": { "2026-12-16": [1, 2] } } },
+      "query": { "call": "series", "tracker": "exercise", "path": "value", "period": "day", "range": ["2026-12-16", "2026-12-17"] },
+      "expected": { "days": { "2026-12-16": { "q": 90, "unit": "min" }, "2026-12-17": null } }
+    }
+  ]
+}

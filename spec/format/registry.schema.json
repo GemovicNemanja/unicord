@@ -1,0 +1,35 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Unicord registry, format version 1",
+  "description": "The frontmatter of registry.md with the shared members of header.schema.json; $defs/pack is the standard define pack's, which ships inside Unicord. registry.md states what a schema cannot.",
+  "type": "object",
+  "required": ["unicord", "type"],
+  "additionalProperties": false,
+  "properties": {
+    "unicord": {"$ref": "header.schema.json#/$defs/version"},
+    "type": {"const": "registry"},
+    "aliases": {"$ref": "header.schema.json#/$defs/strings"},
+    "cssclasses": {"$ref": "header.schema.json#/$defs/strings"},
+    "tags": {"$ref": "header.schema.json#/$defs/strings"},
+    "metadata": {"type": "object"},
+    "units": {"$ref": "tracker.schema.json#/$defs/units"},
+    "convert": {"$ref": "tracker.schema.json#/$defs/convert"},
+    "option_sets": {"$ref": "tracker.schema.json#/$defs/optionSets"},
+    "define": {"$ref": "tracker.schema.json#/$defs/define"}
+  },
+  "$defs": {
+    "pack": {
+      "type": "object",
+      "required": ["unicord", "type", "name", "version", "define"],
+      "additionalProperties": false,
+      "properties": {
+        "unicord": {"$ref": "header.schema.json#/$defs/version"},
+        "type": {"const": "registry"},
+        "name": {"const": "standard"},
+        "version": {"type": "integer", "minimum": 1},
+        "define": {"$ref": "tracker.schema.json#/$defs/define"},
+        "successors": {"description": "A define's name mapped to the name of the define that replaces it.", "type": "object", "propertyNames": {"pattern": "^[a-z][a-z0-9_]*$"}, "additionalProperties": {"type": "string", "pattern": "^[a-z][a-z0-9_]*$"}}
+      }
+    }
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "formatVersion": 1,
+  "description": "Schema samples for the standard define pack's frontmatter.",
+  "schema": "../registry.schema.json#/$defs/pack",
+  "cases": [
+    {"name": "pack", "covers": "the pack with a successor", "input": {"json": {"unicord": 1, "type": "registry", "name": "standard", "version": 2, "define": {"half(x)": "x / 2", "halve(x)": "x / 2"}, "successors": {"half": "halve"}}}, "expected": {"valid": true}},
+    {"name": "no-version", "covers": "version is required", "input": {"json": {"unicord": 1, "type": "registry", "name": "standard", "define": {"half(x)": "x / 2"}}}, "expected": {"valid": false, "pointer": ""}},
+    {"name": "other-name", "covers": "the pack is named standard", "input": {"json": {"unicord": 1, "type": "registry", "name": "extra", "version": 1, "define": {"half(x)": "x / 2"}}}, "expected": {"valid": false, "pointer": "/name"}},
+    {"name": "successor-with-parameters", "covers": "a successor is named without parameters", "input": {"json": {"unicord": 1, "type": "registry", "name": "standard", "version": 1, "define": {"half(x)": "x / 2"}, "successors": {"half": "halve(x)"}}}, "expected": {"valid": false, "pointer": "/successors/half"}}
+  ]
+}

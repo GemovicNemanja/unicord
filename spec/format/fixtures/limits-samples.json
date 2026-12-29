@@ -1,0 +1,16 @@
+{
+  "formatVersion": 1,
+  "description": "Schema samples for the format's limits.",
+  "schema": "../limits.schema.json",
+  "cases": [
+    {"name": "two-limits", "covers": "limits in bytes and levels", "input": {"json": {"formatVersion": 1, "description": "Limits.", "limits": [{"name": "frontmatter_bytes", "value": 65536, "unit": "bytes", "code": "frontmatter_too_large", "meaning": "Frontmatter size"}, {"name": "yaml_depth", "value": 16, "unit": "levels", "code": "yaml_depth_exceeded", "meaning": "Nesting"}]}}, "expected": {"valid": true}},
+    {"name": "limits-in-characters-and-minutes", "covers": "limits that count characters and minutes", "input": {"json": {"formatVersion": 1, "description": "Limits.", "limits": [{"name": "note_chars", "value": 1000, "unit": "characters", "code": "note_too_long", "meaning": "Note length"}, {"name": "clock_skew_minutes", "value": 10, "unit": "minutes", "code": "clock_future", "meaning": "Clock skew"}]}}, "expected": {"valid": true}},
+    {"name": "truncating-limit", "covers": "a limit that cuts its result short names no code", "input": {"json": {"formatVersion": 1, "description": "Limits.", "limits": [{"name": "open_days", "value": 366, "unit": "days", "truncates": true, "meaning": "Open days"}]}}, "expected": {"valid": true}},
+    {"name": "zero-limit", "covers": "a limit is at least 1", "input": {"json": {"formatVersion": 1, "description": "Limits.", "limits": [{"name": "yaml_depth", "value": 0, "unit": "levels", "code": "yaml_depth_exceeded", "meaning": "Nesting"}]}}, "expected": {"valid": false, "pointer": "/limits/0/value"}},
+    {"name": "unknown-unit", "covers": "units are the schema's", "input": {"json": {"formatVersion": 1, "description": "Limits.", "limits": [{"name": "yaml_depth", "value": 16, "unit": "floors", "code": "yaml_depth_exceeded", "meaning": "Nesting"}]}}, "expected": {"valid": false, "pointer": "/limits/0/unit"}},
+    {"name": "fractional-limit", "covers": "a limit is an integer", "input": {"json": {"formatVersion": 1, "description": "Limits.", "limits": [{"name": "yaml_depth", "value": 16.5, "unit": "levels", "code": "yaml_depth_exceeded", "meaning": "Nesting"}]}}, "expected": {"valid": false, "pointer": "/limits/0/value"}},
+    {"name": "limit-without-code", "covers": "a limit names its code or says it truncates", "input": {"json": {"formatVersion": 1, "description": "Limits.", "limits": [{"name": "yaml_depth", "value": 16, "unit": "levels", "meaning": "Nesting"}]}}, "expected": {"valid": false, "pointer": "/limits/0"}},
+    {"name": "code-and-truncates", "covers": "a limit either names its code or truncates, never both", "input": {"json": {"formatVersion": 1, "description": "Limits.", "limits": [{"name": "open_days", "value": 366, "unit": "days", "code": "field_type", "truncates": true, "meaning": "Open days"}]}}, "expected": {"valid": false, "pointer": "/limits/0"}},
+    {"name": "truncates-false", "covers": "truncates is only ever true", "input": {"json": {"formatVersion": 1, "description": "Limits.", "limits": [{"name": "open_days", "value": 366, "unit": "days", "truncates": false, "meaning": "Open days"}]}}, "expected": {"valid": false, "pointer": "/limits/0/truncates"}}
+  ]
+}

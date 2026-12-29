@@ -1,0 +1,34 @@
+{
+  "formatVersion": 1,
+  "description": "The app itself: starting at login and looking for new releases.",
+  "keys": [
+    {
+      "key": "app.open_at_login",
+      "class": "preference",
+      "combine": "most_specific",
+      "type": {"kind": "boolean"},
+      "default": true,
+      "scopes": ["global"],
+      "comment": {
+        "what": "Whether Unicord starts when you log in to this Mac, so its menu bar icon is always there.",
+        "example": "false, to start Unicord yourself when you want it.",
+        "why": "you log and check progress from the menu bar, so it should be there without a thought."
+      },
+      "test": "appOpenAtLoginIsHonoured"
+    },
+    {
+      "key": "app.check_for_updates",
+      "class": "preference",
+      "combine": "most_specific",
+      "type": {"kind": "enum", "values": ["install", "notify", "never"]},
+      "default": "notify",
+      "scopes": ["global"],
+      "comment": {
+        "what": "What Unicord does when a new release is out: install installs it, notify tells you and waits, and never stops looking. Looking for a release is the only network request Unicord makes.",
+        "example": "never, on a Mac that must make no network requests.",
+        "why": "you hear about every fix, and the app never changes under you without your say."
+      },
+      "test": "appCheckForUpdatesIsHonoured"
+    }
+  ]
+}

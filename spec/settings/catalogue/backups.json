@@ -1,0 +1,66 @@
+{
+  "formatVersion": 1,
+  "description": "Daily backups of the data folder.",
+  "keys": [
+    {
+      "key": "backups.daily_snapshots",
+      "class": "protected",
+      "combine": "strictest",
+      "type": {"kind": "boolean"},
+      "default": true,
+      "stricter": true,
+      "scopes": ["global"],
+      "comment": {
+        "what": "Whether Unicord saves a zip of your data folder on this Mac once a day.",
+        "example": "false, if another backup already copies the folder.",
+        "why": "a daily copy costs little and saves the folder from a bad day."
+      },
+      "test": "backupsDailySnapshotsIsHonoured"
+    },
+    {
+      "key": "backups.keep_daily",
+      "class": "protected",
+      "combine": "strictest",
+      "type": {"kind": "integer", "minimum": 1, "maximum": 90},
+      "default": 14,
+      "stricter": "higher",
+      "scopes": ["global"],
+      "comment": {
+        "what": "How many daily backups are kept.",
+        "example": "30, to keep a month of daily backups.",
+        "why": "two weeks of daily copies covers a mistake noticed late."
+      },
+      "test": "backupsKeepDailyIsHonoured"
+    },
+    {
+      "key": "backups.keep_weekly",
+      "class": "protected",
+      "combine": "strictest",
+      "type": {"kind": "integer", "minimum": 0, "maximum": 104},
+      "default": 8,
+      "stricter": "higher",
+      "scopes": ["global"],
+      "comment": {
+        "what": "How many weekly backups are kept, beyond the daily ones.",
+        "example": "26, to keep half a year of weekly backups.",
+        "why": "two months of weekly copies reach past the daily ones."
+      },
+      "test": "backupsKeepWeeklyIsHonoured"
+    },
+    {
+      "key": "backups.keep_monthly",
+      "class": "protected",
+      "combine": "strictest",
+      "type": {"kind": "integer", "minimum": 0, "maximum": 120},
+      "default": 12,
+      "stricter": "higher",
+      "scopes": ["global"],
+      "comment": {
+        "what": "How many monthly backups are kept, beyond the weekly ones.",
+        "example": "36, to keep three years of monthly backups.",
+        "why": "a year of monthly copies reaches far back for little space."
+      },
+      "test": "backupsKeepMonthlyIsHonoured"
+    }
+  ]
+}

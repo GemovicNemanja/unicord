@@ -1,0 +1,159 @@
+{
+  "formatVersion": 1,
+  "description": "Samples of requests and their outcomes.",
+  "schema": "../request.schema.json",
+  "cases": [
+    {
+      "name": "waiting",
+      "covers": "a request waiting for the person",
+      "input": {
+        "json": {
+          "format_version": 1,
+          "id": "01m9zbbq0n7w5d1y3k8r2t6v4c",
+          "folder": "1ce6da04910b2dbf",
+          "created": "2026-12-16T12:00:00.000Z",
+          "expires": "2026-12-23T12:00:00.000Z",
+          "agent": "claude-code",
+          "client": "claude-code/2.1.4",
+          "action": "tracker_delete",
+          "arguments": {
+            "tracker": "focus-blocks"
+          },
+          "why": "You asked me to remove the focus tracker you no longer use.",
+          "state": "waiting"
+        }
+      },
+      "expected": {
+        "valid": true
+      }
+    },
+    {
+      "name": "allowed",
+      "covers": "an allowed request with the batch that applied it",
+      "input": {
+        "json": {
+          "format_version": 1,
+          "id": "01m9zbbq0n7w5d1y3k8r2t6v4c",
+          "folder": "1ce6da04910b2dbf",
+          "created": "2026-12-16T12:00:00.000Z",
+          "expires": "2026-12-23T12:00:00.000Z",
+          "agent": "claude-code",
+          "client": "claude-code/2.1.4",
+          "action": "tracker_delete",
+          "arguments": {
+            "tracker": "focus-blocks"
+          },
+          "why": "You asked me to remove the focus tracker you no longer use.",
+          "state": "allowed",
+          "decided_at": "2026-12-16T13:00:00.000Z",
+          "batch": "01m9zcrcd8t8hbwzgpgcq924af"
+        }
+      },
+      "expected": {
+        "valid": true
+      }
+    },
+    {
+      "name": "expired",
+      "covers": "an expired request",
+      "input": {
+        "json": {
+          "format_version": 1,
+          "id": "01m9zbbq0n7w5d1y3k8r2t6v4c",
+          "folder": "1ce6da04910b2dbf",
+          "created": "2026-12-16T12:00:00.000Z",
+          "expires": "2026-12-23T12:00:00.000Z",
+          "agent": "claude-code",
+          "client": "claude-code/2.1.4",
+          "action": "tracker_delete",
+          "arguments": {
+            "tracker": "focus-blocks"
+          },
+          "why": "You asked me to remove the focus tracker you no longer use.",
+          "state": "expired",
+          "decided_at": "2026-12-23T12:00:05.000Z"
+        }
+      },
+      "expected": {
+        "valid": true
+      }
+    },
+    {
+      "name": "allowed-without-batch",
+      "covers": "an allowed request names its batch",
+      "input": {
+        "json": {
+          "format_version": 1,
+          "id": "01m9zbbq0n7w5d1y3k8r2t6v4c",
+          "folder": "1ce6da04910b2dbf",
+          "created": "2026-12-16T12:00:00.000Z",
+          "expires": "2026-12-23T12:00:00.000Z",
+          "agent": "claude-code",
+          "client": "claude-code/2.1.4",
+          "action": "tracker_delete",
+          "arguments": {
+            "tracker": "focus-blocks"
+          },
+          "why": "You asked me to remove the focus tracker you no longer use.",
+          "state": "allowed",
+          "decided_at": "2026-12-16T13:00:00.000Z"
+        }
+      },
+      "expected": {
+        "valid": false,
+        "pointer": ""
+      }
+    },
+    {
+      "name": "unknown-action",
+      "covers": "the action is one of the protected list's",
+      "input": {
+        "json": {
+          "format_version": 1,
+          "id": "01m9zbbq0n7w5d1y3k8r2t6v4c",
+          "folder": "1ce6da04910b2dbf",
+          "created": "2026-12-16T12:00:00.000Z",
+          "expires": "2026-12-23T12:00:00.000Z",
+          "agent": "claude-code",
+          "client": "claude-code/2.1.4",
+          "action": "tracker_wipe",
+          "arguments": {
+            "tracker": "focus-blocks"
+          },
+          "why": "You asked me to remove the focus tracker you no longer use.",
+          "state": "waiting"
+        }
+      },
+      "expected": {
+        "valid": false,
+        "pointer": "/action"
+      }
+    },
+    {
+      "name": "waiting-with-decision",
+      "covers": "a waiting request carries no decision",
+      "input": {
+        "json": {
+          "format_version": 1,
+          "id": "01m9zbbq0n7w5d1y3k8r2t6v4c",
+          "folder": "1ce6da04910b2dbf",
+          "created": "2026-12-16T12:00:00.000Z",
+          "expires": "2026-12-23T12:00:00.000Z",
+          "agent": "claude-code",
+          "client": "claude-code/2.1.4",
+          "action": "tracker_delete",
+          "arguments": {
+            "tracker": "focus-blocks"
+          },
+          "why": "You asked me to remove the focus tracker you no longer use.",
+          "state": "waiting",
+          "decided_at": "2026-12-16T13:00:00.000Z"
+        }
+      },
+      "expected": {
+        "valid": false,
+        "pointer": ""
+      }
+    }
+  ]
+}

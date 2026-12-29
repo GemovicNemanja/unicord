@@ -1,0 +1,11 @@
+{
+  "formatVersion": 1,
+  "description": "Device files: what reading a device file reports (device.md).",
+  "cases": [
+    {"name": "device-file", "covers": "device.md: every key a device writes", "input": {"json": {"files": [{"path": "devices/mac-7f3a.md", "frontmatter": {"unicord": 1, "type": "device", "device": "mac-7f3a", "writes_format": 1, "created": "2026-12-14T09:12:03.120Z", "title": "Desk Mac", "platform": "macos", "app_version": "1.0.0", "last_seen": "2026-12-16T21:41:10.205Z"}}]}}, "expected": {"diagnostics": []}},
+    {"name": "device-named-otherwise", "covers": "device_file_mismatch: read as the device its file name names", "input": {"json": {"files": [{"path": "devices/mac-7f3a.md", "frontmatter": {"unicord": 1, "type": "device", "device": "mac-0b1c", "writes_format": 1, "created": "2026-12-14T09:12:03.120Z"}}]}}, "expected": {"diagnostics": [{"file": "devices/mac-7f3a.md", "code": "device_file_mismatch", "pointer": "/device"}]}},
+    {"name": "device-file-not-named-by-a-slug", "covers": "device_file_mismatch: a file whose name is not a device slug names no device", "input": {"json": {"files": [{"path": "devices/notes.md", "frontmatter": {"unicord": 1, "type": "device", "device": "mac-7f3a", "writes_format": 1, "created": "2026-12-14T09:12:03.120Z"}}]}}, "expected": {"diagnostics": [{"file": "devices/notes.md", "code": "device_file_mismatch", "pointer": "/device"}]}},
+    {"name": "device-reserved-keys", "covers": "device.md: the multi-device keys are reserved", "input": {"json": {"files": [{"path": "devices/mac-7f3a.md", "frontmatter": {"unicord": 1, "type": "device", "device": "mac-7f3a", "writes_format": 1, "created": "2026-12-14T09:12:03.120Z", "hw": "sha256:3f9c0a71d2e4b8c6", "retired": true}}]}}, "expected": {"diagnostics": [{"file": "devices/mac-7f3a.md", "code": "field_reserved_newer", "pointer": "/hw"}, {"file": "devices/mac-7f3a.md", "code": "field_reserved_newer", "pointer": "/retired"}]}},
+    {"name": "device-created-as-a-date", "covers": "device.md: created is an instant", "input": {"json": {"files": [{"path": "devices/mac-7f3a.md", "frontmatter": {"unicord": 1, "type": "device", "device": "mac-7f3a", "writes_format": 1, "created": "2026-12-14"}}]}}, "expected": {"diagnostics": [{"file": "devices/mac-7f3a.md", "code": "field_type", "pointer": "/created"}]}}
+  ]
+}

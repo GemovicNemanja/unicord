@@ -1,0 +1,13 @@
+# The secret scan of `scripts/check-private.sh --secrets` and of CI over the commits:
+# gitleaks's own rules, with the fake credentials the tests and fixtures hold on purpose set
+# aside by path. A real secret has no business in either place, so a test or fixture that needs
+# one uses a fake value (AGENTS.md §4, principle 7).
+[extend]
+useDefault = true
+
+[allowlist]
+description = "The fake credentials of tests and fixtures"
+paths = [
+  '''(^|/)fixtures/''',
+  '''(^|/)[Tt]ests/''',
+]

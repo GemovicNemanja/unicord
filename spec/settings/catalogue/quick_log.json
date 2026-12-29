@@ -1,0 +1,20 @@
+{
+  "formatVersion": 1,
+  "description": "The quick-log panel and one-tap logging.",
+  "keys": [
+    {
+      "key": "quick_log.undo_seconds",
+      "class": "preference",
+      "combine": "most_specific",
+      "type": {"kind": "integer", "minimum": 0, "maximum": 30},
+      "default": 8,
+      "scopes": ["global"],
+      "comment": {
+        "what": "How many seconds Logged and its Undo button stay after a one-tap or quick log. 0 shows no Undo button.",
+        "example": "15, if you often notice a slip a little late.",
+        "why": "eight seconds is long enough to catch a slip and short enough to stay out of the way."
+      },
+      "test": "quickLogUndoSecondsIsHonoured"
+    }
+  ]
+}

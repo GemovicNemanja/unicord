@@ -1,0 +1,62 @@
+{
+  "formatVersion": 1,
+  "description": "Reminders for trackers that are due.",
+  "keys": [
+    {
+      "key": "reminders.enabled",
+      "class": "preference",
+      "combine": "most_specific",
+      "type": {"kind": "boolean"},
+      "default": false,
+      "scopes": ["global", "tracker"],
+      "comment": {
+        "what": "Whether a tracker reminds you at reminders.times, skipping a reminder as reminders.skip_when says.",
+        "example": "true, for one tracker, to be reminded about that tracker only.",
+        "why": "reminders you did not ask for become noise, so you turn on the few you want."
+      },
+      "test": "remindersEnabledIsHonoured"
+    },
+    {
+      "key": "reminders.times",
+      "class": "preference",
+      "combine": "most_specific",
+      "type": {"kind": "list", "items": {"kind": "text", "maxLength": 5, "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$"}, "maxItems": 8},
+      "default": ["20:00"],
+      "scopes": ["global", "tracker"],
+      "comment": {
+        "what": "The times of day a reminder may fire, each as \"HH:MM\".",
+        "example": "[\"09:00\", \"20:00\"], for a morning and an evening reminder.",
+        "why": "an evening reminder still leaves time to log the day."
+      },
+      "test": "remindersTimesIsHonoured"
+    },
+    {
+      "key": "reminders.skip_when",
+      "class": "preference",
+      "combine": "most_specific",
+      "type": {"kind": "enum", "values": ["logged", "goal_met"]},
+      "default": "logged",
+      "scopes": ["global", "tracker"],
+      "comment": {
+        "what": "When a reminder is skipped: logged, once the tracker has an entry that day from anyone, agents included; goal_met, once every goal of the tracker is met for the period.",
+        "example": "goal_met, for a tracker you log several times a day.",
+        "why": "a reminder about something already done is noise."
+      },
+      "test": "remindersSkipWhenIsHonoured"
+    },
+    {
+      "key": "reminders.repeat_minutes",
+      "class": "preference",
+      "combine": "most_specific",
+      "type": {"kind": "integer", "minimum": 0, "maximum": 240},
+      "default": 0,
+      "scopes": ["global", "tracker"],
+      "comment": {
+        "what": "How many minutes after a reminder it comes again while reminders.skip_when does not hold, until a slot's window or the day ends. 0 reminds once.",
+        "example": "30, for one tracker, to be reminded until you log it.",
+        "why": "one reminder is enough for most things, so you choose the few that repeat."
+      },
+      "test": "remindersRepeatMinutesIsHonoured"
+    }
+  ]
+}

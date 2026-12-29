@@ -1,0 +1,15 @@
+{
+  "formatVersion": 1,
+  "description": "Schema samples for the shared header.",
+  "schema": "../header.schema.json",
+  "cases": [
+    {"name": "registry-header", "covers": "the two required members", "input": {"json": {"unicord": 1, "type": "registry"}}, "expected": {"valid": true}},
+    {"name": "shared-keys", "covers": "the keys every file may carry", "input": {"json": {"unicord": 1, "type": "tracker", "aliases": ["first one"], "cssclasses": [], "tags": ["one"], "metadata": {"x": 1}, "title": "Alpha"}}, "expected": {"valid": true}},
+    {"name": "no-type", "covers": "type is required", "input": {"json": {"unicord": 1}}, "expected": {"valid": false, "pointer": ""}},
+    {"name": "version-two", "covers": "the version is 1", "input": {"json": {"unicord": 2, "type": "registry"}}, "expected": {"valid": false, "pointer": "/unicord"}},
+    {"name": "unknown-type", "covers": "type is one of the types", "input": {"json": {"unicord": 1, "type": "note"}}, "expected": {"valid": false, "pointer": "/type"}},
+    {"name": "aliases-as-text", "covers": "aliases is a list", "input": {"json": {"unicord": 1, "type": "registry", "aliases": "first"}}, "expected": {"valid": false, "pointer": "/aliases"}},
+    {"name": "tag-not-text", "covers": "tags hold text", "input": {"json": {"unicord": 1, "type": "registry", "tags": [1]}}, "expected": {"valid": false, "pointer": "/tags/0"}},
+    {"name": "metadata-as-list", "covers": "metadata is a mapping", "input": {"json": {"unicord": 1, "type": "registry", "metadata": []}}, "expected": {"valid": false, "pointer": "/metadata"}}
+  ]
+}

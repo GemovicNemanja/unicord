@@ -1,0 +1,803 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Unicord settings file",
+  "description": "The shape of unicord.yaml, for editors and agents. spec/settings/README.md states the rules a schema cannot, and Unicord reads a file this schema refuses as that README says.",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "app": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "open_at_login": {
+          "$ref": "#/$defs/app.open_at_login"
+        },
+        "check_for_updates": {
+          "$ref": "#/$defs/app.check_for_updates"
+        }
+      }
+    },
+    "data": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "adopt_hand_lines": {
+          "$ref": "#/$defs/data.adopt_hand_lines"
+        }
+      }
+    },
+    "time": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "day_starts_at": {
+          "$ref": "#/$defs/time.day_starts_at"
+        },
+        "week_starts_on": {
+          "$ref": "#/$defs/time.week_starts_on"
+        },
+        "logical_day_zone": {
+          "$ref": "#/$defs/time.logical_day_zone"
+        },
+        "clock": {
+          "$ref": "#/$defs/time.clock"
+        }
+      }
+    },
+    "units": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "system": {
+          "$ref": "#/$defs/units.system"
+        },
+        "mass": {
+          "$ref": "#/$defs/units.mass"
+        },
+        "volume": {
+          "$ref": "#/$defs/units.volume"
+        },
+        "energy": {
+          "$ref": "#/$defs/units.energy"
+        },
+        "length": {
+          "$ref": "#/$defs/units.length"
+        }
+      }
+    },
+    "menu_bar": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "dashboard": {
+          "$ref": "#/$defs/menu_bar.dashboard"
+        },
+        "icon": {
+          "$ref": "#/$defs/menu_bar.icon"
+        },
+        "badge_for": {
+          "$ref": "#/$defs/menu_bar.badge_for"
+        },
+        "today_max_rows": {
+          "$ref": "#/$defs/menu_bar.today_max_rows"
+        },
+        "recent_entries": {
+          "$ref": "#/$defs/menu_bar.recent_entries"
+        },
+        "width_pt": {
+          "$ref": "#/$defs/menu_bar.width_pt"
+        }
+      }
+    },
+    "shortcuts": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "quick_log": {
+          "$ref": "#/$defs/shortcuts.quick_log"
+        }
+      }
+    },
+    "quick_log": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "undo_seconds": {
+          "$ref": "#/$defs/quick_log.undo_seconds"
+        }
+      }
+    },
+    "widgets": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "stale_after_hours": {
+          "$ref": "#/$defs/widgets.stale_after_hours"
+        }
+      }
+    },
+    "timers": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "max_open_hours": {
+          "$ref": "#/$defs/timers.max_open_hours"
+        }
+      }
+    },
+    "reminders": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "enabled": {
+          "$ref": "#/$defs/reminders.enabled"
+        },
+        "times": {
+          "$ref": "#/$defs/reminders.times"
+        },
+        "skip_when": {
+          "$ref": "#/$defs/reminders.skip_when"
+        },
+        "repeat_minutes": {
+          "$ref": "#/$defs/reminders.repeat_minutes"
+        }
+      }
+    },
+    "notifications": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "quiet_hours": {
+          "$ref": "#/$defs/notifications.quiet_hours"
+        }
+      }
+    },
+    "review": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "pending_counts_toward_goals": {
+          "$ref": "#/$defs/review.pending_counts_toward_goals"
+        }
+      }
+    },
+    "judgement": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "first_partial_period": {
+          "$ref": "#/$defs/judgement.first_partial_period"
+        },
+        "backfills_in_streaks": {
+          "$ref": "#/$defs/judgement.backfills_in_streaks"
+        },
+        "prorate_excused": {
+          "$ref": "#/$defs/judgement.prorate_excused"
+        },
+        "consistency_half_life": {
+          "$ref": "#/$defs/judgement.consistency_half_life"
+        }
+      }
+    },
+    "agents": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "access": {
+          "$ref": "#/$defs/agents.access"
+        },
+        "define": {
+          "$ref": "#/$defs/agents.define"
+        },
+        "review": {
+          "$ref": "#/$defs/agents.review"
+        },
+        "access_to_sensitive": {
+          "$ref": "#/$defs/agents.access_to_sensitive"
+        },
+        "past_begins_after_hours": {
+          "$ref": "#/$defs/agents.past_begins_after_hours"
+        },
+        "max_entries_per_call": {
+          "$ref": "#/$defs/agents.max_entries_per_call"
+        }
+      }
+    },
+    "mcp": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "enabled": {
+          "$ref": "#/$defs/mcp.enabled"
+        }
+      }
+    },
+    "privacy": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "blur_sensitive": {
+          "$ref": "#/$defs/privacy.blur_sensitive"
+        },
+        "sensitive_in_widgets": {
+          "$ref": "#/$defs/privacy.sensitive_in_widgets"
+        }
+      }
+    },
+    "history": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "keep_days": {
+          "$ref": "#/$defs/history.keep_days"
+        }
+      }
+    },
+    "backups": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "daily_snapshots": {
+          "$ref": "#/$defs/backups.daily_snapshots"
+        },
+        "keep_daily": {
+          "$ref": "#/$defs/backups.keep_daily"
+        },
+        "keep_weekly": {
+          "$ref": "#/$defs/backups.keep_weekly"
+        },
+        "keep_monthly": {
+          "$ref": "#/$defs/backups.keep_monthly"
+        }
+      }
+    },
+    "authoring": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "log_period": {
+          "$ref": "#/$defs/authoring.log_period"
+        },
+        "streaks": {
+          "$ref": "#/$defs/authoring.streaks"
+        },
+        "review": {
+          "$ref": "#/$defs/authoring.review"
+        },
+        "add_to_menu_dashboard": {
+          "$ref": "#/$defs/authoring.add_to_menu_dashboard"
+        }
+      }
+    },
+    "trackers": {
+      "description": "Settings for one tracker, by the tracker's name.",
+      "type": "object",
+      "propertyNames": {
+        "pattern": "^[a-z][a-z0-9-]{0,62}$"
+      },
+      "additionalProperties": {
+        "$ref": "#/$defs/tracker-scope"
+      }
+    },
+    "clients": {
+      "description": "Settings for one agent, by the name Connect gave it.",
+      "type": "object",
+      "propertyNames": {
+        "pattern": "^[a-z][a-z0-9-]{0,62}$"
+      },
+      "additionalProperties": {
+        "$ref": "#/$defs/agent-scope"
+      }
+    }
+  },
+  "$defs": {
+    "app.open_at_login": {
+      "description": "Whether Unicord starts when you log in to this Mac, so its menu bar icon is always there.",
+      "type": "boolean",
+      "default": true
+    },
+    "app.check_for_updates": {
+      "description": "What Unicord does when a new release is out: install installs it, notify tells you and waits, and never stops looking. Looking for a release is the only network request Unicord makes.",
+      "enum": [
+        "install",
+        "notify",
+        "never"
+      ],
+      "default": "notify"
+    },
+    "data.adopt_hand_lines": {
+      "description": "Whether entry lines written straight into a log file, by you or by an agent, get an ID and provenance added, so they can be edited, undone and traced like any other entry. Unicord never touches a file while you are still editing it.",
+      "type": "boolean",
+      "default": true
+    },
+    "time.day_starts_at": {
+      "description": "When a new day starts, as \"HH:MM\". An entry before this time counts toward the day before. Each log file keeps the start it was created with, so a change never moves past entries. A tracker's own day.rollover beats it.",
+      "type": "string",
+      "maxLength": 5,
+      "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$",
+      "default": "04:00"
+    },
+    "time.week_starts_on": {
+      "description": "The first day of the week, for weekly goals, week charts and week streaks. A tracker's, goal's or panel's own week_start beats it.",
+      "enum": [
+        "monday",
+        "tuesday",
+        "wednesday",
+        "thursday",
+        "friday",
+        "saturday",
+        "sunday"
+      ],
+      "default": "monday"
+    },
+    "time.logical_day_zone": {
+      "description": "Which time zone decides the day of a new entry while you travel: where_you_are uses this Mac's current zone, and home_zone the zone written into the log file when it was started.",
+      "enum": [
+        "where_you_are",
+        "home_zone"
+      ],
+      "default": "where_you_are"
+    },
+    "time.clock": {
+      "description": "Whether Unicord shows times on a 24-hour or a 12-hour clock; system follows your Mac.",
+      "enum": [
+        "system",
+        "24h",
+        "12h"
+      ],
+      "default": "system"
+    },
+    "units.system": {
+      "description": "The unit system that fills every units setting left at auto. Entries keep the unit they were written in; this changes only how values are shown.",
+      "enum": [
+        "metric",
+        "us",
+        "uk"
+      ],
+      "default": "metric"
+    },
+    "units.mass": {
+      "description": "The unit masses are shown in: auto, which takes the unit units.system gives, or a mass unit from Unicord's unit table. A field's own display unit beats it.",
+      "type": "string",
+      "maxLength": 32,
+      "pattern": "^\\S+$",
+      "default": "auto"
+    },
+    "units.volume": {
+      "description": "The unit volumes are shown in: auto, which takes the unit units.system gives, or a volume unit from Unicord's unit table. A field's own display unit beats it.",
+      "type": "string",
+      "maxLength": 32,
+      "pattern": "^\\S+$",
+      "default": "auto"
+    },
+    "units.energy": {
+      "description": "The unit energy is shown in: auto, which takes the unit Unicord's unit table gives your Mac's region, or an energy unit from that table. A field's own display unit beats it.",
+      "type": "string",
+      "maxLength": 32,
+      "pattern": "^\\S+$",
+      "default": "auto"
+    },
+    "units.length": {
+      "description": "The unit lengths are shown in: auto, which takes the unit units.system gives, or a length unit from Unicord's unit table. A field's own display unit beats it.",
+      "type": "string",
+      "maxLength": 32,
+      "pattern": "^\\S+$",
+      "default": "auto"
+    },
+    "menu_bar.dashboard": {
+      "description": "Which dashboard the menu shows, by its name in dashboards/, or none. Creating the first dashboard sets it; deleting the one shown moves it to the first remaining dashboard, or back to none.",
+      "type": "string",
+      "maxLength": 63,
+      "pattern": "^[a-z][a-z0-9-]{0,62}$",
+      "default": "none"
+    },
+    "menu_bar.icon": {
+      "description": "The menu bar icon: glyph is the still Unicord horn, and progress fills its bands as today's due trackers are done. No number is ever drawn on it.",
+      "enum": [
+        "glyph",
+        "progress"
+      ],
+      "default": "glyph"
+    },
+    "menu_bar.badge_for": {
+      "description": "What puts a dot on the menu bar icon: needs_you (pending entries, requests and problems) and due (a tracker due today and not yet done). An empty list shows no dot.",
+      "type": "array",
+      "items": {
+        "enum": [
+          "needs_you",
+          "due"
+        ]
+      },
+      "maxItems": 2,
+      "default": [
+        "needs_you"
+      ]
+    },
+    "menu_bar.today_max_rows": {
+      "description": "How many Today rows the menu shows before the rest fold into a count, while it shows a dashboard. 0 hides Today.",
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 20,
+      "default": 6
+    },
+    "menu_bar.recent_entries": {
+      "description": "How many recent entries the menu lists, each with its time and who wrote it, while it shows a dashboard. 0 hides the list.",
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 10,
+      "default": 3
+    },
+    "menu_bar.width_pt": {
+      "description": "The menu's width in points: 368, or 440 for wider panels.",
+      "enum": [
+        368,
+        440
+      ],
+      "default": 368
+    },
+    "shortcuts.quick_log": {
+      "description": "The keyboard shortcut that opens the quick-log panel from any app: one to four modifiers from cmd, ctrl, option and shift, then a letter, a digit, f1 to f20 or space, joined by +; or none. Setup asks you for it.",
+      "type": "string",
+      "maxLength": 40,
+      "pattern": "^(none|((cmd|ctrl|option|shift)\\+){1,4}([a-z0-9]|f[1-9]|f1[0-9]|f20|space))$",
+      "default": "none"
+    },
+    "quick_log.undo_seconds": {
+      "description": "How many seconds Logged and its Undo button stay after a one-tap or quick log. 0 shows no Undo button.",
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 30,
+      "default": 8
+    },
+    "widgets.stale_after_hours": {
+      "description": "After how many hours without fresh data a widget says when it was last updated and offers no buttons.",
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 48,
+      "default": 1
+    },
+    "timers.max_open_hours": {
+      "description": "After how many hours a running timer asks whether it is still running, in Needs you and as a notification.",
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 72,
+      "default": 16
+    },
+    "reminders.enabled": {
+      "description": "Whether a tracker reminds you at reminders.times, skipping a reminder as reminders.skip_when says.",
+      "type": "boolean",
+      "default": false
+    },
+    "reminders.times": {
+      "description": "The times of day a reminder may fire, each as \"HH:MM\".",
+      "type": "array",
+      "items": {
+        "type": "string",
+        "maxLength": 5,
+        "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$"
+      },
+      "maxItems": 8,
+      "default": [
+        "20:00"
+      ]
+    },
+    "reminders.skip_when": {
+      "description": "When a reminder is skipped: logged, once the tracker has an entry that day from anyone, agents included; goal_met, once every goal of the tracker is met for the period.",
+      "enum": [
+        "logged",
+        "goal_met"
+      ],
+      "default": "logged"
+    },
+    "reminders.repeat_minutes": {
+      "description": "How many minutes after a reminder it comes again while reminders.skip_when does not hold, until a slot's window or the day ends. 0 reminds once.",
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 240,
+      "default": 0
+    },
+    "notifications.quiet_hours": {
+      "description": "Hours when Unicord shows no reminder or notification, as \"HH:MM-HH:MM\", which may cross midnight, or none. A tracker can opt out in its own file, and an urgent rule still notifies.",
+      "type": "string",
+      "maxLength": 11,
+      "pattern": "^(none|([01][0-9]|2[0-3]):[0-5][0-9]-([01][0-9]|2[0-3]):[0-5][0-9])$",
+      "default": "22:00-07:00"
+    },
+    "review.pending_counts_toward_goals": {
+      "description": "Whether entries waiting for your review count toward totals, goals and streaks before you confirm them. Charts always show them faded.",
+      "type": "boolean",
+      "default": false
+    },
+    "judgement.first_partial_period": {
+      "description": "Whether a new goal's first period, which starts partway through, is judged. not_judged shows it without a verdict and leaves it out of rates and streaks.",
+      "enum": [
+        "not_judged",
+        "judged"
+      ],
+      "default": "not_judged"
+    },
+    "judgement.backfills_in_streaks": {
+      "description": "Whether entries added later for a past day count toward streaks: count_marked counts them and marks them as added later, and ignore leaves them out.",
+      "enum": [
+        "count_marked",
+        "ignore"
+      ],
+      "default": "count_marked"
+    },
+    "judgement.prorate_excused": {
+      "description": "Whether excused days lower an at_least target for the period in proportion. at_most limits are never lowered.",
+      "enum": [
+        "at_least",
+        "none"
+      ],
+      "default": "at_least"
+    },
+    "judgement.consistency_half_life": {
+      "description": "How fast the consistency score forgets: auto fits the half-life to how often a tracker is due, or a number of days from 2 to 365. A tracker's own consistency.half_life_days beats it.",
+      "type": "string",
+      "maxLength": 4,
+      "pattern": "^(auto|[2-9]|[1-9][0-9]|[12][0-9]{2}|3[0-5][0-9]|36[0-5])$",
+      "default": "auto"
+    },
+    "agents.access": {
+      "description": "What agents may do with your trackers through Unicord: hidden (they see nothing), read, append (also log new entries and fix their own recent ones) or read_write (also change anyone's entries).",
+      "enum": [
+        "hidden",
+        "read",
+        "append",
+        "read_write"
+      ],
+      "default": "append"
+    },
+    "agents.define": {
+      "description": "Whether agents may create and change trackers, collections, templates, dashboards and library items, and change settings that are not protected.",
+      "type": "boolean",
+      "default": true
+    },
+    "agents.review": {
+      "description": "Which agent entries wait for your review before they count: all, estimates (entries marked as estimated) or none. A tracker's own review combines with it, and the stricter wins.",
+      "enum": [
+        "none",
+        "estimates",
+        "all"
+      ],
+      "default": "none"
+    },
+    "agents.access_to_sensitive": {
+      "description": "The same levels as agents.access, for trackers marked sensitive. hidden means an agent cannot tell such a tracker exists.",
+      "enum": [
+        "hidden",
+        "read",
+        "append",
+        "read_write"
+      ],
+      "default": "hidden"
+    },
+    "agents.past_begins_after_hours": {
+      "description": "How many hours an agent may still edit or delete its own entry without asking. Older entries wait for your approval.",
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 720,
+      "default": 24
+    },
+    "agents.max_entries_per_call": {
+      "description": "The most entries one agent call may write. A value for one agent can only lower it.",
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 1000,
+      "default": 50
+    },
+    "mcp.enabled": {
+      "description": "Whether unicord mcp serves agents at all. Off, every agent call is refused.",
+      "type": "boolean",
+      "default": true
+    },
+    "privacy.blur_sensitive": {
+      "description": "Whether the values of trackers marked sensitive are blurred in the menu and the window until you reveal them.",
+      "enum": [
+        "always",
+        "never"
+      ],
+      "default": "always"
+    },
+    "privacy.sensitive_in_widgets": {
+      "description": "How trackers marked sensitive appear in widgets and controls: left_out keeps their data out of widgets entirely, blurred shows them blurred, and shown shows them.",
+      "enum": [
+        "left_out",
+        "blurred",
+        "shown"
+      ],
+      "default": "left_out"
+    },
+    "history.keep_days": {
+      "description": "How many days of change history Unicord keeps: what undo and the record of who changed what can reach.",
+      "type": "integer",
+      "minimum": 30,
+      "maximum": 3650,
+      "default": 400
+    },
+    "backups.daily_snapshots": {
+      "description": "Whether Unicord saves a zip of your data folder on this Mac once a day.",
+      "type": "boolean",
+      "default": true
+    },
+    "backups.keep_daily": {
+      "description": "How many daily backups are kept.",
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 90,
+      "default": 14
+    },
+    "backups.keep_weekly": {
+      "description": "How many weekly backups are kept, beyond the daily ones.",
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 104,
+      "default": 8
+    },
+    "backups.keep_monthly": {
+      "description": "How many monthly backups are kept, beyond the weekly ones.",
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 120,
+      "default": 12
+    },
+    "authoring.log_period": {
+      "description": "The log_period an agent writes into a new tracker: how much time each of its log files holds.",
+      "enum": [
+        "month",
+        "year"
+      ],
+      "default": "month"
+    },
+    "authoring.streaks": {
+      "description": "Whether an agent turns streaks on in a new tracker.",
+      "type": "boolean",
+      "default": false
+    },
+    "authoring.review": {
+      "description": "The review an agent writes into a new tracker: none, agents (agent entries wait for your review) or all (every entry does).",
+      "enum": [
+        "none",
+        "agents",
+        "all"
+      ],
+      "default": "none"
+    },
+    "authoring.add_to_menu_dashboard": {
+      "description": "Whether an agent adds a new tracker's panel to the dashboard the menu shows. ask asks you first, and with no dashboard yet it asks before creating one.",
+      "enum": [
+        "ask",
+        "always",
+        "never"
+      ],
+      "default": "ask"
+    },
+    "tracker-scope": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "time": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "logical_day_zone": {
+              "$ref": "#/$defs/time.logical_day_zone"
+            }
+          }
+        },
+        "timers": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "max_open_hours": {
+              "$ref": "#/$defs/timers.max_open_hours"
+            }
+          }
+        },
+        "reminders": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "enabled": {
+              "$ref": "#/$defs/reminders.enabled"
+            },
+            "times": {
+              "$ref": "#/$defs/reminders.times"
+            },
+            "skip_when": {
+              "$ref": "#/$defs/reminders.skip_when"
+            },
+            "repeat_minutes": {
+              "$ref": "#/$defs/reminders.repeat_minutes"
+            }
+          }
+        },
+        "review": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "pending_counts_toward_goals": {
+              "$ref": "#/$defs/review.pending_counts_toward_goals"
+            }
+          }
+        },
+        "judgement": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "first_partial_period": {
+              "$ref": "#/$defs/judgement.first_partial_period"
+            },
+            "backfills_in_streaks": {
+              "$ref": "#/$defs/judgement.backfills_in_streaks"
+            },
+            "prorate_excused": {
+              "$ref": "#/$defs/judgement.prorate_excused"
+            },
+            "consistency_half_life": {
+              "$ref": "#/$defs/judgement.consistency_half_life"
+            }
+          }
+        },
+        "agents": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "access": {
+              "$ref": "#/$defs/agents.access"
+            },
+            "review": {
+              "$ref": "#/$defs/agents.review"
+            },
+            "access_to_sensitive": {
+              "$ref": "#/$defs/agents.access_to_sensitive"
+            }
+          }
+        },
+        "privacy": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "blur_sensitive": {
+              "$ref": "#/$defs/privacy.blur_sensitive"
+            },
+            "sensitive_in_widgets": {
+              "$ref": "#/$defs/privacy.sensitive_in_widgets"
+            }
+          }
+        }
+      }
+    },
+    "agent-scope": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "agents": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "access": {
+              "$ref": "#/$defs/agents.access"
+            },
+            "define": {
+              "$ref": "#/$defs/agents.define"
+            },
+            "review": {
+              "$ref": "#/$defs/agents.review"
+            },
+            "access_to_sensitive": {
+              "$ref": "#/$defs/agents.access_to_sensitive"
+            },
+            "past_begins_after_hours": {
+              "$ref": "#/$defs/agents.past_begins_after_hours"
+            },
+            "max_entries_per_call": {
+              "$ref": "#/$defs/agents.max_entries_per_call"
+            }
+          }
+        }
+      }
+    }
+  }
+}

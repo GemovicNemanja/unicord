@@ -1,0 +1,64 @@
+# Agent rules — UnicordService
+
+`UnicordService` holds every operation Unicord offers: the operation registry, errors, access checks, protected detection and requests, guidance content and the settings operations. The app, the CLI and MCP all call it, which makes it the parity point. It implements `PLAN.md` §7, §8.2 to §8.6 and §10, with the `spec/mcp` and `spec/settings` areas.
+
+## Purpose
+
+- One registry of operations; MCP tool names and CLI commands derive from operation names (`PLAN.md` §8.2).
+- Access levels, sensitive and hidden trackers (a reference to a hidden tracker is indistinguishable from an unknown name, I9), and protected changes that wait for the person (I8).
+- Errors from `spec/mcp/errors.json`, guidance within its byte caps, and results framed as data.
+
+## Boundaries
+
+- **Owns:** operations, their inputs and outputs, errors, access, protected detection and requests, the guidance sections and their caps, settings operations: scopes, broken-file rules and protected keys.
+- **Depends on:** `UnicordFormat`, `UnicordEngine`, `UnicordStore`; Keel's `KeelSettings` (the catalogue model and combine rules), `KeelText` (diffs) and `KeelMCP` for guidance assembly only.
+- **Must not depend on:** `UnicordMCP`, UI or system UI frameworks.
+- **Platform code:** none beyond what `UnicordStore` hides.
+- **Sign-off gates:** the operation list, schemas, annotations and error codes (MCP surface); settings keys (Settings); protected detection and requests (Data-destroying, and an independent review).
+
+## Public API
+
+Each public type and operation is listed here, with the spec section it implements, in the pull request that adds it.
+
+- **The library facade** (decision record 0028, the first build): `Library`, the protocol the app and the CLI build on (`snapshot`, `log`, `record`, `perform`, `templates`, `useTemplate`, `changes`, `dashboards`).
+  `record` gives a `LogOutcome`: the entry written, or the error with its `EntryDiagnostic`s; its default refuses with none.
+- **Its values:** `LibrarySnapshot`, `TrackerToday` (with its `color`, `leftOut` for a definition listed only with its problems, its `TrackerSchema`,
+  every goal in force in `goals` and its `StreakToday`: current, best, unit and runs),
+  `TodayValue`, `GoalToday` (with the period's value so far, target, `remaining`, last day, a day goal's days met this week, its `comparator`, `period` and `measure` as the format writes them, and `level` for a goal on a stock's reading),
+  `MetricToday` (each `day` and `now` metric as it stands today, a day metric from the latest of the last 30 days with a value), `ActionSummary`, `TemplateSummary`, `ProblemSummary`, `LoggedEntry` (with its `LoggedValue` and warnings), `EntryDiagnostic`; `LibraryError`, whose cases carry their codes from `spec/mcp/errors.json`.
+- **Dashboards** (`spec/format/dashboard.md`, `spec/engine/panels.md`): `dashboards()` gives each kept dashboard as a `DashboardToday`, in `order` then by name, with every panel the loader kept as a `PanelToday`.
+  A `PanelToday` holds its tracker's title, icon, colour and sensitivity, the resolved chart and span, each `Bucket`, the `Goal`, trend, comparison, `Group`s, streak, the `Summary` its sentence states,
+  whether its values count days (`countsDays`) or are marks (`marks`), whether its tracker logs sessions (`session`), the range of a scale it draws (`scale`), a query's `Table` (a row a group with its size and label), and its problem codes; a panel whose tracker is left out is not drawn. Its default gives none.
+- **A template's panels** (`spec/format/template.md`, `panels`; `PLAN.md` §5.7): `useTemplate(_:params:panels:)` takes a `PanelsTarget` (`none`, `dashboard(name)` or `create(title:)`) and, in the same batch as the tracker, appends the template's settled `panels` to that dashboard or writes a new one; a dashboard whose `panels` is a flow list is left unchanged.
+  The two-argument `useTemplate`, which MCP's `template_use` calls, writes none. `TemplateSummary.panels` counts the panels a template brings.
+- **`FolderLibrary`:** the library over a data folder and a local folder, with the built-in templates folder, the device's zone, a clock and a random source injected.
+  It writes through `UnicordStore`'s managed write, only a line that binds to its tracker with no error (`EntryBind`), and lists every tracker file, a left-out one with its problems.
+  `FolderLibrary.open(data:templates:environment:home:)` opens it for a process, with `localFolder(environment:home:)` (`spec/store/local.md`, The local folder).
+- **`MemoryLibrary`:** an in-memory library for previews and tests that writes nothing to disk.
+
+## Internal patterns
+
+- Every operation reachable from MCP and the CLI is reachable from the app, and the reverse, except protected changes, which only the person allows (`AGENTS.md` §4).
+- No operation lands ahead of the code and the test that honour it. A settings key whose code has not merged waits in `settingsKeysAheadOfCode` until that code and its test do (I16).
+- Nothing in an operation names a domain; templates are data that operations copy.
+- A managed write refuses a line whose bind raises an error, and one holding a part only a newer version would write (`field_unknown_newer`, `field_reserved_newer`): this version is the writer. A warning still writes and comes back with the entry. A line without a time is written without one.
+- An entry is filed in this device's log of its period found by the tracker's `id` wherever it is; a log whose header, zone or identity is in question is never written, and a tracker is found by a former name too.
+- A write opens only this device's logs (`read(now:logsOf:)`); every other file is still read, so names, ids and left-out files resolve as in a full read.
+- A quantity template param given with a unit is converted to the param's unit through `UnitRegistry`, with the units the template's tracker and registry define in scope (`8 glass`).
+- A use settles which params are asked first (`BuiltIn.values`): a param whose `ask_if` does not hold is empty, and a preset (`<template>#<preset>`) gives its values in place of the defaults; `templates()` lists each preset after its template, and words what one tap logs as the defaults or the preset's values settle the switches.
+- A use settles a template's switches before binding its params (`TemplateSwitches.swift`): it cuts every mapping whose `only_if` does not hold, every member or list item that refers to an empty optional param, and every list or mapping left empty, from the template's bytes, so what it keeps is written as the template writes it.
+- Today's numbers read the folder's `registry.md` units with each tracker's own, and judge with the `judgement.*` defaults until settings are read.
+
+## Test expectations
+
+- Tests in `Tests/UnicordServiceTests/` run every operation at every access level against disposable folders.
+- `SettingsSpecTests` reads `spec/settings` in place through `KeelFixtures`, whose `JSONValue` it compares: the template and the schema must agree with the catalogue, and every key must name a test that exists or wait in its `settingsKeysAheadOfCode` list. The pull request that honours a key takes it out of the list.
+- Every item of the protected list has a case from MCP, a hand edit and the settings file.
+
+## Gotchas
+
+- Text from data never becomes an instruction: notes, imported text and item metadata are returned as data (I18).
+
+## When to update this file
+
+- When the operation list, the public API, a fixture manifest the tests load or a gotcha changes.

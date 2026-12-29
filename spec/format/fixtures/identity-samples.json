@@ -1,0 +1,14 @@
+{
+  "formatVersion": 1,
+  "description": "Schema samples for the identity members.",
+  "schema": "../header.schema.json#/$defs/identity",
+  "cases": [
+    {"name": "identity", "covers": "id and name", "input": {"json": {"id": "00000000-0000-4000-8000-000000000001", "name": "alpha"}}, "expected": {"valid": true}},
+    {"name": "with-former-names", "covers": "former names", "input": {"json": {"id": "00000000-0000-4000-8000-000000000001", "name": "alpha", "former_names": ["old-alpha"]}}, "expected": {"valid": true}},
+    {"name": "no-name", "covers": "name is required", "input": {"json": {"id": "00000000-0000-4000-8000-000000000001"}}, "expected": {"valid": false, "pointer": ""}},
+    {"name": "uppercase-id", "covers": "the id is lowercase", "input": {"json": {"id": "00000000-0000-4000-A000-000000000001", "name": "alpha"}}, "expected": {"valid": false, "pointer": "/id"}},
+    {"name": "name-with-capital", "covers": "a name is a slug", "input": {"json": {"id": "00000000-0000-4000-8000-000000000001", "name": "Alpha"}}, "expected": {"valid": false, "pointer": "/name"}},
+    {"name": "name-too-long", "covers": "a name has at most 63 characters", "input": {"json": {"id": "00000000-0000-4000-8000-000000000001", "name": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}}, "expected": {"valid": false, "pointer": "/name"}},
+    {"name": "former-name-not-a-slug", "covers": "former names are slugs", "input": {"json": {"id": "00000000-0000-4000-8000-000000000001", "name": "alpha", "former_names": ["Old"]}}, "expected": {"valid": false, "pointer": "/former_names/0"}}
+  ]
+}

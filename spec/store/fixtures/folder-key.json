@@ -1,0 +1,36 @@
+{
+  "formatVersion": 1,
+  "description": "Folder keys: the first 16 lowercase hexadecimal characters of the SHA-256 of a folder's real path, as fcntl(F_GETPATH) returns it. The input is the path's bytes.",
+  "cases": [
+    {
+      "name": "plain-path",
+      "covers": "the key of a path",
+      "input": {
+        "text": "/Volumes/Archive/Unicord"
+      },
+      "expected": {
+        "key": "1ce6da04910b2dbf"
+      }
+    },
+    {
+      "name": "composed-accent",
+      "covers": "the bytes are hashed as given: a composed accent",
+      "input": {
+        "text": "/private/var/folders/xy/T/caf\u00e9"
+      },
+      "expected": {
+        "key": "f624728e472fa2d6"
+      }
+    },
+    {
+      "name": "decomposed-accent",
+      "covers": "the bytes are hashed as given: the same name decomposed gives another key",
+      "input": {
+        "text": "/private/var/folders/xy/T/cafe\u0301"
+      },
+      "expected": {
+        "key": "bdf9434beea12073"
+      }
+    }
+  ]
+}

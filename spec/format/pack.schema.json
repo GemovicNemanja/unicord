@@ -1,0 +1,20 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Unicord template pack, format version 1",
+  "description": "The frontmatter of a built-in pack's pack.md, with the shared members of header.schema.json. A pack exists only inside Unicord; template.md, Packs, states its meaning.",
+  "type": "object",
+  "required": ["unicord", "type", "title"],
+  "additionalProperties": false,
+  "properties": {
+    "unicord": {"$ref": "header.schema.json#/$defs/version"},
+    "type": {"const": "pack"},
+    "aliases": {"$ref": "header.schema.json#/$defs/strings"},
+    "cssclasses": {"$ref": "header.schema.json#/$defs/strings"},
+    "tags": {"$ref": "header.schema.json#/$defs/strings"},
+    "metadata": {"type": "object"},
+    "title": {"$ref": "tracker.schema.json#/$defs/text"},
+    "summary": {"$ref": "tracker.schema.json#/$defs/text"},
+    "icon": {"$ref": "tracker.schema.json#/$defs/text"},
+    "order": {"description": "The pack's position among packs in the gallery.", "type": "integer"}
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "formatVersion": 1,
+  "description": "Keyboard shortcuts that work from any app.",
+  "keys": [
+    {
+      "key": "shortcuts.quick_log",
+      "class": "preference",
+      "combine": "most_specific",
+      "type": {"kind": "text", "maxLength": 40, "pattern": "^(none|((cmd|ctrl|option|shift)\\+){1,4}([a-z0-9]|f[1-9]|f1[0-9]|f20|space))$"},
+      "default": "none",
+      "scopes": ["global"],
+      "comment": {
+        "what": "The keyboard shortcut that opens the quick-log panel from any app: one to four modifiers from cmd, ctrl, option and shift, then a letter, a digit, f1 to f20 or space, joined by +; or none. Setup asks you for it.",
+        "example": "\"ctrl+option+l\", to log without reaching for the mouse.",
+        "why": "a shortcut is yours to choose, and none takes no key away from another app."
+      },
+      "test": "shortcutsQuickLogIsHonoured"
+    }
+  ]
+}

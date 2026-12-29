@@ -1,0 +1,49 @@
+name: Bug report
+description: Something in Unicord doesn't work as it should.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting. This page is public. Never paste your own entries, tracker names or paths here: a small made-up data folder that shows the problem is best. For a security problem, use **Report a vulnerability** on the Security tab instead.
+  - type: input
+    id: version
+    attributes:
+      label: Unicord version
+      description: The output of `unicord --version`.
+      placeholder: "0.1.0"
+    validations:
+      required: true
+  - type: input
+    id: macos
+    attributes:
+      label: macOS version
+      placeholder: macOS 26.2, Apple M3
+    validations:
+      required: true
+  - type: dropdown
+    id: surface
+    attributes:
+      label: Where it happened
+      multiple: true
+      options:
+        - The menu bar, the quick-log panel or a window
+        - A widget or a control
+        - The command line
+        - An agent over MCP
+        - A file edited by hand
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you did, what you expected and what happened instead.
+    validations:
+      required: true
+  - type: textarea
+    id: details
+    attributes:
+      label: Details
+      description: The file or entry lines that show it, if they can be shared, and the diagnostics or error as text. Remove anything private first, such as names, email addresses and paths in your home folder.
+      render: text

@@ -1,0 +1,26 @@
+{
+  "formatVersion": 1,
+  "description": "What the weight template's examples give: template cases (spec/engine/fixtures.md, Template cases).",
+  "cases": [
+    {
+      "name": "trend-moves-slowly",
+      "covers": "evaluation.md, what functions return: ema starts at the first observation, so the trend is 81.4 kg on the first day and 81.4 + 0.1 × (81.1 − 81.4) = 81.37 kg on the next",
+      "input": { "json": { "clock": { "now": "2026-12-17T09:00:00+01:00", "zone": "Europe/Belgrade" }, "examples": { "2026-12-15": [1], "2026-12-16": [2] } } },
+      "query": { "call": "series", "tracker": "weight", "path": "trend", "period": "day", "range": ["2026-12-15", "2026-12-16"] },
+      "expected": { "days": { "2026-12-15": { "q": 81.4, "unit": "kg" }, "2026-12-16": { "q": 81.37, "unit": "kg" } } },
+      "variants": [
+        {
+          "name": "weigh-ins-per-day",
+          "query": { "call": "series", "tracker": "weight", "path": "value", "period": "day", "range": ["2026-12-15", "2026-12-16"] },
+          "expected": { "days": { "2026-12-15": { "q": 81.4, "unit": "kg" }, "2026-12-16": { "q": 81.1, "unit": "kg" } } }
+        },
+        {
+          "name": "first-weigh-in-of-the-day",
+          "examples": { "2026-12-15": [1, 2] },
+          "query": { "call": "series", "tracker": "weight", "path": "value", "period": "day", "range": ["2026-12-15", "2026-12-15"] },
+          "expected": { "days": { "2026-12-15": { "q": 81.4, "unit": "kg" } } }
+        }
+      ]
+    }
+  ]
+}

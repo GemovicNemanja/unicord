@@ -1,0 +1,30 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Unicord data folder pointer, format version 1",
+  "description": "data-folder.json in the local folder: where this Mac's data folder is. Only the app writes it; resolution and what a reader does with a file it cannot read are in local.md.",
+  "type": "object",
+  "required": ["format_version", "path", "bookmark", "bookmark_kind", "chosen_at"],
+  "additionalProperties": false,
+  "properties": {
+    "format_version": {"const": 1},
+    "path": {
+      "description": "The data folder's absolute path, as the person chose it.",
+      "type": "string",
+      "pattern": "^/[^\\x00]*$"
+    },
+    "bookmark": {
+      "description": "A bookmark to the folder, base64, which finds it again after a move.",
+      "type": "string",
+      "minLength": 4,
+      "pattern": "^[A-Za-z0-9+/]+={0,2}$"
+    },
+    "bookmark_kind": {
+      "description": "plain, or security_scoped once a sandboxed build writes it.",
+      "enum": ["plain", "security_scoped"]
+    },
+    "chosen_at": {
+      "description": "When the folder was chosen or last followed after a move.",
+      "$ref": "common.schema.json#/$defs/instant"
+    }
+  }
+}

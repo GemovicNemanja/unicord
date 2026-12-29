@@ -1,0 +1,20 @@
+{
+  "formatVersion": 1,
+  "description": "Entries waiting for the person's review.",
+  "keys": [
+    {
+      "key": "review.pending_counts_toward_goals",
+      "class": "preference",
+      "combine": "most_specific",
+      "type": {"kind": "boolean"},
+      "default": false,
+      "scopes": ["global", "tracker"],
+      "comment": {
+        "what": "Whether entries waiting for your review count toward totals, goals and streaks before you confirm them. Charts always show them faded.",
+        "example": "true, for a tracker whose pending entries you trust before you review them.",
+        "why": "an entry counts once you have seen it."
+      },
+      "test": "reviewPendingCountsTowardGoalsIsHonoured"
+    }
+  ]
+}

@@ -1,0 +1,92 @@
+name: ci
+
+# A pull request can come from anyone, and its code runs here. So this workflow runs on
+# `pull_request`, never on `pull_request_target`; it reads the repository and nothing else, and no
+# job names a secret, an environment or a certificate; and every action is pinned to a commit,
+# since a tag can be moved. Keep it that way (AGENTS.md §10).
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: true
+
+# The linux job runs `make check`, and the conventions job adds what it can't see in a shallow
+# checkout: every commit's added lines and secrets. pull-request.yml checks the pull request's own
+# metadata, so editing a title or description doesn't re-run these jobs.
+jobs:
+  conventions:
+    name: conventions
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # The secret scan reads every commit, not only the last tree.
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Repository conventions
+        run: make conventions
+
+      # On a pull request the checkout is GitHub's trial merge, so the commits read are the branch's own.
+      - name: Private addresses and paths and links, in every commit
+        env:
+          HISTORY_HEAD: ${{ github.event.pull_request.head.sha }}
+        run: make private-check
+
+      # A secret added in one commit and removed in the next is still public, so the scan walks the
+      # history. gitleaks is one binary, checked against its published hash.
+      - name: Secrets in the commits
+        env:
+          GITLEAKS_VERSION: "8.30.1"
+          GITLEAKS_SHA256: 551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb
+        run: |
+          archive="$RUNNER_TEMP/gitleaks.tar.gz"
+          curl --fail --silent --show-error --location --output "$archive" \
+            "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
+          echo "$GITLEAKS_SHA256  $archive" | sha256sum --check --quiet
+          tar -xzf "$archive" -C "$RUNNER_TEMP" gitleaks
+          "$RUNNER_TEMP/gitleaks" git --no-banner --redact --exit-code 1 --config scripts/gitleaks.toml .
+
+  linux:
+    name: linux
+    # The Ubuntu runner image carries a Swift 6 toolchain with `swift format`, Perl and make. On
+    # Linux the package holds only the pure modules (Package.swift).
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Swift toolchain
+        run: swift --version
+
+      - name: make check
+        run: make check
+
+  macos:
+    name: macos
+    # It builds unsigned: the signing identity never reaches CI.
+    runs-on: macos-latest
+    timeout-minutes: 30
+    steps:
+      # The full history: the build number is the commit count (AGENTS.md §5), which a shallow
+      # clone gives as 1.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: make check
+        run: make check
+
+      - name: Unsigned app build
+        run: make app

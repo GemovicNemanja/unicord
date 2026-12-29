@@ -1,0 +1,14 @@
+{
+  "formatVersion": 1,
+  "description": "Schema samples for the folder layout.",
+  "schema": "../layout.schema.json",
+  "cases": [
+    {"name": "parsed-and-ignored", "covers": "parsed, ignored and refused paths", "input": {"json": {"formatVersion": 1, "description": "A layout.", "placeholders": {"device": "[a-z]+-[0-9a-f]{4}"}, "paths": [{"pattern": "trackers/*.md", "role": "tracker", "type": "tracker", "meaning": "A definition"}, {"pattern": "trackers/*/**/*.md", "role": "refused", "code": "log_path_invalid", "meaning": "A stray file"}, {"pattern": "reviews/**/*", "role": "ignored", "meaning": "Prose"}]}}, "expected": {"valid": true}},
+    {"name": "parsed-without-type", "covers": "a parsed path names its type", "input": {"json": {"formatVersion": 1, "description": "A layout.", "placeholders": {"device": "[a-z]+-[0-9a-f]{4}"}, "paths": [{"pattern": "trackers/*.md", "role": "tracker", "meaning": "A definition"}]}}, "expected": {"valid": false, "pointer": "/paths/0"}},
+    {"name": "ignored-with-type", "covers": "only a parsed path names a type", "input": {"json": {"formatVersion": 1, "description": "A layout.", "placeholders": {"device": "[a-z]+-[0-9a-f]{4}"}, "paths": [{"pattern": "reviews/**/*", "role": "ignored", "type": "log", "meaning": "Prose"}]}}, "expected": {"valid": false, "pointer": "/paths/0"}},
+    {"name": "refused-without-code", "covers": "a refused path names its code", "input": {"json": {"formatVersion": 1, "description": "A layout.", "placeholders": {"device": "[a-z]+-[0-9a-f]{4}"}, "paths": [{"pattern": "trackers/*/*.md", "role": "refused", "meaning": "A stray file"}]}}, "expected": {"valid": false, "pointer": "/paths/0"}},
+    {"name": "empty-segment", "covers": "segments are not empty", "input": {"json": {"formatVersion": 1, "description": "A layout.", "placeholders": {"device": "[a-z]+-[0-9a-f]{4}"}, "paths": [{"pattern": "trackers//x.md", "role": "ignored", "meaning": "Nothing"}]}}, "expected": {"valid": false, "pointer": "/paths/0/pattern"}},
+    {"name": "unknown-role", "covers": "roles are the layout's", "input": {"json": {"formatVersion": 1, "description": "A layout.", "placeholders": {"device": "[a-z]+-[0-9a-f]{4}"}, "paths": [{"pattern": "x.md", "role": "note", "meaning": "Nothing"}]}}, "expected": {"valid": false, "pointer": "/paths/0/role"}},
+    {"name": "no-paths", "covers": "a layout has paths", "input": {"json": {"formatVersion": 1, "description": "A layout.", "placeholders": {"device": "[a-z]+-[0-9a-f]{4}"}, "paths": []}}, "expected": {"valid": false, "pointer": "/paths"}}
+  ]
+}

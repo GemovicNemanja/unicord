@@ -1,0 +1,219 @@
+{
+  "formatVersion": 1,
+  "description": "Samples of the guidance registry.",
+  "schema": "../guidance.schema.json",
+  "cases": [
+    {
+      "name": "one-section",
+      "covers": "a registry with one section",
+      "input": {
+        "json": {
+          "format_version": 1,
+          "orientation_cap": 2048,
+          "section_cap": 6144,
+          "total_cap": 40960,
+          "sections": [
+            {
+              "id": "workflow",
+              "owner": "mcp",
+              "cap": 4096
+            }
+          ]
+        }
+      },
+      "expected": {
+        "valid": true
+      }
+    },
+    {
+      "name": "on-demand-and-generated",
+      "covers": "a part fetched on demand and a generated section",
+      "input": {
+        "json": {
+          "format_version": 1,
+          "orientation_cap": 2048,
+          "section_cap": 6144,
+          "total_cap": 40960,
+          "sections": [
+            {
+              "id": "formulas",
+              "owner": "format",
+              "cap": 4096
+            },
+            {
+              "id": "formulas.functions",
+              "owner": "format",
+              "cap": 5120,
+              "on_demand": true
+            },
+            {
+              "id": "settings",
+              "owner": "settings",
+              "cap": 5120,
+              "generated": true
+            }
+          ]
+        }
+      },
+      "expected": {
+        "valid": true
+      }
+    },
+    {
+      "name": "no-sections",
+      "covers": "a registry serves at least one section",
+      "input": {
+        "json": {
+          "format_version": 1,
+          "orientation_cap": 2048,
+          "section_cap": 6144,
+          "total_cap": 40960,
+          "sections": []
+        }
+      },
+      "expected": {
+        "valid": false,
+        "pointer": "/sections"
+      }
+    },
+    {
+      "name": "total-cap-missing",
+      "covers": "the total cap is always stated",
+      "input": {
+        "json": {
+          "format_version": 1,
+          "orientation_cap": 2048,
+          "section_cap": 6144,
+          "sections": [
+            {
+              "id": "workflow",
+              "owner": "mcp",
+              "cap": 4096
+            }
+          ]
+        }
+      },
+      "expected": {
+        "valid": false,
+        "pointer": ""
+      }
+    },
+    {
+      "name": "id-with-hyphen",
+      "covers": "section ids use underscores",
+      "input": {
+        "json": {
+          "format_version": 1,
+          "orientation_cap": 2048,
+          "section_cap": 6144,
+          "total_cap": 40960,
+          "sections": [
+            {
+              "id": "entry-file",
+              "owner": "format",
+              "cap": 5120
+            }
+          ]
+        }
+      },
+      "expected": {
+        "valid": false,
+        "pointer": "/sections/0/id"
+      }
+    },
+    {
+      "name": "owner-not-an-area",
+      "covers": "a section's owner is a spec area that holds guidance",
+      "input": {
+        "json": {
+          "format_version": 1,
+          "orientation_cap": 2048,
+          "section_cap": 6144,
+          "total_cap": 40960,
+          "sections": [
+            {
+              "id": "workflow",
+              "owner": "decisions",
+              "cap": 4096
+            }
+          ]
+        }
+      },
+      "expected": {
+        "valid": false,
+        "pointer": "/sections/0/owner"
+      }
+    },
+    {
+      "name": "cap-zero",
+      "covers": "a cap is at least one byte",
+      "input": {
+        "json": {
+          "format_version": 1,
+          "orientation_cap": 2048,
+          "section_cap": 6144,
+          "total_cap": 40960,
+          "sections": [
+            {
+              "id": "workflow",
+              "owner": "mcp",
+              "cap": 0
+            }
+          ]
+        }
+      },
+      "expected": {
+        "valid": false,
+        "pointer": "/sections/0/cap"
+      }
+    },
+    {
+      "name": "on-demand-false",
+      "covers": "on_demand is present only when true",
+      "input": {
+        "json": {
+          "format_version": 1,
+          "orientation_cap": 2048,
+          "section_cap": 6144,
+          "total_cap": 40960,
+          "sections": [
+            {
+              "id": "workflow",
+              "owner": "mcp",
+              "cap": 4096,
+              "on_demand": false
+            }
+          ]
+        }
+      },
+      "expected": {
+        "valid": false,
+        "pointer": "/sections/0/on_demand"
+      }
+    },
+    {
+      "name": "unknown-member",
+      "covers": "a section has no other members",
+      "input": {
+        "json": {
+          "format_version": 1,
+          "orientation_cap": 2048,
+          "section_cap": 6144,
+          "total_cap": 40960,
+          "sections": [
+            {
+              "id": "workflow",
+              "owner": "mcp",
+              "cap": 4096,
+              "title": "Workflow"
+            }
+          ]
+        }
+      },
+      "expected": {
+        "valid": false,
+        "pointer": "/sections/0/title"
+      }
+    }
+  ]
+}

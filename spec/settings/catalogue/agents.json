@@ -1,0 +1,95 @@
+{
+  "formatVersion": 1,
+  "description": "What agents may do through Unicord.",
+  "keys": [
+    {
+      "key": "agents.access",
+      "class": "protected",
+      "combine": "strictest",
+      "type": {"kind": "enum", "values": ["hidden", "read", "append", "read_write"]},
+      "default": "append",
+      "stricter": ["hidden", "read", "append", "read_write"],
+      "scopes": ["global", "tracker", "agent"],
+      "comment": {
+        "what": "What agents may do with your trackers through Unicord: hidden (they see nothing), read, append (also log new entries and fix their own recent ones) or read_write (also change anyone's entries).",
+        "example": "read, for one tracker, so agents can see it but never log to it.",
+        "why": "a new agent can log for you, while older entries and other writers' entries stay yours."
+      },
+      "test": "agentsAccessIsHonoured"
+    },
+    {
+      "key": "agents.define",
+      "class": "protected",
+      "combine": "strictest",
+      "type": {"kind": "boolean"},
+      "default": true,
+      "stricter": false,
+      "scopes": ["global", "agent"],
+      "comment": {
+        "what": "Whether agents may create and change trackers, collections, templates, dashboards and library items, and change settings that are not protected.",
+        "example": "false, for one agent that should only log.",
+        "why": "setting things up is most of what you ask an agent to do."
+      },
+      "test": "agentsDefineIsHonoured"
+    },
+    {
+      "key": "agents.review",
+      "class": "protected",
+      "combine": "strictest",
+      "type": {"kind": "enum", "values": ["none", "estimates", "all"]},
+      "default": "none",
+      "stricter": ["all", "estimates", "none"],
+      "scopes": ["global", "tracker", "agent"],
+      "comment": {
+        "what": "Which agent entries wait for your review before they count: all, estimates (entries marked as estimated) or none. A tracker's own review combines with it, and the stricter wins.",
+        "example": "all, for one agent, while you learn to trust it.",
+        "why": "every agent entry shows who wrote it and can be undone, so review is for the agents and trackers you choose."
+      },
+      "test": "agentsReviewIsHonoured"
+    },
+    {
+      "key": "agents.access_to_sensitive",
+      "class": "protected",
+      "combine": "strictest",
+      "type": {"kind": "enum", "values": ["hidden", "read", "append", "read_write"]},
+      "default": "hidden",
+      "stricter": ["hidden", "read", "append", "read_write"],
+      "scopes": ["global", "tracker", "agent"],
+      "comment": {
+        "what": "The same levels as agents.access, for trackers marked sensitive. hidden means an agent cannot tell such a tracker exists.",
+        "example": "read, for the one agent you trust with them.",
+        "why": "what you mark sensitive stays between you and Unicord until you decide otherwise."
+      },
+      "test": "agentsAccessToSensitiveIsHonoured"
+    },
+    {
+      "key": "agents.past_begins_after_hours",
+      "class": "protected",
+      "combine": "strictest",
+      "type": {"kind": "integer", "minimum": 0, "maximum": 720},
+      "default": 24,
+      "stricter": "lower",
+      "scopes": ["global", "agent"],
+      "comment": {
+        "what": "How many hours an agent may still edit or delete its own entry without asking. Older entries wait for your approval.",
+        "example": "2, so an agent can fix only what it just wrote.",
+        "why": "a day is long enough for an agent to fix its own mistake in the same conversation."
+      },
+      "test": "agentsPastBeginsAfterHoursIsHonoured"
+    },
+    {
+      "key": "agents.max_entries_per_call",
+      "class": "preference",
+      "combine": "smallest",
+      "type": {"kind": "integer", "minimum": 1, "maximum": 1000},
+      "default": 50,
+      "scopes": ["global", "agent"],
+      "comment": {
+        "what": "The most entries one agent call may write. A value for one agent can only lower it.",
+        "example": "500, to let an agent bring in a long history in fewer calls.",
+        "why": "a slip in one call stays small and easy to undo."
+      },
+      "test": "agentsMaxEntriesPerCallIsHonoured"
+    }
+  ]
+}

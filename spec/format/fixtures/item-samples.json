@@ -1,0 +1,14 @@
+{
+  "formatVersion": 1,
+  "description": "Schema samples for the keys every item has.",
+  "schema": "../item.schema.json",
+  "cases": [
+    {"name": "minimal", "covers": "the required keys", "input": {"json": {"unicord": 1, "type": "library", "collection": "things", "id": "00000000-0000-4000-8000-000000000001", "name": "first"}}, "expected": {"valid": true}},
+    {"name": "full", "covers": "every item key, with fields", "input": {"json": {"unicord": 1, "type": "library", "collection": "things", "id": "00000000-0000-4000-8000-000000000001", "name": "first", "former_names": ["one"], "title": "First", "archived": true, "parent": "base", "revision": 3, "sensitivity": "normal", "source": "label:4006381333931", "conf": "medium", "units": {"scoop": {"dimension": "count"}}, "convert": {"1 scoop": "30 g"}, "was": [{"until": "2026-11-01", "year": 2023}], "maker": "A. Maker", "year": 2024}}, "expected": {"valid": true}},
+    {"name": "archived-on-a-date", "covers": "archived as a date", "input": {"json": {"unicord": 1, "type": "library", "collection": "things", "id": "00000000-0000-4000-8000-000000000001", "name": "first", "archived": "2026-12-01"}}, "expected": {"valid": true}},
+    {"name": "no-collection", "covers": "collection is required", "input": {"json": {"unicord": 1, "type": "library", "id": "00000000-0000-4000-8000-000000000001", "name": "first"}}, "expected": {"valid": false, "pointer": ""}},
+    {"name": "conf-word", "covers": "conf takes high, medium or low", "input": {"json": {"unicord": 1, "type": "library", "collection": "things", "id": "00000000-0000-4000-8000-000000000001", "name": "first", "conf": "sure"}}, "expected": {"valid": false, "pointer": "/conf"}},
+    {"name": "was-without-value", "covers": "a was entry holds a value with its until", "input": {"json": {"unicord": 1, "type": "library", "collection": "things", "id": "00000000-0000-4000-8000-000000000001", "name": "first", "was": [{"until": "2026-11-01"}]}}, "expected": {"valid": false, "pointer": "/was/0"}},
+    {"name": "source-with-space", "covers": "a source holds no space", "input": {"json": {"unicord": 1, "type": "library", "collection": "things", "id": "00000000-0000-4000-8000-000000000001", "name": "first", "source": "label 12"}}, "expected": {"valid": false, "pointer": "/source"}}
+  ]
+}

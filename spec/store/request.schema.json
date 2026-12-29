@@ -1,0 +1,53 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Unicord request, format version 1",
+  "description": "requests/<folder-key>/<id>.json in the local folder: one agent's ask for a protected change, and the person's answer. Creating, answering, expiry and removal are in protected.md, Requests.",
+  "type": "object",
+  "required": [
+    "format_version", "id", "folder", "created", "expires", "agent", "client", "action", "arguments", "why", "state"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "format_version": {"const": 1},
+    "id": {"description": "The request's identifier and file name.", "$ref": "common.schema.json#/$defs/ulid"},
+    "folder": {"description": "The data folder it concerns.", "$ref": "common.schema.json#/$defs/folder_key"},
+    "created": {"$ref": "common.schema.json#/$defs/instant"},
+    "expires": {"description": "Seven days after created.", "$ref": "common.schema.json#/$defs/instant"},
+    "agent": {"description": "The agent that asked.", "$ref": "common.schema.json#/$defs/agent"},
+    "client": {
+      "description": "Its client name and version, when the host gave them.",
+      "oneOf": [{"$ref": "common.schema.json#/$defs/client"}, {"type": "null"}]
+    },
+    "action": {
+      "description": "The request action, one of the protected list's.",
+      "enum": [
+        "access_change", "dashboard_delete", "edit_past_entries", "entry_purge", "goal_history_change",
+        "meaning_change", "privacy_loosen", "setting_loosen", "tracker_delete"
+      ]
+    },
+    "arguments": {"description": "The complete argument of the call that needed the person.", "type": "object"},
+    "why": {
+      "description": "The agent's reason, in the person's words.",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 2000
+    },
+    "state": {"enum": ["waiting", "allowed", "declined", "expired"]},
+    "decided_at": {
+      "description": "When the person answered, or when the request was found expired.",
+      "$ref": "common.schema.json#/$defs/instant"
+    },
+    "batch": {"description": "The batch that applied an allowed request.", "$ref": "common.schema.json#/$defs/ulid"}
+  },
+  "allOf": [
+    {
+      "if": {"properties": {"state": {"const": "waiting"}}},
+      "then": {"not": {"anyOf": [{"required": ["decided_at"]}, {"required": ["batch"]}]}}
+    },
+    {"if": {"properties": {"state": {"const": "allowed"}}}, "then": {"required": ["decided_at", "batch"]}},
+    {
+      "if": {"properties": {"state": {"enum": ["declined", "expired"]}}},
+      "then": {"required": ["decided_at"], "not": {"required": ["batch"]}}
+    }
+  ]
+}

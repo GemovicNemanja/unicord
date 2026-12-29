@@ -1,0 +1,35 @@
+{
+  "$schema": "layout.schema.json",
+  "formatVersion": 1,
+  "description": "The data folder layout: every path a reader classifies, in order. A file takes the role of the first pattern its path matches; a path no pattern matches is ignored.",
+  "placeholders": {
+    "period": "[0-9]{4}(-(0[1-9]|1[0-2]))?",
+    "device": "[a-z]+-[0-9a-f]{4}"
+  },
+  "paths": [
+    { "pattern": ".unicord/trash/**/*", "role": "ignored", "meaning": "Deleted trackers and dashboards, kept for undo; never read as data" },
+    { "pattern": ".unicord/conflicts/**/*", "role": "reserved", "meaning": "Definitions parked by the multi-device merge" },
+    { "pattern": "**/.*", "role": "ignored", "meaning": "A file whose name starts with a dot: editor, version control and system files" },
+    { "pattern": "**/.*/**/*", "role": "ignored", "meaning": "Anything inside a folder whose name starts with a dot, Unicord's own .unicord/ included" },
+    { "pattern": "unicord.yaml", "role": "settings", "meaning": "The settings file, read by the settings contract" },
+    { "pattern": "registry.md", "role": "registry", "type": "registry", "meaning": "Units, option sets and defines shared by every file" },
+    { "pattern": "README.md", "role": "ignored", "meaning": "What the folder is, written at setup for people; never parsed" },
+    { "pattern": "trackers/*.md", "role": "tracker", "type": "tracker", "meaning": "A tracker definition" },
+    { "pattern": "trackers/*/<period>.<device>.md", "role": "log", "type": "log", "meaning": "A log: one period of one tracker, written by one device" },
+    { "pattern": "trackers/*/samples/**/*", "role": "reserved", "meaning": "Sample sidecars beside a tracker's logs" },
+    { "pattern": "trackers/*/**/*.md", "role": "refused", "code": "log_path_invalid", "meaning": "Any other Markdown file among a tracker's logs" },
+    { "pattern": "local.nosync/trackers/*.md", "role": "tracker", "type": "tracker", "meaning": "A tracker definition kept on this Mac" },
+    { "pattern": "local.nosync/trackers/*/<period>.<device>.md", "role": "log", "type": "log", "meaning": "A log of a tracker kept on this Mac" },
+    { "pattern": "local.nosync/trackers/*/samples/**/*", "role": "reserved", "meaning": "Sample sidecars beside the logs of a tracker kept on this Mac" },
+    { "pattern": "local.nosync/trackers/*/**/*.md", "role": "refused", "code": "log_path_invalid", "meaning": "Any other Markdown file among the logs of a tracker kept on this Mac" },
+    { "pattern": "library/*.md", "role": "collection", "type": "collection", "meaning": "A collection definition" },
+    { "pattern": "library/*/*.md", "role": "item", "type": "library", "meaning": "An item, of the collection its collection key names (collection.md, Items)" },
+    { "pattern": "dashboards/*.md", "role": "dashboard", "type": "dashboard", "meaning": "A dashboard" },
+    { "pattern": "templates/*.md", "role": "template", "type": "template", "meaning": "A custom template" },
+    { "pattern": "devices/*.md", "role": "device", "type": "device", "meaning": "A device file, written only by its own device" },
+    { "pattern": "attachments/**/*", "role": "attachment", "meaning": "A file a file field names; never parsed" },
+    { "pattern": "reviews/**/*", "role": "ignored", "meaning": "Prose agents write; never parsed" },
+    { "pattern": "inbox/**/*", "role": "reserved", "meaning": "Notes waiting to be filed as entries" },
+    { "pattern": "imports/mappings/**/*", "role": "reserved", "meaning": "Saved mappings of outside formats to trackers" }
+  ]
+}

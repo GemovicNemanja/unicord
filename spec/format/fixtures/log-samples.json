@@ -1,0 +1,18 @@
+{
+  "formatVersion": 1,
+  "description": "Schema samples for the log frontmatter.",
+  "schema": "../log.schema.json",
+  "cases": [
+    {"name": "month-log", "covers": "a month log", "input": {"json": {"unicord": 1, "type": "log", "tracker": "4d069fe5-ce08-4c12-81d7-57842d202439", "period": "2026-12", "device": "mac-7f3a", "tz": "Europe/Belgrade", "rollover": "04:00"}}, "expected": {"valid": true}},
+    {"name": "year-log", "covers": "a year log in another zone, with shared keys", "input": {"json": {"unicord": 1, "type": "log", "tracker": "4d069fe5-ce08-4c12-81d7-57842d202439", "period": "2026", "device": "mac-7f3a", "tz": "America/Argentina/Buenos_Aires", "rollover": "00:00", "tags": ["log"]}}, "expected": {"valid": true}},
+    {"name": "utc-zone", "covers": "a zone without a region", "input": {"json": {"unicord": 1, "type": "log", "tracker": "4d069fe5-ce08-4c12-81d7-57842d202439", "period": "2026-12", "device": "mac-7f3a", "tz": "UTC", "rollover": "04:00"}}, "expected": {"valid": true}},
+    {"name": "no-tz", "covers": "tz is required", "input": {"json": {"unicord": 1, "type": "log", "tracker": "4d069fe5-ce08-4c12-81d7-57842d202439", "period": "2026-12", "device": "mac-7f3a", "rollover": "04:00"}}, "expected": {"valid": false, "pointer": ""}},
+    {"name": "week-period", "covers": "a period is a month or a year", "input": {"json": {"unicord": 1, "type": "log", "tracker": "4d069fe5-ce08-4c12-81d7-57842d202439", "period": "2026-W51", "device": "mac-7f3a", "tz": "Europe/Belgrade", "rollover": "04:00"}}, "expected": {"valid": false, "pointer": "/period"}},
+    {"name": "period-as-number", "covers": "a period is a string", "input": {"json": {"unicord": 1, "type": "log", "tracker": "4d069fe5-ce08-4c12-81d7-57842d202439", "period": 2026, "device": "mac-7f3a", "tz": "Europe/Belgrade", "rollover": "04:00"}}, "expected": {"valid": false, "pointer": "/period"}},
+    {"name": "device-upper-case", "covers": "a device slug is lowercase", "input": {"json": {"unicord": 1, "type": "log", "tracker": "4d069fe5-ce08-4c12-81d7-57842d202439", "period": "2026-12", "device": "Mac-7f3a", "tz": "Europe/Belgrade", "rollover": "04:00"}}, "expected": {"valid": false, "pointer": "/device"}},
+    {"name": "rollover-without-zero", "covers": "a rollover is HH:MM", "input": {"json": {"unicord": 1, "type": "log", "tracker": "4d069fe5-ce08-4c12-81d7-57842d202439", "period": "2026-12", "device": "mac-7f3a", "tz": "Europe/Belgrade", "rollover": "4:00"}}, "expected": {"valid": false, "pointer": "/rollover"}},
+    {"name": "tracker-not-an-id", "covers": "tracker is a lowercase UUID version 4", "input": {"json": {"unicord": 1, "type": "log", "tracker": "water", "period": "2026-12", "device": "mac-7f3a", "tz": "Europe/Belgrade", "rollover": "04:00"}}, "expected": {"valid": false, "pointer": "/tracker"}},
+    {"name": "unknown-key", "covers": "the frontmatter is closed", "input": {"json": {"unicord": 1, "type": "log", "tracker": "4d069fe5-ce08-4c12-81d7-57842d202439", "period": "2026-12", "device": "mac-7f3a", "tz": "Europe/Belgrade", "rollover": "04:00", "title": "December"}}, "expected": {"valid": false, "pointer": "/title"}},
+    {"name": "wrong-type", "covers": "type is log", "input": {"json": {"unicord": 1, "type": "tracker", "tracker": "4d069fe5-ce08-4c12-81d7-57842d202439", "period": "2026-12", "device": "mac-7f3a", "tz": "Europe/Belgrade", "rollover": "04:00"}}, "expected": {"valid": false, "pointer": "/type"}}
+  ]
+}

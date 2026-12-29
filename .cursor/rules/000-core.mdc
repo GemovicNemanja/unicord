@@ -1,0 +1,12 @@
+---
+description: Points Cursor at Unicord's rules. AGENTS.md is the one source of truth.
+alwaysApply: true
+---
+
+Unicord is a macOS menu bar app that tracks anything. Its data is a folder of Markdown files, agents work through its MCP server and command line, and nothing domain-specific is built into the code.
+
+**Read [`AGENTS.md`](mdc:AGENTS.md) before any non-trivial change.** It holds every rule; this file restates none of them.
+
+- What to build: [`PLAN.md`](mdc:PLAN.md) and the contracts under `spec/`.
+- How to work a ticket: [`docs/agent-guide.md`](mdc:docs/agent-guide.md).
+- A module's own rules: the `AGENTS.md` in its folder under `Sources/` or `apps/`.

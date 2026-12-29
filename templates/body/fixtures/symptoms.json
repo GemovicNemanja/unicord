@@ -1,0 +1,13 @@
+{
+  "formatVersion": 1,
+  "description": "What the symptoms template's examples give: template cases (spec/engine/fixtures.md, Template cases).",
+  "cases": [
+    {
+      "name": "the-worst-of-a-day",
+      "covers": "PLAN.md 4.5, roles: the tracker reduces its value by max within each symptom, so a headache of 6 and then 3 makes the day 6",
+      "input": { "json": { "clock": { "now": "2026-12-17T09:00:00+01:00", "zone": "Europe/Belgrade" }, "examples": { "2026-12-16": [1, 2] } } },
+      "query": { "call": "series", "tracker": "symptoms", "partition": "headache", "path": "value", "period": "day", "range": ["2026-12-16", "2026-12-17"] },
+      "expected": { "days": { "2026-12-16": 6, "2026-12-17": null } }
+    }
+  ]
+}

@@ -1,0 +1,20 @@
+{
+  "formatVersion": 1,
+  "description": "What the daily-habit template's examples give: template cases (spec/engine/fixtures.md, Template cases).",
+  "cases": [
+    {
+      "name": "done-is-true",
+      "covers": "fields.md, kinds: a check's done is true and is reduced by any, so the day it was done is true and a day without a line is missing",
+      "input": { "json": { "clock": { "now": "2026-12-17T09:00:00+01:00", "zone": "Europe/Belgrade" }, "params": { "name": "First habit" }, "examples": { "2026-12-16": [1] } } },
+      "query": { "call": "series", "tracker": "daily-habit", "path": "value", "period": "day", "range": ["2026-12-16", "2026-12-17"] },
+      "expected": { "days": { "2026-12-16": true, "2026-12-17": null } }
+        },
+    {
+      "name": "days-done-this-week-so-far",
+      "covers": "spec/engine/schedules.md, goals that count days: a done day counts toward the weekly goal and a skipped one does not, so the open week is 2 of 7 so far with 5 left",
+      "input": { "json": { "clock": { "now": "2026-12-16T22:00:00+01:00", "zone": "Europe/Belgrade" }, "params": { "name": "First habit" }, "examples": { "2026-12-14": [1], "2026-12-15": [3], "2026-12-16": [2] } } },
+      "query": { "call": "goal", "tracker": "daily-habit", "goal": "weekly", "range": ["2026-12-14", "2026-12-20"] },
+      "expected": { "periods": [{ "start": "2026-12-14", "end": "2026-12-20", "state": "open", "value": 2, "target": 7, "remaining": 5 }] }
+    }
+  ]
+}

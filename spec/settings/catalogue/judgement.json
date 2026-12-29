@@ -1,0 +1,62 @@
+{
+  "formatVersion": 1,
+  "description": "How goals, streaks and the consistency score judge periods; a tracker's own file beats each.",
+  "keys": [
+    {
+      "key": "judgement.first_partial_period",
+      "class": "preference",
+      "combine": "most_specific",
+      "type": {"kind": "enum", "values": ["not_judged", "judged"]},
+      "default": "not_judged",
+      "scopes": ["global", "tracker"],
+      "comment": {
+        "what": "Whether a new goal's first period, which starts partway through, is judged. not_judged shows it without a verdict and leaves it out of rates and streaks.",
+        "example": "judged, to count a goal's first week like any other.",
+        "why": "a goal set on a Thursday should not start with a missed week."
+      },
+      "test": "judgementFirstPartialPeriodIsHonoured"
+    },
+    {
+      "key": "judgement.backfills_in_streaks",
+      "class": "preference",
+      "combine": "most_specific",
+      "type": {"kind": "enum", "values": ["count_marked", "ignore"]},
+      "default": "count_marked",
+      "scopes": ["global", "tracker"],
+      "comment": {
+        "what": "Whether entries added later for a past day count toward streaks: count_marked counts them and marks them as added later, and ignore leaves them out.",
+        "example": "ignore, if a streak should hold only what you logged on the day.",
+        "why": "forgetting to log is not the same as not doing it, and the mark keeps the streak honest."
+      },
+      "test": "judgementBackfillsInStreaksIsHonoured"
+    },
+    {
+      "key": "judgement.prorate_excused",
+      "class": "preference",
+      "combine": "most_specific",
+      "type": {"kind": "enum", "values": ["at_least", "none"]},
+      "default": "at_least",
+      "scopes": ["global", "tracker"],
+      "comment": {
+        "what": "Whether excused days lower an at_least target for the period in proportion. at_most limits are never lowered.",
+        "example": "none, to judge every target as written.",
+        "why": "an excused day should not count against a weekly target."
+      },
+      "test": "judgementProrateExcusedIsHonoured"
+    },
+    {
+      "key": "judgement.consistency_half_life",
+      "class": "preference",
+      "combine": "most_specific",
+      "type": {"kind": "text", "maxLength": 4, "pattern": "^(auto|[2-9]|[1-9][0-9]|[12][0-9]{2}|3[0-5][0-9]|36[0-5])$"},
+      "default": "auto",
+      "scopes": ["global", "tracker"],
+      "comment": {
+        "what": "How fast the consistency score forgets: auto fits the half-life to how often a tracker is due, or a number of days from 2 to 365. A tracker's own consistency.half_life_days beats it.",
+        "example": "\"30\", to weigh the last month most.",
+        "why": "a tracker due daily and one due weekly each get a score that moves at their own pace."
+      },
+      "test": "judgementConsistencyHalfLifeIsHonoured"
+    }
+  ]
+}

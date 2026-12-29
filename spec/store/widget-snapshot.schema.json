@@ -1,0 +1,299 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Unicord widget snapshot, format version 1",
+  "description": "snapshots/<id>.json in the App Group container: what one widget or control draws, precomputed by the app. Files, states, freshness, the one-tap check, size and sensitive trackers are in widgets.md.",
+  "oneOf": [
+    {"$ref": "#/$defs/tracker"},
+    {"$ref": "#/$defs/data_free"},
+    {"$ref": "#/$defs/dashboard"},
+    {"$ref": "#/$defs/today"},
+    {"$ref": "#/$defs/catalogue"},
+    {"$ref": "#/$defs/empty"}
+  ],
+  "$defs": {
+    "tracker": {
+      "description": "A ready tracker snapshot.",
+      "type": "object",
+      "required": [
+        "format_version", "kind", "id", "written_at", "state", "mode", "day", "next_rollover", "stale_after",
+        "after_rollover", "tracker", "headline", "actions"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "format_version": {"const": 1},
+        "kind": {"const": "tracker"},
+        "id": {"type": "string", "pattern": "^tracker-[0-9a-f-]{36}$"},
+        "written_at": {"$ref": "common.schema.json#/$defs/instant"},
+        "state": {"const": "ready"},
+        "mode": {"const": "full"},
+        "day": {"description": "The logical day the snapshot describes.", "$ref": "common.schema.json#/$defs/date"},
+        "next_rollover": {"$ref": "common.schema.json#/$defs/instant"},
+        "stale_after": {"$ref": "common.schema.json#/$defs/instant"},
+        "after_rollover": {"$ref": "#/$defs/text"},
+        "tracker": {"$ref": "#/$defs/subject"},
+        "headline": {"$ref": "#/$defs/headline"},
+        "series": {"$ref": "#/$defs/series"},
+        "narration": {"$ref": "#/$defs/text"},
+        "actions": {"$ref": "#/$defs/actions"},
+        "undo": {"$ref": "#/$defs/undo"}
+      }
+    },
+    "data_free": {
+      "description": "A ready snapshot of a sensitive tracker with data-free controls: its id and its actions, nothing computed.",
+      "type": "object",
+      "required": [
+        "format_version", "kind", "id", "written_at", "state", "mode", "next_rollover", "stale_after", "tracker",
+        "actions"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "format_version": {"const": 1},
+        "kind": {"const": "tracker"},
+        "id": {"type": "string", "pattern": "^tracker-[0-9a-f-]{36}$"},
+        "written_at": {"$ref": "common.schema.json#/$defs/instant"},
+        "state": {"const": "ready"},
+        "mode": {"const": "data_free"},
+        "next_rollover": {"$ref": "common.schema.json#/$defs/instant"},
+        "stale_after": {"$ref": "common.schema.json#/$defs/instant"},
+        "tracker": {
+          "type": "object",
+          "required": ["id"],
+          "additionalProperties": false,
+          "properties": {"id": {"$ref": "common.schema.json#/$defs/uuid"}}
+        },
+        "actions": {
+          "description": "Drawn as buttons only: a toggle's or timer's state is data.",
+          "allOf": [{"$ref": "#/$defs/actions"}, {"items": {"properties": {"control": {"const": "button"}}}}]
+        },
+        "undo": {"$ref": "#/$defs/undo"}
+      }
+    },
+    "dashboard": {
+      "description": "A ready dashboard snapshot: the panels marked for widgets.",
+      "type": "object",
+      "required": [
+        "format_version", "kind", "id", "written_at", "state", "day", "next_rollover", "stale_after", "dashboard",
+        "panels"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "format_version": {"const": 1},
+        "kind": {"const": "dashboard"},
+        "id": {"type": "string", "pattern": "^dashboard-[0-9a-f-]{36}$"},
+        "written_at": {"$ref": "common.schema.json#/$defs/instant"},
+        "state": {"const": "ready"},
+        "day": {"$ref": "common.schema.json#/$defs/date"},
+        "next_rollover": {"$ref": "common.schema.json#/$defs/instant"},
+        "stale_after": {"$ref": "common.schema.json#/$defs/instant"},
+        "dashboard": {"$ref": "#/$defs/subject"},
+        "panels": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["title", "headline"],
+            "additionalProperties": false,
+            "properties": {
+              "title": {"$ref": "#/$defs/text"},
+              "headline": {"$ref": "#/$defs/headline"},
+              "series": {"$ref": "#/$defs/series"},
+              "narration": {"$ref": "#/$defs/text"}
+            }
+          }
+        }
+      }
+    },
+    "today": {
+      "description": "A ready Today snapshot: up to four rows, one action each.",
+      "type": "object",
+      "required": [
+        "format_version", "kind", "id", "written_at", "state", "day", "next_rollover", "stale_after", "after_rollover",
+        "rows"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "format_version": {"const": 1},
+        "kind": {"const": "today"},
+        "id": {"const": "today"},
+        "written_at": {"$ref": "common.schema.json#/$defs/instant"},
+        "state": {"const": "ready"},
+        "day": {"$ref": "common.schema.json#/$defs/date"},
+        "next_rollover": {"$ref": "common.schema.json#/$defs/instant"},
+        "stale_after": {"$ref": "common.schema.json#/$defs/instant"},
+        "after_rollover": {"$ref": "#/$defs/text"},
+        "rows": {
+          "type": "array",
+          "maxItems": 4,
+          "items": {
+            "type": "object",
+            "required": ["tracker", "headline"],
+            "additionalProperties": false,
+            "properties": {
+              "tracker": {"$ref": "#/$defs/subject"},
+              "headline": {"$ref": "#/$defs/headline"},
+              "action": {"$ref": "#/$defs/action"}
+            }
+          }
+        },
+        "undo": {"$ref": "#/$defs/undo"}
+      }
+    },
+    "catalogue": {
+      "description": "What widgets and controls can be configured with.",
+      "type": "object",
+      "required": ["format_version", "kind", "id", "written_at", "state", "trackers", "dashboards"],
+      "additionalProperties": false,
+      "properties": {
+        "format_version": {"const": 1},
+        "kind": {"const": "catalogue"},
+        "id": {"const": "catalogue"},
+        "written_at": {"$ref": "common.schema.json#/$defs/instant"},
+        "state": {"const": "ready"},
+        "trackers": {
+          "type": "array",
+          "items": {
+            "oneOf": [
+              {
+                "type": "object",
+                "required": ["id", "name", "title", "actions"],
+                "additionalProperties": false,
+                "properties": {
+                  "id": {"$ref": "common.schema.json#/$defs/uuid"},
+                  "name": {"$ref": "common.schema.json#/$defs/slug"},
+                  "title": {"$ref": "#/$defs/text"},
+                  "actions": {"$ref": "#/$defs/choices"}
+                }
+              },
+              {
+                "type": "object",
+                "required": ["id", "data_free", "actions"],
+                "additionalProperties": false,
+                "properties": {
+                  "id": {"$ref": "common.schema.json#/$defs/uuid"},
+                  "data_free": {"const": true},
+                  "actions": {"$ref": "#/$defs/choices"}
+                }
+              }
+            ]
+          }
+        },
+        "dashboards": {"type": "array", "items": {"$ref": "#/$defs/subject"}}
+      }
+    },
+    "empty": {
+      "description": "A snapshot with nothing to draw and no controls.",
+      "type": "object",
+      "required": ["format_version", "kind", "id", "written_at", "state"],
+      "additionalProperties": false,
+      "properties": {
+        "format_version": {"const": 1},
+        "kind": {"enum": ["tracker", "dashboard", "today", "catalogue"]},
+        "id": {"type": "string", "pattern": "^((tracker|dashboard)-[0-9a-f-]{36}|today|catalogue)$"},
+        "written_at": {"$ref": "common.schema.json#/$defs/instant"},
+        "state": {"enum": ["hidden", "missing", "unavailable"]}
+      }
+    },
+    "text": {"description": "Text the widget shows as it is.", "type": "string", "maxLength": 2000},
+    "subject": {
+      "description": "A tracker or dashboard as the widget names it.",
+      "type": "object",
+      "required": ["id", "name", "title"],
+      "additionalProperties": false,
+      "properties": {
+        "id": {"$ref": "common.schema.json#/$defs/uuid"},
+        "name": {"$ref": "common.schema.json#/$defs/slug"},
+        "title": {"$ref": "#/$defs/text"},
+        "icon": {"type": "string", "maxLength": 64},
+        "color": {"type": "string", "pattern": "^[a-z][a-z0-9-]{0,31}$"}
+      }
+    },
+    "headline": {
+      "description": "The value shown large, with its goal when there is one.",
+      "type": "object",
+      "required": ["text"],
+      "additionalProperties": false,
+      "properties": {
+        "text": {"$ref": "#/$defs/text"},
+        "progress": {
+          "description": "Share of the goal, from 0 to 1; absent without a goal.",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "state": {
+          "description": "The goal state, as the engine names it.",
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_]*$"
+        },
+        "state_text": {"$ref": "#/$defs/text"}
+      },
+      "dependentRequired": {"state": ["state_text"]}
+    },
+    "series": {
+      "description": "Bucket values to draw, oldest first; null is a bucket with nothing logged.",
+      "type": "object",
+      "required": ["values"],
+      "additionalProperties": false,
+      "properties": {
+        "values": {"type": "array", "minItems": 1, "items": {"type": ["number", "null"]}},
+        "goal": {"type": "number"},
+        "labels": {"type": "array", "items": {"$ref": "#/$defs/text"}}
+      }
+    },
+    "actions": {"type": "array", "maxItems": 16, "items": {"$ref": "#/$defs/action"}},
+    "action": {
+      "description": "One tracker action and its one-tap check.",
+      "type": "object",
+      "required": ["id", "label", "control", "one_tap"],
+      "additionalProperties": false,
+      "properties": {
+        "id": {"description": "The action's stable id in its tracker.", "$ref": "common.schema.json#/$defs/slug"},
+        "label": {"type": "string", "minLength": 1, "maxLength": 16},
+        "control": {"enum": ["button", "toggle", "timer"]},
+        "on": {"description": "A toggle's entry exists today, or a timer's session runs.", "type": "boolean"},
+        "since": {"description": "When a running timer's session started.", "$ref": "common.schema.json#/$defs/instant"},
+        "one_tap": {"description": "Whether a tap logs it with no further input.", "type": "boolean"},
+        "reason": {
+          "description": "Why it does not log in one tap, as the format's one-tap rule names it.",
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_]*$"
+        }
+      },
+      "allOf": [
+        {
+          "if": {"properties": {"one_tap": {"const": false}}},
+          "then": {"required": ["reason"]},
+          "else": {"not": {"required": ["reason"]}}
+        },
+        {
+          "if": {"properties": {"control": {"const": "button"}}},
+          "then": {"not": {"anyOf": [{"required": ["on"]}, {"required": ["since"]}]}},
+          "else": {"required": ["on"]}
+        },
+        {"if": {"required": ["since"]}, "then": {"properties": {"control": {"const": "timer"}, "on": {"const": true}}}}
+      ]
+    },
+    "choices": {
+      "type": "array",
+      "maxItems": 16,
+      "items": {
+        "type": "object",
+        "required": ["id", "label"],
+        "additionalProperties": false,
+        "properties": {
+          "id": {"$ref": "common.schema.json#/$defs/slug"},
+          "label": {"type": "string", "minLength": 1, "maxLength": 16}
+        }
+      }
+    },
+    "undo": {
+      "description": "The last tap's batch and until when Undo is offered.",
+      "type": "object",
+      "required": ["batch", "until"],
+      "additionalProperties": false,
+      "properties": {
+        "batch": {"$ref": "common.schema.json#/$defs/ulid"},
+        "until": {"$ref": "common.schema.json#/$defs/instant"}
+      }
+    }
+  }
+}

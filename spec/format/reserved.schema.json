@@ -1,0 +1,46 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Unicord reserved names, format version 1",
+  "description": "The names and constructs the format reserves. A name is unique by its name, kind and place together. What a reader does with each kind is in versioning.md, Reserved names.",
+  "type": "object",
+  "required": ["formatVersion", "description", "names", "constructs"],
+  "additionalProperties": false,
+  "properties": {
+    "$schema": { "type": "string" },
+    "formatVersion": { "const": 1 },
+    "description": { "type": "string", "minLength": 1 },
+    "names": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/name" } },
+    "constructs": { "type": "array", "items": { "$ref": "#/$defs/construct" } }
+  },
+  "$defs": {
+    "name": {
+      "type": "object",
+      "required": ["name", "kind", "in", "use", "meaning"],
+      "additionalProperties": false,
+      "properties": {
+        "name": { "description": "The exact spelling a reader meets.", "type": "string", "minLength": 1 },
+        "kind": { "enum": ["key", "value", "token", "formula", "operation", "path", "type", "slug"] },
+        "in": { "description": "The place the name sits, in words.", "type": "string", "minLength": 1 },
+        "use": {
+          "description": "later: reserved for a later version. never: never valid.",
+          "enum": ["later", "never"]
+        },
+        "meaning": { "description": "What the name is for.", "type": "string", "minLength": 1 }
+      },
+      "if": { "properties": { "kind": { "const": "slug" } } },
+      "then": { "properties": { "use": { "const": "never" } } },
+      "else": { "properties": { "use": { "const": "later" } } }
+    },
+    "construct": {
+      "description": "A capability reserved before it has a spelling a reader can detect.",
+      "type": "object",
+      "required": ["id", "in", "meaning"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$" },
+        "in": { "type": "string", "minLength": 1 },
+        "meaning": { "type": "string", "minLength": 1 }
+      }
+    }
+  }
+}

@@ -1,0 +1,23 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Unicord template case",
+  "description": "One case of a built-in template's fixture manifest: the template used on a day, its examples written under day headings, one engine call and the members of its result the case checks. fixtures.md, Template cases, says how the harness builds the world; the query, the result and how they compare are an engine case's.",
+  "type": "object",
+  "required": ["name", "covers", "input", "query", "expected"],
+  "additionalProperties": false,
+  "properties": {
+    "name": {"$ref": "case.schema.json#/$defs/slug", "maxLength": 80},
+    "covers": {"type": "string", "minLength": 1},
+    "input": {"type": "object", "required": ["json"], "additionalProperties": false, "properties": {"json": {"$ref": "#/$defs/world"}}},
+    "query": {"$ref": "case.schema.json#/$defs/query"},
+    "expected": {"$ref": "case.schema.json#/$defs/result"},
+    "precision": {"$ref": "case.schema.json#/$defs/precision"},
+    "variants": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/variant"}}
+  },
+  "$defs": {
+    "params": {"description": "Param names mapped to the values given on use, written as in YAML.", "type": "object", "propertyNames": {"pattern": "^[a-z][a-z0-9_]{0,31}$"}, "additionalProperties": {"type": ["string", "number", "boolean"]}},
+    "examples": {"description": "Heading keys, as a scenario's logs write them, mapped to the numbers of the examples written under each, counted from 1.", "type": "object", "minProperties": 1, "propertyNames": {"pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}(\\.\\.[0-9]{4}-[0-9]{2}-[0-9]{2})?$"}, "additionalProperties": {"type": "array", "minItems": 1, "items": {"type": "integer", "minimum": 1}}},
+    "world": {"type": "object", "required": ["clock", "examples"], "additionalProperties": false, "properties": {"clock": {"$ref": "case.schema.json#/$defs/clock"}, "settings": {"$ref": "case.schema.json#/$defs/settings"}, "params": {"$ref": "#/$defs/params"}, "examples": {"$ref": "#/$defs/examples"}}},
+    "variant": {"type": "object", "required": ["name", "expected"], "additionalProperties": false, "properties": {"name": {"$ref": "case.schema.json#/$defs/slug"}, "clock": {"$ref": "case.schema.json#/$defs/clock"}, "settings": {"$ref": "case.schema.json#/$defs/settings"}, "params": {"$ref": "#/$defs/params"}, "examples": {"$ref": "#/$defs/examples"}, "query": {"$ref": "case.schema.json#/$defs/query"}, "precision": {"$ref": "case.schema.json#/$defs/precision"}, "expected": {"$ref": "case.schema.json#/$defs/result"}}}
+  }
+}

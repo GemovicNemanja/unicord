@@ -1,0 +1,71 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Unicord last-confirmed copy, format version 1",
+  "description": "confirmed.json in the local folder: per data folder, the last value the person confirmed of each protected value. How values are compared, who records them and what a missing copy means are in protected.md.",
+  "type": "object",
+  "required": ["format_version", "folders"],
+  "additionalProperties": false,
+  "properties": {
+    "format_version": {"const": 1},
+    "folders": {
+      "description": "Each data folder's record, by folder key.",
+      "type": "object",
+      "propertyNames": {"$ref": "common.schema.json#/$defs/folder_key"},
+      "additionalProperties": {"$ref": "#/$defs/folder"}
+    }
+  },
+  "$defs": {
+    "folder": {
+      "type": "object",
+      "required": ["updated", "settings", "trackers", "collections"],
+      "additionalProperties": false,
+      "properties": {
+        "updated": {
+          "description": "When this folder's record last changed.",
+          "$ref": "common.schema.json#/$defs/instant"
+        },
+        "settings": {
+          "description": "Each protected settings key the settings file sets, by its dotted path in the file, with its confirmed value.",
+          "type": "object",
+          "propertyNames": {"type": "string", "pattern": "^[a-z][a-z0-9_-]*(\\.[a-z][a-z0-9_-]*)+$"},
+          "additionalProperties": {"type": ["string", "number", "boolean", "array"]}
+        },
+        "trackers": {
+          "description": "Each tracker with a confirmed protected value, by its id.",
+          "type": "object",
+          "propertyNames": {"$ref": "common.schema.json#/$defs/uuid"},
+          "additionalProperties": {
+            "type": "object",
+            "minProperties": 1,
+            "additionalProperties": false,
+            "properties": {
+              "sensitivity": {"$ref": "#/$defs/sensitivity"},
+              "fields": {"$ref": "#/$defs/fields"},
+              "widget_controls": {"enum": ["normal", "data_free", "none"]},
+              "local": {"description": "Kept in local.nosync/.", "type": "boolean"}
+            }
+          }
+        },
+        "collections": {
+          "description": "Each collection with a confirmed protected value, by its id.",
+          "type": "object",
+          "propertyNames": {"$ref": "common.schema.json#/$defs/uuid"},
+          "additionalProperties": {
+            "type": "object",
+            "minProperties": 1,
+            "additionalProperties": false,
+            "properties": {"sensitivity": {"$ref": "#/$defs/sensitivity"}, "fields": {"$ref": "#/$defs/fields"}}
+          }
+        }
+      }
+    },
+    "sensitivity": {"enum": ["normal", "sensitive"]},
+    "fields": {
+      "description": "Each field's confirmed sensitivity, by its path in the definition.",
+      "type": "object",
+      "minProperties": 1,
+      "propertyNames": {"type": "string", "pattern": "^[a-z][a-z0-9_]*(\\.[a-z][a-z0-9_]*)*$"},
+      "additionalProperties": {"$ref": "#/$defs/sensitivity"}
+    }
+  }
+}

@@ -1,0 +1,6616 @@
+{
+ "formatVersion": 1,
+ "description": "The universality corpus, slice C1: each stress-test case's grade on stated semantics at each phase and, for a case written out, the data folder that expresses it with its acceptance checks as engine calls (README.md, Universality cases).",
+ "cases": [
+  {
+   "name": "c1-01",
+   "covers": "C1-01 of the universality stress test",
+   "folder": "files/universality/c1-01",
+   "clock": {
+    "now": "2026-12-14T09:00:00Z",
+    "zone": "Europe/London"
+   },
+   "checks": [
+    {
+     "check": 1,
+     "probes": [
+      {
+       "query": {
+        "call": "series",
+        "tracker": "steps",
+        "path": "value",
+        "period": "day",
+        "range": [
+         "2026-12-07",
+         "2026-12-13"
+        ]
+       },
+       "expected": {
+        "days": {
+         "2026-12-07": 10430,
+         "2026-12-08": 8204,
+         "2026-12-09": 12006,
+         "2026-12-10": 6350,
+         "2026-12-11": 10950,
+         "2026-12-12": 8610,
+         "2026-12-13": 5300
+        }
+       }
+      }
+     ]
+    },
+    {
+     "check": 2,
+     "probes": [
+      {
+       "query": {
+        "call": "streak",
+        "tracker": "steps"
+       },
+       "expected": {
+        "current": 0,
+        "longest": 14,
+        "units": {
+         "2026-12-06": "satisfied",
+         "2026-12-07": "satisfied",
+         "2026-12-08": "frozen",
+         "2026-12-09": "satisfied",
+         "2026-12-10": "missed",
+         "2026-12-11": "satisfied",
+         "2026-12-12": "satisfied",
+         "2026-12-13": "missed"
+        }
+       }
+      }
+     ]
+    },
+    {
+     "check": 3,
+     "probes": [
+      {
+       "query": {
+        "call": "series",
+        "tracker": "steps",
+        "path": "value",
+        "period": "week",
+        "range": [
+         "2026-12-07",
+         "2026-12-13"
+        ]
+       },
+       "expected": {
+        "buckets": [
+         {
+          "start": "2026-12-07",
+          "end": "2026-12-13",
+          "state": "closed",
+          "value": 61850
+         }
+        ]
+       }
+      },
+      {
+       "query": {
+        "call": "evaluate",
+        "tracker": "steps",
+        "level": "period",
+        "period": "week",
+        "date": "2026-12-07",
+        "formulas": {
+         "daily_avg": "daily_avg"
+        }
+       },
+       "expected": {
+        "values": {
+         "daily_avg": 8836
+        }
+       }
+      }
+     ]
+    },
+    {
+     "check": 4,
+     "probes": [
+      {
+       "query": {
+        "call": "evaluate",
+        "tracker": "steps",
+        "level": "period",
+        "period": "week",
+        "date": "2026-12-07",
+        "formulas": {
+         "met_days": "met_days"
+        }
+       },
+       "expected": {
+        "values": {
+         "met_days": 4
+        }
+       }
+      },
+      {
+       "query": {
+        "call": "goal",
+        "tracker": "steps",
+        "goal": "daily",
+        "range": [
+         "2026-12-07",
+         "2026-12-13"
+        ]
+       },
+       "expected": {
+        "periods": [
+         {
+          "start": "2026-12-07",
+          "state": "met",
+          "target": 10000
+         },
+         {
+          "start": "2026-12-08",
+          "state": "missed",
+          "target": 10000
+         },
+         {
+          "start": "2026-12-09",
+          "state": "met",
+          "target": 10000
+         },
+         {
+          "start": "2026-12-10",
+          "state": "missed",
+          "target": 10000
+         },
+         {
+          "start": "2026-12-11",
+          "state": "met",
+          "target": 10000
+         },
+         {
+          "start": "2026-12-12",
+          "state": "met",
+          "target": 8000
+         },
+         {
+          "start": "2026-12-13",
+          "state": "missed",
+          "target": 8000
+         }
+        ]
+       }
+      }
+     ]
+    }
+   ],
+   "round": "retest",
+   "expected": {
+    "core": "yes",
+    "second_layer": "yes",
+    "v1x": "yes"
+   }
+  },
+  {
+   "name": "c1-02",
+   "covers": "C1-02 of the universality stress test",
+   "folder": "files/universality/c1-02",
+   "clock": {
+    "now": "2026-12-09T10:00:00+01:00",
+    "zone": "Europe/Berlin"
+   },
+   "checks": [
+    {
+     "check": 1,
+     "probes": [
+      {
+       "query": {
+        "call": "goal",
+        "tracker": "water",
+        "goal": "daily",
+        "range": [
+         "2026-12-08",
+         "2026-12-09"
+        ]
+       },
+       "expected": {
+        "periods": [
+         {
+          "start": "2026-12-08",
+          "target": {
+           "q": 3300,
+           "unit": "mL"
+          }
+         },
+         {
+          "start": "2026-12-09",
+          "target": {
+           "q": 2800,
+           "unit": "mL"
+          }
+         }
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "check": 2,
+     "probes": [
+      {
+       "clock": {
+        "now": "2026-12-08T14:00:00+01:00",
+        "zone": "Europe/Berlin"
+       },
+       "query": {
+        "call": "evaluate",
+        "tracker": "water",
+        "level": "now",
+        "period": "day",
+        "formulas": {
+         "so_far": "sum(counted)",
+         "drinks": "count(counted)"
+        }
+       },
+       "expected": {
+        "values": {
+         "so_far": {
+          "q": 1250,
+          "unit": "mL"
+         },
+         "drinks": 4
+        }
+       }
+      },
+      {
+       "query": {
+        "call": "evaluate",
+        "tracker": "water",
+        "level": "entry",
+        "entry": "2026-12-08#2",
+        "formulas": {
+         "counted": "counted"
+        }
+       },
+       "expected": {
+        "values": {
+         "counted": {
+          "q": 0,
+          "unit": "mL"
+         }
+        }
+       }
+      },
+      {
+       "query": {
+        "call": "rules",
+        "tracker": "water",
+        "points": [
+         {
+          "on": "now",
+          "at": "2026-12-08T13:59:00+01:00"
+         },
+         {
+          "on": "now",
+          "at": "2026-12-08T14:00:00+01:00"
+         },
+         {
+          "on": "now",
+          "at": "2026-12-08T21:00:00+01:00"
+         }
+        ]
+       },
+       "expected": {
+        "points": [
+         {
+          "fired": []
+         },
+         {
+          "fired": [
+           {
+            "rule": "half-by-two"
+           }
+          ]
+         },
+         {
+          "fired": []
+         }
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "check": 3,
+     "probes": [
+      {
+       "query": {
+        "call": "goal",
+        "tracker": "water",
+        "goal": "daily",
+        "range": [
+         "2026-12-08",
+         "2026-12-08"
+        ]
+       },
+       "expected": {
+        "periods": [
+         {
+          "start": "2026-12-08",
+          "state": "missed",
+          "value": {
+           "q": 2750,
+           "unit": "mL"
+          },
+          "target": {
+           "q": 3300,
+           "unit": "mL"
+          },
+          "credit": 0.8333
+         }
+        ]
+       },
+       "precision": 4
+      },
+      {
+       "query": {
+        "call": "evaluate",
+        "tracker": "water",
+        "level": "day",
+        "date": "2026-12-08",
+        "formulas": {
+         "short": "target - sum(counted)"
+        }
+       },
+       "expected": {
+        "values": {
+         "short": {
+          "q": 550,
+          "unit": "mL"
+         }
+        }
+       }
+      }
+     ]
+    },
+    {
+     "check": 4,
+     "probes": [
+      {
+       "clock": {
+        "now": "2026-12-09T04:00:00+01:00",
+        "zone": "Europe/Berlin"
+       },
+       "query": {
+        "call": "evaluate",
+        "tracker": "water",
+        "level": "now",
+        "period": "day",
+        "formulas": {
+         "so_far": "sum(counted)",
+         "drinks": "count(counted)"
+        }
+       },
+       "expected": {
+        "values": {
+         "so_far": null,
+         "drinks": 0
+        }
+       }
+      }
+     ]
+    }
+   ],
+   "round": "retest",
+   "expected": {
+    "core": "yes",
+    "second_layer": "yes",
+    "v1x": "yes"
+   }
+  },
+  {
+   "name": "c1-03",
+   "covers": "C1-03 of the universality stress test",
+   "folder": "files/universality/c1-03",
+   "clock": {
+    "now": "2026-12-11T20:00:00+01:00",
+    "zone": "Europe/Paris"
+   },
+   "checks": [
+    {
+     "check": 1,
+     "probes": [
+      {
+       "query": {
+        "call": "series",
+        "tracker": "weight",
+        "path": "trend",
+        "period": "day",
+        "range": [
+         "2026-12-07",
+         "2026-12-11"
+        ]
+       },
+       "expected": {
+        "days": {
+         "2026-12-07": {
+          "q": 91.96,
+          "unit": "kg"
+         },
+         "2026-12-08": {
+          "q": 91.95,
+          "unit": "kg"
+         },
+         "2026-12-09": {
+          "q": 91.95,
+          "unit": "kg"
+         },
+         "2026-12-10": {
+          "q": 91.88,
+          "unit": "kg"
+         },
+         "2026-12-11": {
+          "q": 91.79,
+          "unit": "kg"
+         }
+        }
+       },
+       "precision": 4
+      }
+     ]
+    },
+    {
+     "check": 2,
+     "probes": [
+      {
+       "query": {
+        "call": "evaluate",
+        "tracker": "weight",
+        "level": "entry",
+        "entry": "2026-12-11#1",
+        "formulas": {
+         "lb": "lb"
+        }
+       },
+       "expected": {
+        "values": {
+         "lb": {
+          "q": 200.6,
+          "unit": "lb"
+         }
+        }
+       },
+       "precision": 4
+      },
+      {
+       "query": {
+        "call": "evaluate",
+        "tracker": "weight",
+        "level": "entry",
+        "entry": "2026-12-11#1",
+        "formulas": {
+         "kg": "value"
+        }
+       },
+       "expected": {
+        "values": {
+         "kg": {
+          "q": 91.0,
+          "unit": "kg"
+         }
+        }
+       },
+       "precision": 3
+      }
+     ]
+    },
+    {
+     "check": 3,
+     "probes": [
+      {
+       "query": {
+        "call": "evaluate",
+        "tracker": "weight",
+        "level": "day",
+        "date": "2026-12-11",
+        "formulas": {
+         "weekly_rate": "weekly_rate"
+        }
+       },
+       "expected": {
+        "values": {
+         "weekly_rate": {
+          "q": -0.5,
+          "unit": "kg"
+         }
+        }
+       },
+       "precision": 2
+      }
+     ]
+    },
+    {
+     "check": 4,
+     "probes": [
+      {
+       "query": {
+        "call": "evaluate",
+        "tracker": "weight",
+        "level": "day",
+        "date": "2026-12-11",
+        "formulas": {
+         "goal_date": "goal_date"
+        }
+       },
+       "expected": {
+        "values": {
+         "goal_date": {
+          "date": "2027-03-16"
+         }
+        }
+       }
+      }
+     ]
+    }
+   ],
+   "earlier": [
+    {
+     "round": "retest",
+     "core": "partial",
+     "second_layer": "partial",
+     "v1x": "partial"
+    }
+   ],
+   "round": "frontier-1",
+   "expected": {
+    "core": "partial",
+    "second_layer": "yes",
+    "v1x": "yes"
+   }
+  },
+  {
+   "name": "c1-04",
+   "covers": "C1-04 of the universality stress test",
+   "folder": "files/universality/c1-04",
+   "clock": {
+    "now": "2027-01-03T09:00:00+01:00",
+    "zone": "Europe/Madrid"
+   },
+   "checks": [
+    {
+     "check": 1,
+     "probes": [
+      {
+       "query": {
+        "call": "evaluate",
+        "tracker": "measurements",
+        "level": "entry",
+        "entry": "2026-12-06#1",
+        "formulas": {
+         "d_waist": "d_waist",
+         "d_hips": "d_hips",
+         "d_chest": "d_chest"
+        }
+       },
+       "expected": {
+        "values": {
+         "d_waist": {
+          "q": -2.5,
+          "unit": "cm"
+         },
+         "d_hips": {
+          "q": -1.5,
+          "unit": "cm"
+         },
+         "d_chest": {
+          "q": -1.0,
+          "unit": "cm"
+         }
+        }
+       }
+      }
+     ]
+    },
+    {
+     "check": 2,
+     "probes": [
+      {
+       "query": {
+        "call": "evaluate",
+        "tracker": "measurements",
+        "level": "entry",
+        "entry": "2026-11-01#1",
+        "formulas": {
+         "whtr": "whtr",
+         "whr": "whr",
+         "whtr_flag": "whtr_flag",
+         "whr_flag": "whr_flag"
+        }
+       },
+       "expected": {
+        "values": {
+         "whtr": 0.488,
+         "whr": 0.788,
+         "whtr_flag": false,
+         "whr_flag": false
+        }
+       },
+       "precision": 3
+      },
+      {
+       "query": {
+        "call": "evaluate",
+        "tracker": "measurements",
+        "level": "entry",
+        "entry": "2026-12-06#1",
+        "formulas": {
+         "whtr": "whtr",
+         "whr": "whr",
+         "whtr_flag": "whtr_flag",
+         "whr_flag": "whr_flag"
+        }
+       },
+       "expected": {
+        "values": {
+         "whtr": 0.473,
+         "whr": 0.776,
+         "whtr_flag": false,
+         "whr_flag": false
+        }
+       },
+       "precision": 3
+      }
+     ]
+    },
+    {
+     "check": 3,
+     "probes": [
+      {
+       "query": {
+        "call": "evaluate",
+        "tracker": "measurements",
+        "level": "entry",
+        "entry": "2026-11-01#1",
+        "formulas": {
+         "bf": "bf"
+        }
+       },
+       "expected": {
+        "values": {
+         "bf": 34.3
+        }
+       },
+       "precision": 3
+      },
+      {
+       "query": {
+        "call": "evaluate",
+        "tracker": "measurements",
+        "level": "entry",
+        "entry": "2026-12-06#1",
+        "formulas": {
+         "bf": "bf"
+        }
+       },
+       "expected": {
+        "values": {
+         "bf": 32.6
+        }
+       },
+       "precision": 3
+      },
+      {
+       "query": {
+        "call": "evaluate",
+        "tracker": "measurements",
+        "level": "entry",
+        "entry": "2026-12-06#1",
+        "formulas": {
+         "d_bf": "d_bf"
+        }
+       },
+       "expected": {
+        "values": {
+         "d_bf": -1.6
+        }
+       },
+       "precision": 2
+      }
+     ]
+    },
+    {
+     "check": 4,
+     "probes": [
+      {
+       "query": {
+        "call": "rules",
+        "tracker": "measurements",
+        "points": [
+         {
+          "on": "now",
+          "at": "2027-01-02T08:00:00+01:00"
+         },
+         {
+          "on": "now",
+          "at": "2027-01-03T07:59:00+01:00"
+         },
+         {
+          "on": "now",
+          "at": "2027-01-03T08:00:00+01:00"
+         },
+         {
+          "on": "now",
+          "at": "2027-01-03T20:00:00+01:00"
+         },
+         {
+          "on": "now",
+          "at": "2027-01-04T08:00:00+01:00"
+         }
+        ]
+       },
+       "expected": {
+        "points": [
+         {
+          "fired": []
+         },
+         {
+          "fired": []
+         },
+         {
+          "fired": [
+           {
+            "rule": "first-sunday"
+           }
+          ]
+         },
+         {
+          "fired": []
+         },
+         {
+          "fired": []
+         }
+        ]
+       }
+      }
+     ]
+    }
+   ],
+   "round": "retest",
+   "expected": {
+    "core": "yes",
+    "second_layer": "yes",
+    "v1x": "yes"
+   }
+  },
+  {
+   "name": "c1-05",
+   "covers": "C1-05 of the universality stress test",
+   "folder": "files/universality/c1-05",
+   "clock": {
+    "now": "2026-12-07T21:00:00+01:00",
+    "zone": "Europe/Warsaw"
+   },
+   "checks": [
+    {
+     "check": 1,
+     "probes": [
+      {
+       "query": {
+        "call": "evaluate",
+        "tracker": "gym",
+        "level": "entry",
+        "entry": "2026-12-07#1",
+        "formulas": {
+         "per_exercise": "exercises.ex_vol",
+         "volume": "volume"
+        }
+       },
+       "expected": {
+        "values": {
+         "per_exercise": [
+          {
+           "q": 1260,
+           "unit": "kg"
+          },
+          {
+           "q": 1140,
+           "unit": "kg"
+          }
+         ],
+         "volume": {
+          "q": 2400,
+          "unit": "kg"
+         }
+        }
+       }
+      },
+      {
+       "query": {
+        "call": "evaluate",
+        "tracker": "gym",
+        "level": "entry",
+        "entry": "2026-12-07#1",
+        "formulas": {
+         "warmup": "first(first(exercises).sets).vol"
+        }
+       },
+       "expected": {
+        "values": {
+         "warmup": null
+        }
+       }
+      }
+     ]
+    },
+    {
+     "check": 2,
+     "probes": [
+      {
+       "query": {
+        "call": "evaluate",
+        "tracker": "gym",
+        "level": "entry",
+        "entry": "2026-11-30#1",
+        "formulas": {
+         "bench_e1rm": "max(first(exercises).sets.e1rm)"
+        }
+       },
+       "expected": {
+        "values": {
+         "bench_e1rm": {
+          "q": 102.1,
+          "unit": "kg"
+         }
+        }
+       },
+       "precision": 4
+      },
+      {
+       "query": {
+        "call": "evaluate",
+        "tracker": "gym",
+        "level": "entry",
+        "entry": "2026-12-07#1",
+        "formulas": {
+         "bench_e1rm": "max(first(exercises).sets.e1rm)"
+        }
+       },
+       "expected": {
+        "values": {
+         "bench_e1rm": {
+          "q": 105.0,
+          "unit": "kg"
+         }
+        }
+       },
+       "precision": 4
+      }
+     ]
+    },
+    {
+     "check": 3,
+     "probes": [
+      {
+       "query": {
+        "call": "evaluate",
+        "tracker": "gym",
+        "level": "entry",
+        "entry": "2026-12-07#1",
+        "formulas": {
+         "last_vol": "first(exercises).last_vol",
+         "change": "first(exercises).ex_vol / first(exercises).last_vol - 1"
+        }
+       },
+       "expected": {
+        "values": {
+         "last_vol": {
+          "q": 1312.5,
+          "unit": "kg"
+         },
+         "change": -0.04
+        }
+       },
+       "precision": 4
+      },
+      {
+       "query": {
+        "call": "evaluate",
+        "tracker": "gym",
+        "level": "entry",
+        "entry": "2026-12-07#1",
+        "formulas": {
+         "incline_last": "last(exercises).last_vol"
+        }
+       },
+       "expected": {
+        "values": {
+         "incline_last": null
+        }
+       }
+      }
+     ]
+    },
+    {
+     "check": 4,
+     "probes": [
+      {
+       "query": {
+        "call": "evaluate",
+        "tracker": "gym",
+        "level": "entry",
+        "entry": "2026-12-07#1",
+        "formulas": {
+         "hard_sets": "hard_sets",
+         "bench_chest": "first(exercises).ex.muscles.chest",
+         "incline_chest": "last(exercises).ex.muscles.chest"
+        }
+       },
+       "expected": {
+        "values": {
+         "hard_sets": 5,
+         "bench_chest": 1,
+         "incline_chest": 1
+        }
+       }
+      }
+     ]
+    }
+   ],
+   "round": "retest",
+   "expected": {
+    "core": "yes",
+    "second_layer": "yes",
+    "v1x": "yes"
+   }
+  },
+  {
+   "name": "c1-06",
+   "covers": "C1-06 of the universality stress test",
+   "folder": "files/universality/c1-06",
+   "clock": {
+    "now": "2026-12-14T09:00:00Z",
+    "zone": "Europe/Dublin"
+   },
+   "checks": [
+    {
+     "check": 1,
+     "probes": [
+      {
+       "query": {
+        "call": "evaluate",
+        "tracker": "hiit",
+        "level": "entry",
+        "entry": "2026-12-07#1",
+        "formulas": {
+         "work_time": "work_time"
+        }
+       },
+       "expected": {
+        "values": {
+         "work_time": {
+          "q": 800,
+          "unit": "s"
+         }
+        }
+       }
+      },
+      {
+       "query": {
+        "call": "evaluate",
+        "tracker": "hiit",
+        "level": "entry",
+        "entry": "2026-12-09#1",
+        "formulas": {
+         "work_time": "work_time"
+        }
+       },
+       "expected": {
+        "values": {
+         "work_time": {
+          "q": 600,
+          "unit": "s"
+         }
+        }
+       }
+      },
+      {
+       "query": {
+        "call": "evaluate",
+        "tracker": "hiit",
+        "level": "entry",
+        "entry": "2026-12-11#1",
+        "formulas": {
+         "work_time": "work_time"
+        }
+       },
+       "expected": {
+        "values": {
+         "work_time": {
+          "q": 800,
+          "unit": "s"
+         }
+        }
+       }
+      },
+      {
+       "query": {
+        "call": "series",
+        "tracker": "hiit",
+        "path": "work_time",
+        "period": "week",
+        "range": [
+         "2026-12-07",
+         "2026-12-13"
+        ]
+       },
+       "expected": {
+        "buckets": [
+         {
+          "start": "2026-12-07",
+          "end": "2026-12-13",
+          "value": {
+           "q": 2200,
+           "unit": "s"
+          }
+         }
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "check": 2,
+     "probes": [
+      {
+       "query": {
+        "call": "goal",
+        "tracker": "hiit",
+        "goal": "sessions",
+        "range": [
+         "2026-12-07",
+         "2026-12-13"
+        ]
+       },
+       "expected": {
+        "periods": [
+         {
+          "start": "2026-12-07",
+          "end": "2026-12-13",
+          "state": "missed",
+          "value": 3,
+          "target": 4
+         }
+        ]
+       }
+      },
+      {
+       "query": {
+        "call": "evaluate",
+        "tracker": "hiit",
+        "level": "period",
+        "period": "week",
+        "date": "2026-12-07",
+        "formulas": {
+         "of_planned": "sum(rounds_done) / (planned_sessions() * last(planned_rounds))"
+        }
+       },
+       "expected": {
+        "values": {
+         "of_planned": 0.6875
+        }
+       }
+      }
+     ]
+    },
+    {
+     "check": 3,
+     "probes": [
+      {
+       "query": {
+        "call": "evaluate",
+        "tracker": "hiit",
+        "level": "entry",
+        "entry": "2026-12-11#1",
+        "formulas": {
+         "change": "burpees / prev(burpees, complete) - 1"
+        }
+       },
+       "expected": {
+        "values": {
+         "change": 0.1143
+        }
+       },
+       "precision": 4
+      },
+      {
+       "query": {
+        "call": "evaluate",
+        "tracker": "hiit",
+        "level": "entry",
+        "entry": "2026-12-09#1",
+        "formulas": {
+         "burpee_change": "burpee_change",
+         "complete": "complete"
+        }
+       },
+       "expected": {
+        "values": {
+         "burpee_change": null,
+         "complete": false
+        }
+       }
+      },
+      {
+       "query": {
+        "call": "evaluate",
+        "tracker": "hiit",
+        "level": "entry",
+        "entry": "2026-12-09#1",
+        "formulas": {
+         "round_no": "rounds.round_no",
+         "burpees": "rounds.burpees"
+        }
+       },
+       "expected": {
+        "values": {
+         "round_no": [
+          1,
+          2,
+          3
+         ],
+         "burpees": [
+          10,
+          9,
+          8
+         ]
+        }
+       }
+      }
+     ]
+    }
+   ],
+   "round": "retest",
+   "expected": {
+    "core": "yes",
+    "second_layer": "yes",
+    "v1x": "yes"
+   }
+  },
+  {
+   "name": "c1-07",
+   "covers": "C1-07 of the universality stress test",
+   "folder": "files/universality/c1-07",
+   "clock": {
+    "now": "2026-12-13T20:00:00-05:00",
+    "zone": "America/New_York"
+   },
+   "checks": [
+    {
+     "check": 1,
+     "probes": [
+      {
+       "query": {
+        "call": "evaluate",
+        "tracker": "classes",
+        "level": "entry",
+        "entry": "2026-12-09#1",
+        "formulas": {
+         "late": "late",
+         "credit": "credit"
+        }
+       },
+       "expected": {
+        "values": {
+         "late": true,
+         "credit": 1
+        }
+       }
+      }
+     ]
+    },
+    {
+     "check": 2,
+     "probes": [
+      {
+       "query": {
+        "call": "evaluate",
+        "tracker": "classes",
+        "level": "now",
+        "formulas": {
+         "credits_left": "credits_left"
+        }
+       },
+       "expected": {
+        "values": {
+         "credits_left": 5
+        }
+       }
+      }
+     ]
+    },
+    {
+     "check": 3,
+     "probes": [
+      {
+       "query": {
+        "call": "goal",
+        "tracker": "classes",
+        "goal": "weekly",
+        "range": [
+         "2026-12-07",
+         "2026-12-13"
+        ]
+       },
+       "expected": {
+        "periods": [
+         {
+          "start": "2026-12-07",
+          "end": "2026-12-13",
+          "state": "open",
+          "value": 2,
+          "target": 3
+         }
+        ]
+       }
+      },
+      {
+       "clock": {
+        "now": "2026-12-14T09:00:00-05:00",
+        "zone": "America/New_York"
+       },
+       "query": {
+        "call": "goal",
+        "tracker": "classes",
+        "goal": "weekly",
+        "range": [
+         "2026-12-07",
+         "2026-12-13"
+        ]
+       },
+       "expected": {
+        "periods": [
+         {
+          "start": "2026-12-07",
+          "state": "missed",
+          "value": 2,
+          "target": 3
+         }
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "check": 4,
+     "probes": [
+      {
+       "query": {
+        "call": "evaluate",
+        "tracker": "classes",
+        "level": "now",
+        "formulas": {
+         "cost_per_class": "cost_per_class"
+        }
+       },
+       "expected": {
+        "values": {
+         "cost_per_class": {
+          "q": 37.92,
+          "unit": "USD"
+         }
+        }
+       },
+       "precision": 4
+      }
+     ]
+    },
+    {
+     "check": 5,
+     "probes": [
+      {
+       "query": {
+        "call": "evaluate",
+        "tracker": "classes",
+        "level": "now",
+        "formulas": {
+         "expires": "last(pack.expires)",
+         "days_to_expiry": "days_to_expiry"
+        }
+       },
+       "expected": {
+        "values": {
+         "expires": {
+          "date": "2027-04-01"
+         },
+         "days_to_expiry": 109
+        }
+       }
+      }
+     ]
+    }
+   ],
+   "round": "retest",
+   "expected": {
+    "core": "yes",
+    "second_layer": "yes",
+    "v1x": "yes"
+   }
+  },
+  {
+   "name": "c1-08",
+   "covers": "C1-08 of the universality stress test",
+   "folder": "files/universality/c1-08",
+   "clock": {
+    "now": "2026-12-13T20:00:00+01:00",
+    "zone": "Europe/Vienna"
+   },
+   "checks": [
+    {
+     "check": 1,
+     "probes": [
+      {
+       "query": {
+        "call": "evaluate",
+        "tracker": "running",
+        "level": "entry",
+        "entry": "2026-12-08#1",
+        "formulas": {
+         "pace": "pace"
+        }
+       },
+       "expected": {
+        "values": {
+         "pace": {
+          "q": 5.5,
+          "unit": "min/km"
+         }
+        }
+       },
+       "precision": 4
+      },
+      {
+       "query": {
+        "call": "evaluate",
+        "tracker": "running",
+        "level": "entry",
+        "entry": "2026-12-10#1",
+        "formulas": {
+         "pace": "pace"
+        }
+       },
+       "expected": {
+        "values": {
+         "pace": {
+          "q": 4.833,
+          "unit": "min/km"
+         }
+        }
+       },
+       "precision": 4
+      },
+      {
+       "query": {
+        "call": "evaluate",
+        "tracker": "running",
+        "level": "entry",
+        "entry": "2026-12-13#1",
+        "formulas": {
+         "pace": "pace"
+        }
+       },
+       "expected": {
+        "values": {
+         "pace": {
+          "q": 5.75,
+          "unit": "min/km"
+         }
+        }
+       },
+       "precision": 4
+      }
+     ]
+    },
+    {
+     "check": 2,
+     "probes": [
+      {
+       "query": {
+        "call": "goal",
+        "tracker": "running",
+        "goal": "ramp",
+        "range": [
+         "2026-12-07",
+         "2026-12-13"
+        ]
+       },
+       "expected": {
+        "periods": [
+         {
+          "start": "2026-12-07",
+          "end": "2026-12-13",
+          "state": "missed",
+          "value": {
+           "q": 36.0,
+           "unit": "km"
+          },
+          "target": {
+           "q": 34.1,
+           "unit": "km"
+          }
+         }
+        ]
+       }
+      },
+      {
+       "query": {
+        "call": "evaluate",
+        "tracker": "running",
+        "level": "period",
+        "period": "week",
+        "date": "2026-12-07",
+        "formulas": {
+         "last_week": "last_week",
+         "jump": "dist / last_week - 1"
+        }
+       },
+       "expected": {
+        "values": {
+         "last_week": {
+          "q": 31.0,
+          "unit": "km"
+         },
+         "jump": 0.161
+        }
+       },
+       "precision": 3
+      },
+      {
+       "query": {
+        "call": "rules",
+        "tracker": "running",
+        "points": [
+         {
+          "on": "now",
+          "at": "2026-12-08T08:00:00+01:00"
+         },
+         {
+          "on": "now",
+          "at": "2026-12-10T08:00:00+01:00"
+         },
+         {
+          "on": "now",
+          "at": "2026-12-13T10:00:00+01:00"
+         }
+        ]
+       },
+       "expected": {
+        "points": [
+         {
+          "fired": []
+         },
+         {
+          "fired": []
+         },
+         {
+          "fired": [
+           {
+            "rule": "ramp"
+           }
+          ]
+         }
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "check": 3,
+     "probes": [
+      {
+       "query": {
+        "call": "evaluate",
+        "tracker": "running",
+        "partition": "pegasus-41",
+        "level": "now",
+        "formulas": {
+         "shoe_km": "shoe_km"
+        }
+       },
+       "expected": {
+        "values": {
+         "shoe_km": {
+          "q": 697.4,
+          "unit": "km"
+         }
+        }
+       }
+      },
+      {
+       "query": {
+        "call": "goal",
+        "tracker": "running",
+        "partition": "pegasus-41",
+        "goal": "warn",
+        "range": [
+         "2026-12-13",
+         "2026-12-13"
+        ]
+       },
+       "expected": {
+        "periods": [
+         {
+          "state": "missed",
+          "value": {
+           "q": 120.0,
+           "unit": "km"
+          },
+          "target": {
+           "q": 72.6,
+           "unit": "km"
+          }
+         }
+        ]
+       }
+      },
+      {
+       "query": {
+        "call": "goal",
+        "tracker": "running",
+        "partition": "pegasus-41",
+        "goal": "retire",
+        "range": [
+         "2026-12-13",
+         "2026-12-13"
+        ]
+       },
+       "expected": {
+        "periods": [
+         {
+          "state": "open",
+          "value": {
+           "q": 120.0,
+           "unit": "km"
+          },
+          "target": {
+           "q": 122.6,
+           "unit": "km"
+          }
+         }
+        ]
+       }
+      },
+      {
+       "query": {
+        "call": "evaluate",
+        "tracker": "running",
+        "partition": "pegasus-41",
+        "level": "now",
+        "formulas": {
+         "past_warn": "shoe_km - shoe.warn_at",
+         "to_retire": "shoe.retire_at - shoe_km"
+        }
+       },
+       "expected": {
+        "values": {
+         "past_warn": {
+          "q": 47.4,
+          "unit": "km"
+         },
+         "to_retire": {
+          "q": 2.6,
+          "unit": "km"
+         }
+        }
+       }
+      }
+     ]
+    }
+   ],
+   "round": "retest",
+   "expected": {
+    "core": "yes",
+    "second_layer": "yes",
+    "v1x": "yes"
+   }
+  },
+  {
+   "name": "c1-09",
+   "covers": "C1-09 of the universality stress test",
+   "folder": "files/universality/c1-09",
+   "clock": {
+    "now": "2026-12-13T21:00:00+01:00",
+    "zone": "Europe/Belgrade"
+   },
+   "checks": [
+    {
+     "check": 1,
+     "probes": [
+      {
+       "query": {
+        "call": "evaluate",
+        "tracker": "rides",
+        "level": "entry",
+        "entry": "2026-12-08#1",
+        "formulas": {
+         "ftp": "ftp",
+         "ifactor": "ifactor",
+         "tss": "tss"
+        }
+       },
+       "expected": {
+        "values": {
+         "ftp": {
+          "q": 240,
+          "unit": "W"
+         },
+         "ifactor": 0.9,
+         "tss": 81
+        }
+       }
+      },
+      {
+       "query": {
+        "call": "evaluate",
+        "tracker": "rides",
+        "level": "entry",
+        "entry": "2026-12-10#1",
+        "formulas": {
+         "ifactor": "ifactor",
+         "tss": "tss"
+        }
+       },
+       "expected": {
+        "values": {
+         "ifactor": 0.75,
+         "tss": 70.3125
+        }
+       }
+      },
+      {
+       "query": {
+        "call": "evaluate",
+        "tracker": "rides",
+        "level": "entry",
+        "entry": "2026-12-12#1",
+        "formulas": {
+         "ifactor": "ifactor",
+         "tss": "tss"
+        }
+       },
+       "expected": {
+        "values": {
+         "ifactor": 0.8,
+         "tss": 160
+        }
+       }
+      }
+     ]
+    },
+    {
+     "check": 2,
+     "probes": [
+      {
+       "query": {
+        "call": "evaluate",
+        "tracker": "rides",
+        "level": "period",
+        "period": "week",
+        "date": "2026-12-07",
+        "formulas": {
+         "weekly_tss": "weekly_tss"
+        }
+       },
+       "expected": {
+        "values": {
+         "weekly_tss": 311.3125
+        }
+       }
+      }
+     ]
+    },
+    {
+     "check": 3,
+     "probes": [
+      {
+       "clock": {
+        "now": "2026-12-11T12:00:00+01:00",
+        "zone": "Europe/Belgrade"
+       },
+       "query": {
+        "call": "evaluate",
+        "tracker": "rides",
+        "partition": "canyon-endurace",
+        "level": "now",
+        "formulas": {
+         "km_since_lube": "km_since_lube"
+        }
+       },
+       "expected": {
+        "values": {
+         "km_since_lube": {
+          "q": 252.0,
+          "unit": "km"
+         }
+        }
+       }
+      },
+      {
+       "clock": {
+        "now": "2026-12-13T21:00:00+01:00",
+        "zone": "Europe/Belgrade"
+       },
+       "query": {
+        "call": "evaluate",
+        "tracker": "rides",
+        "partition": "canyon-endurace",
+        "level": "now",
+        "formulas": {
+         "km_since_lube": "km_since_lube"
+        }
+       },
+       "expected": {
+        "values": {
+         "km_since_lube": {
+          "q": 324.5,
+          "unit": "km"
+         }
+        }
+       }
+      },
+      {
+       "query": {
+        "call": "rules",
+        "tracker": "rides",
+        "points": [
+         {
+          "on": "now",
+          "at": "2026-12-09T12:00:00+01:00"
+         },
+         {
+          "on": "now",
+          "at": "2026-12-11T12:00:00+01:00"
+         },
+         {
+          "on": "now",
+          "at": "2026-12-12T12:00:00+01:00"
+         }
+        ]
+       },
+       "expected": {
+        "points": [
+         {
+          "fired": []
+         },
+         {
+          "fired": []
+         },
+         {
+          "fired": [
+           {
+            "rule": "lube",
+            "partition": "canyon-endurace"
+           }
+          ]
+         }
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "check": 4,
+     "probes": [
+      {
+       "query": {
+        "call": "evaluate",
+        "tracker": "rides",
+        "level": "entry",
+        "entry": "2026-12-08#1",
+        "formulas": {
+         "outdoor_km": "outdoor_km"
+        }
+       },
+       "expected": {
+        "values": {
+         "outdoor_km": {
+          "q": 0,
+          "unit": "km"
+         }
+        }
+       }
+      },
+      {
+       "clock": {
+        "now": "2026-12-09T12:00:00+01:00",
+        "zone": "Europe/Belgrade"
+       },
+       "query": {
+        "call": "evaluate",
+        "tracker": "rides",
+        "partition": "canyon-endurace",
+        "level": "now",
+        "formulas": {
+         "km_since_lube": "km_since_lube"
+        }
+       },
+       "expected": {
+        "values": {
+         "km_since_lube": {
+          "q": 214.0,
+          "unit": "km"
+         }
+        }
+       }
+      }
+     ]
+    }
+   ],
+   "round": "retest",
+   "expected": {
+    "core": "yes",
+    "second_layer": "yes",
+    "v1x": "yes"
+   }
+  },
+  {
+   "name": "c1-10",
+   "covers": "C1-10 of the universality stress test",
+   "folder": "files/universality/c1-10",
+   "clock": {
+    "now": "2026-12-13T21:00:00+01:00",
+    "zone": "Europe/Belgrade"
+   },
+   "checks": [
+    {
+     "check": 1,
+     "probes": [
+      {
+       "clock": {
+        "now": "2026-12-09T21:00:00+01:00",
+        "zone": "Europe/Belgrade"
+       },
+       "query": {
+        "call": "goal",
+        "tracker": "activity",
+        "goal": "aerobic",
+        "range": [
+         "2026-12-07",
+         "2026-12-13"
+        ]
+       },
+       "expected": {
+        "periods": [
+         {
+          "start": "2026-12-07",
+          "end": "2026-12-13",
+          "state": "open",
+          "value": {
+           "q": 95,
+           "unit": "min"
+          },
+          "target": {
+           "q": 150,
+           "unit": "min"
+          }
+         }
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "check": 2,
+     "probes": [
+      {
+       "query": {
+        "call": "evaluate",
+        "tracker": "activity",
+        "level": "entry",
+        "entry": "2026-12-11#1",
+        "formulas": {
+         "equiv": "equiv"
+        }
+       },
+       "expected": {
+        "values": {
+         "equiv": {
+          "q": 50,
+          "unit": "min"
+         }
+        }
+       }
+      },
+      {
+       "query": {
+        "call": "evaluate",
+        "tracker": "activity",
+        "level": "entry",
+        "entry": "2026-12-12#2",
+        "formulas": {
+         "equiv": "equiv"
+        }
+       },
+       "expected": {
+        "values": {
+         "equiv": {
+          "q": 0,
+          "unit": "min"
+         }
+        }
+       }
+      },
+      {
+       "query": {
+        "call": "goal",
+        "tracker": "activity",
+        "goal": "aerobic",
+        "range": [
+         "2026-12-07",
+         "2026-12-13"
+        ]
+       },
+       "expected": {
+        "periods": [
+         {
+          "start": "2026-12-07",
+          "end": "2026-12-13",
+          "state": "met",
+          "value": {
+           "q": 185,
+           "unit": "min"
+          },
+          "target": {
+           "q": 150,
+           "unit": "min"
+          }
+         }
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "check": 3,
+     "probes": [
+      {
+       "query": {
+        "call": "goal",
+        "tracker": "activity",
+        "goal": "strength-days",
+        "range": [
+         "2026-12-07",
+         "2026-12-13"
+        ]
+       },
+       "expected": {
+        "periods": [
+         {
+          "start": "2026-12-07",
+          "end": "2026-12-13",
+          "state": "open",
+          "value": 1,
+          "target": 2
+         }
+        ]
+       }
+      }
+     ]
+    }
+   ],
+   "round": "retest",
+   "expected": {
+    "core": "yes",
+    "second_layer": "yes",
+    "v1x": "yes"
+   }
+  },
+  {
+   "name": "c1-11",
+   "covers": "C1-11 of the universality stress test",
+   "folder": "files/universality/c1-11",
+   "clock": {
+    "now": "2026-12-10T08:00:00+02:00",
+    "zone": "Europe/Sofia"
+   },
+   "checks": [
+    {
+     "check": 1,
+     "probes": [
+      {
+       "query": {
+        "call": "evaluate",
+        "tracker": "calories",
+        "level": "entry",
+        "entry": "2026-12-07#1",
+        "formulas": {
+         "total": "total"
+        }
+       },
+       "expected": {
+        "values": {
+         "total": {
+          "q": 525.0,
+          "unit": "kcal"
+         }
+        }
+       }
+      },
+      {
+       "query": {
+        "call": "evaluate",
+        "tracker": "calories",
+        "level": "entry",
+        "entry": "2026-12-07#2",
+        "formulas": {
+         "total": "total"
+        }
+       },
+       "expected": {
+        "values": {
+         "total": {
+          "q": 541.5,
+          "unit": "kcal"
+         }
+        }
+       }
+      },
+      {
+       "query": {
+        "call": "evaluate",
+        "tracker": "calories",
+        "level": "entry",
+        "entry": "2026-12-07#3",
+        "formulas": {
+         "total": "total"
+        }
+       },
+       "expected": {
+        "values": {
+         "total": {
+          "q": 100.3,
+          "unit": "kcal"
+         }
+        }
+       }
+      },
+      {
+       "query": {
+        "call": "evaluate",
+        "tracker": "calories",
+        "level": "entry",
+        "entry": "2026-12-07#4",
+        "formulas": {
+         "total": "total"
+        }
+       },
+       "expected": {
+        "values": {
+         "total": {
+          "q": 572.1,
+          "unit": "kcal"
+         }
+        }
+       }
+      },
+      {
+       "query": {
+        "call": "evaluate",
+        "tracker": "calories",
+        "level": "day",
+        "date": "2026-12-07",
+        "formulas": {
+         "eaten": "sum(total)",
+         "trained": "trained",
+         "target": "target",
+         "left": "left"
+        }
+       },
+       "expected": {
+        "values": {
+         "eaten": {
+          "q": 1738.9,
+          "unit": "kcal"
+         },
+         "trained": true,
+         "target": {
+          "q": 2300,
+          "unit": "kcal"
+         },
+         "left": {
+          "q": 561.1,
+          "unit": "kcal"
+         }
+        }
+       }
+      }
+     ]
+    },
+    {
+     "check": 2,
+     "probes": [
+      {
+       "query": {
+        "call": "evaluate",
+        "tracker": "calories",
+        "level": "day",
+        "date": "2026-12-08",
+        "formulas": {
+         "eaten": "sum(total)",
+         "trained": "trained",
+         "target": "target",
+         "left": "left"
+        }
+       },
+       "expected": {
+        "values": {
+         "eaten": {
+          "q": 2100,
+          "unit": "kcal"
+         },
+         "trained": false,
+         "target": {
+          "q": 1900,
+          "unit": "kcal"
+         },
+         "left": {
+          "q": -200,
+          "unit": "kcal"
+         }
+        }
+       }
+      }
+     ]
+    },
+    {
+     "check": 3,
+     "probes": [
+      {
+       "clock": {
+        "now": "2026-12-08T21:00:00+02:00",
+        "zone": "Europe/Sofia"
+       },
+       "query": {
+        "call": "evaluate",
+        "tracker": "calories",
+        "level": "period",
+        "period": "week",
+        "date": "2026-12-07",
+        "formulas": {
+         "budget": "budget",
+         "eaten": "eaten",
+         "under": "under"
+        }
+       },
+       "expected": {
+        "values": {
+         "budget": {
+          "q": 4200,
+          "unit": "kcal"
+         },
+         "eaten": {
+          "q": 3838.9,
+          "unit": "kcal"
+         },
+         "under": {
+          "q": 361.1,
+          "unit": "kcal"
+         }
+        }
+       }
+      }
+     ]
+    },
+    {
+     "check": 4,
+     "passes_from": "second_layer",
+     "probes": [
+      {
+       "clock": {
+        "now": "2026-12-09T15:00:00+02:00",
+        "zone": "Europe/Sofia"
+       },
+       "query": {
+        "call": "evaluate",
+        "tracker": "calories",
+        "level": "day",
+        "date": "2026-12-09",
+        "formulas": {
+         "target": "target"
+        }
+       },
+       "expected": {
+        "values": {
+         "target": {
+          "q": 2300,
+          "unit": "kcal"
+         }
+        }
+       }
+      },
+      {
+       "query": {
+        "call": "evaluate",
+        "tracker": "calories",
+        "level": "day",
+        "date": "2026-12-09",
+        "formulas": {
+         "target": "target"
+        }
+       },
+       "expected": {
+        "values": {
+         "target": {
+          "q": 1900,
+          "unit": "kcal"
+         }
+        }
+       }
+      }
+     ]
+    }
+   ],
+   "earlier": [
+    {
+     "round": "retest",
+     "core": "partial",
+     "second_layer": "partial",
+     "v1x": "partial"
+    }
+   ],
+   "round": "frontier-1",
+   "expected": {
+    "core": "partial",
+    "second_layer": "yes",
+    "v1x": "yes"
+   }
+  },
+  {
+   "name": "c1-12",
+   "covers": "C1-12 of the universality stress test",
+   "folder": "files/universality/c1-12",
+   "clock": {
+    "now": "2026-12-11T09:00:00+01:00",
+    "zone": "Europe/Vienna"
+   },
+   "checks": [
+    {
+     "check": 1,
+     "probes": [
+      {
+       "query": {
+        "call": "evaluate",
+        "tracker": "macros",
+        "level": "day",
+        "date": "2026-12-10",
+        "formulas": {
+         "avg_weight": "avg_weight",
+         "protein_t": "protein_t",
+         "protein": "sum(protein)"
+        }
+       },
+       "expected": {
+        "values": {
+         "avg_weight": {
+          "q": 84.0,
+          "unit": "kg"
+         },
+         "protein_t": {
+          "q": 168,
+          "unit": "g"
+         },
+         "protein": {
+          "q": 175,
+          "unit": "g"
+         }
+        }
+       },
+       "precision": 10
+      },
+      {
+       "query": {
+        "call": "goal",
+        "tracker": "macros",
+        "goal": "protein",
+        "range": [
+         "2026-12-10",
+         "2026-12-10"
+        ]
+       },
+       "expected": {
+        "periods": [
+         {
+          "start": "2026-12-10",
+          "end": "2026-12-10",
+          "state": "met",
+          "value": {
+           "q": 175,
+           "unit": "g"
+          },
+          "target": {
+           "q": 168,
+           "unit": "g"
+          }
+         }
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "check": 2,
+     "probes": [
+      {
+       "query": {
+        "call": "evaluate",
+        "tracker": "macros",
+        "level": "day",
+        "date": "2026-12-10",
+        "formulas": {
+         "fat_t": "fat_t",
+         "fat": "sum(fat)"
+        }
+       },
+       "expected": {
+        "values": {
+         "fat_t": {
+          "q": 72.2222222222222,
+          "unit": "g"
+         },
+         "fat": {
+          "q": 66,
+          "unit": "g"
+         }
+        }
+       },
+       "precision": 12
+      },
+      {
+       "query": {
+        "call": "goal",
+        "tracker": "macros",
+        "goal": "fat",
+        "range": [
+         "2026-12-10",
+         "2026-12-10"
+        ]
+       },
+       "expected": {
+        "periods": [
+         {
+          "start": "2026-12-10",
+          "end": "2026-12-10",
+          "state": "met",
+          "value": {
+           "q": 66,
+           "unit": "g"
+          }
+         }
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "check": 3,
+     "probes": [
+      {
+       "query": {
+        "call": "evaluate",
+        "tracker": "macros",
+        "level": "day",
+        "date": "2026-12-10",
+        "formulas": {
+         "carb_t": "carb_t",
+         "carbs": "sum(carbs)",
+         "carbs_left": "carbs_left"
+        }
+       },
+       "expected": {
+        "values": {
+         "carb_t": {
+          "q": 319.5,
+          "unit": "g"
+         },
+         "carbs": {
+          "q": 273,
+          "unit": "g"
+         },
+         "carbs_left": {
+          "q": 46.5,
+          "unit": "g"
+         }
+        }
+       },
+       "precision": 10
+      }
+     ]
+    },
+    {
+     "check": 4,
+     "probes": [
+      {
+       "query": {
+        "call": "evaluate",
+        "tracker": "macros",
+        "level": "day",
+        "date": "2026-12-10",
+        "formulas": {
+         "kcal": "sum(kcal)",
+         "fat_ratio": "9 kcal/g * sum(fat) / sum(kcal)"
+        }
+       },
+       "expected": {
+        "values": {
+         "kcal": {
+          "q": 2386,
+          "unit": "kcal"
+         },
+         "fat_ratio": 0.248952221290863
+        }
+       },
+       "precision": 12
+      }
+     ]
+    },
+    {
+     "check": 5,
+     "probes": [
+      {
+       "query": {
+        "call": "goal",
+        "tracker": "macros",
+        "goal": "fibre",
+        "range": [
+         "2026-12-10",
+         "2026-12-10"
+        ]
+       },
+       "expected": {
+        "periods": [
+         {
+          "start": "2026-12-10",
+          "end": "2026-12-10",
+          "state": "missed",
+          "value": {
+           "q": 31,
+           "unit": "g"
+          },
+          "target": {
+           "q": 36.4,
+           "unit": "g"
+          }
+         }
+        ]
+       }
+      },
+      {
+       "query": {
+        "call": "goal",
+        "tracker": "macros",
+        "goal": "sodium",
+        "range": [
+         "2026-12-10",
+         "2026-12-10"
+        ]
+       },
+       "expected": {
+        "periods": [
+         {
+          "start": "2026-12-10",
+          "end": "2026-12-10",
+          "state": "missed",
+          "value": {
+           "q": 2480,
+           "unit": "mg"
+          },
+          "target": {
+           "q": 2300,
+           "unit": "mg"
+          }
+         }
+        ]
+       }
+      }
+     ]
+    }
+   ],
+   "round": "retest",
+   "expected": {
+    "core": "yes",
+    "second_layer": "yes",
+    "v1x": "yes"
+   }
+  },
+  {
+   "name": "c1-13",
+   "covers": "C1-13 of the universality stress test",
+   "round": "retest",
+   "expected": {
+    "core": "partial",
+    "second_layer": "partial",
+    "v1x": "yes"
+   }
+  },
+  {
+   "name": "c1-14",
+   "covers": "C1-14 of the universality stress test",
+   "folder": "files/universality/c1-14",
+   "clock": {
+    "now": "2027-03-29T09:00:00+02:00",
+    "zone": "Europe/Berlin"
+   },
+   "checks": [
+    {
+     "check": 1,
+     "probes": [
+      {
+       "query": {
+        "call": "evaluate",
+        "tracker": "fasting",
+        "level": "entry",
+        "formulas": {
+         "length": "length"
+        }
+       },
+       "expected": {
+        "values": {
+         "length": [
+          {
+           "q": 985,
+           "unit": "min"
+          },
+          {
+           "q": 920,
+           "unit": "min"
+          },
+          {
+           "q": 1050,
+           "unit": "min"
+          },
+          {
+           "q": 900,
+           "unit": "min"
+          }
+         ]
+        }
+       }
+      },
+      {
+       "query": {
+        "call": "goal",
+        "tracker": "fasting",
+        "goal": "fast",
+        "range": [
+         "2026-12-08",
+         "2026-12-10"
+        ]
+       },
+       "expected": {
+        "periods": [
+         {
+          "start": "2026-12-08",
+          "end": "2026-12-08",
+          "state": "met",
+          "value": {
+           "q": 985,
+           "unit": "min"
+          }
+         },
+         {
+          "start": "2026-12-09",
+          "end": "2026-12-09",
+          "state": "missed",
+          "value": {
+           "q": 920,
+           "unit": "min"
+          }
+         },
+         {
+          "start": "2026-12-10",
+          "end": "2026-12-10",
+          "state": "met",
+          "value": {
+           "q": 1050,
+           "unit": "min"
+          }
+         }
+        ]
+       }
+      },
+      {
+       "query": {
+        "call": "evaluate",
+        "tracker": "fasting",
+        "level": "period",
+        "period": "lifetime",
+        "date": "2026-12-10",
+        "formulas": {
+         "longest": "max(length)"
+        }
+       },
+       "expected": {
+        "values": {
+         "longest": {
+          "q": 1050,
+          "unit": "min"
+         }
+        }
+       }
+      },
+      {
+       "query": {
+        "call": "series",
+        "tracker": "fasting",
+        "path": "length",
+        "stat": "mean",
+        "period": "week",
+        "range": [
+         "2026-12-07",
+         "2026-12-13"
+        ]
+       },
+       "expected": {
+        "buckets": [
+         {
+          "start": "2026-12-07",
+          "end": "2026-12-13",
+          "value": {
+           "q": 985,
+           "unit": "min"
+          }
+         }
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "check": 2,
+     "probes": [
+      {
+       "query": {
+        "call": "evaluate",
+        "tracker": "fasting",
+        "level": "entry",
+        "entry": "2026-12-08#1",
+        "formulas": {
+         "window": "window"
+        }
+       },
+       "expected": {
+        "values": {
+         "window": {
+          "q": 500,
+          "unit": "min"
+         }
+        }
+       }
+      },
+      {
+       "query": {
+        "call": "evaluate",
+        "tracker": "fasting",
+        "level": "entry",
+        "entry": "2026-12-09#1",
+        "formulas": {
+         "window": "window"
+        }
+       },
+       "expected": {
+        "values": {
+         "window": {
+          "q": 430,
+          "unit": "min"
+         }
+        }
+       }
+      },
+      {
+       "query": {
+        "call": "goal",
+        "tracker": "fasting",
+        "goal": "window",
+        "range": [
+         "2026-12-08",
+         "2026-12-09"
+        ]
+       },
+       "expected": {
+        "periods": [
+         {
+          "start": "2026-12-08",
+          "end": "2026-12-08",
+          "state": "missed",
+          "value": {
+           "q": 500,
+           "unit": "min"
+          },
+          "target": {
+           "q": 480,
+           "unit": "min"
+          }
+         },
+         {
+          "start": "2026-12-09",
+          "end": "2026-12-09",
+          "state": "met",
+          "value": {
+           "q": 430,
+           "unit": "min"
+          }
+         }
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "check": 3,
+     "probes": [
+      {
+       "query": {
+        "call": "evaluate",
+        "tracker": "fasting",
+        "level": "entry",
+        "entry": "2026-12-10#1",
+        "formulas": {
+         "goal_at": "goal_at",
+         "elapsed_at_nine": "datetime(entry.date, clock('09:00')) - entry.start"
+        }
+       },
+       "expected": {
+        "values": {
+         "goal_at": {
+          "datetime": "2026-12-10T11:00:00+01:00"
+         },
+         "elapsed_at_nine": {
+          "q": 840,
+          "unit": "min"
+         }
+        }
+       }
+      }
+     ]
+    },
+    {
+     "check": 4,
+     "probes": [
+      {
+       "query": {
+        "call": "evaluate",
+        "tracker": "fasting",
+        "level": "entry",
+        "entry": "2027-03-28#1",
+        "formulas": {
+         "length": "length"
+        }
+       },
+       "expected": {
+        "values": {
+         "length": {
+          "q": 900,
+          "unit": "min"
+         }
+        }
+       }
+      },
+      {
+       "query": {
+        "call": "goal",
+        "tracker": "fasting",
+        "goal": "fast",
+        "range": [
+         "2027-03-28",
+         "2027-03-28"
+        ]
+       },
+       "expected": {
+        "periods": [
+         {
+          "start": "2027-03-28",
+          "end": "2027-03-28",
+          "state": "missed",
+          "value": {
+           "q": 900,
+           "unit": "min"
+          }
+         }
+        ]
+       }
+      }
+     ]
+    }
+   ],
+   "earlier": [
+    {
+     "round": "retest",
+     "core": "partial",
+     "second_layer": "partial",
+     "v1x": "partial"
+    }
+   ],
+   "round": "frontier-1",
+   "expected": {
+    "core": "yes",
+    "second_layer": "yes",
+    "v1x": "yes"
+   }
+  },
+  {
+   "name": "c1-15",
+   "covers": "C1-15 of the universality stress test",
+   "folder": "files/universality/c1-15",
+   "clock": {
+    "now": "2026-12-10T21:00:00+00:00",
+    "zone": "Europe/London"
+   },
+   "checks": [
+    {
+     "check": 1,
+     "probes": [
+      {
+       "query": {
+        "call": "evaluate",
+        "tracker": "sleep-diary",
+        "level": "entry",
+        "formulas": {
+         "v": "tst"
+        }
+       },
+       "expected": {
+        "values": {
+         "v": [
+          {
+           "q": 400,
+           "unit": "min"
+          },
+          {
+           "q": 375,
+           "unit": "min"
+          },
+          {
+           "q": 395,
+           "unit": "min"
+          }
+         ]
+        }
+       }
+      },
+      {
+       "query": {
+        "call": "series",
+        "tracker": "sleep-diary",
+        "path": "tst",
+        "period": "week",
+        "range": [
+         "2026-12-07",
+         "2026-12-13"
+        ]
+       },
+       "expected": {
+        "buckets": [
+         {
+          "start": "2026-12-07",
+          "end": "2026-12-13",
+          "value": {
+           "q": 390,
+           "unit": "min"
+          }
+         }
+        ]
+       }
+      },
+      {
+       "query": {
+        "call": "evaluate",
+        "tracker": "sleep-diary",
+        "level": "period",
+        "period": "week",
+        "date": "2026-12-07",
+        "formulas": {
+         "seven_plus": "count(each(entries)[seven_plus])"
+        }
+       },
+       "expected": {
+        "values": {
+         "seven_plus": 0
+        }
+       }
+      }
+     ]
+    },
+    {
+     "check": 2,
+     "probes": [
+      {
+       "query": {
+        "call": "evaluate",
+        "tracker": "sleep-diary",
+        "level": "entry",
+        "formulas": {
+         "v": "tib"
+        }
+       },
+       "expected": {
+        "values": {
+         "v": [
+          {
+           "q": 470,
+           "unit": "min"
+          },
+          {
+           "q": 415,
+           "unit": "min"
+          },
+          {
+           "q": 485,
+           "unit": "min"
+          }
+         ]
+        }
+       }
+      },
+      {
+       "query": {
+        "call": "evaluate",
+        "tracker": "sleep-diary",
+        "level": "entry",
+        "formulas": {
+         "v": "tst / tib"
+        }
+       },
+       "expected": {
+        "values": {
+         "v": [
+          0.851,
+          0.904,
+          0.814
+         ]
+        }
+       },
+       "precision": 3
+      }
+     ]
+    },
+    {
+     "check": 3,
+     "probes": [
+      {
+       "query": {
+        "call": "evaluate",
+        "tracker": "sleep-diary",
+        "level": "entry",
+        "formulas": {
+         "v": "late"
+        }
+       },
+       "expected": {
+        "values": {
+         "v": [
+          false,
+          true,
+          false
+         ]
+        }
+       }
+      }
+     ]
+    },
+    {
+     "check": 4,
+     "probes": [
+      {
+       "query": {
+        "call": "evaluate",
+        "tracker": "sleep-diary",
+        "level": "period",
+        "period": "week",
+        "date": "2026-12-07",
+        "formulas": {
+         "lights_avg": "lights_avg"
+        }
+       },
+       "expected": {
+        "values": {
+         "lights_avg": "23:43"
+        }
+       }
+      }
+     ]
+    }
+   ],
+   "round": "retest",
+   "expected": {
+    "core": "partial",
+    "second_layer": "partial",
+    "v1x": "yes"
+   }
+  },
+  {
+   "name": "c1-16",
+   "covers": "C1-16 of the universality stress test",
+   "folder": "files/universality/c1-16",
+   "clock": {
+    "now": "2026-12-10T23:00:00+00:00",
+    "zone": "Europe/Lisbon"
+   },
+   "checks": [
+    {
+     "check": 1,
+     "probes": [
+      {
+       "query": {
+        "call": "series",
+        "tracker": "mood",
+        "path": "value",
+        "period": "day",
+        "range": [
+         "2026-12-07",
+         "2026-12-10"
+        ]
+       },
+       "expected": {
+        "days": {
+         "2026-12-07": 3.0,
+         "2026-12-08": 4.0,
+         "2026-12-09": 2.0,
+         "2026-12-10": 4.0
+        }
+       }
+      }
+     ]
+    },
+    {
+     "check": 2,
+     "probes": [
+      {
+       "query": {
+        "call": "evaluate",
+        "tracker": "mood",
+        "level": "period",
+        "period": "week",
+        "date": "2026-12-07",
+        "formulas": {
+         "with_ex": "with_ex",
+         "n_with": "n_with",
+         "without_ex": "without_ex",
+         "n_without": "n_without"
+        }
+       },
+       "expected": {
+        "values": {
+         "with_ex": 3.66666666666667,
+         "n_with": 3,
+         "without_ex": 2.0,
+         "n_without": 1
+        }
+       },
+       "precision": 12
+      },
+      {
+       "query": {
+        "call": "evaluate",
+        "tracker": "mood",
+        "level": "period",
+        "period": "week",
+        "date": "2026-12-07",
+        "formulas": {
+         "exercise_note": "exercise_note"
+        }
+       },
+       "expected": {
+        "values": {
+         "exercise_note": "Exercise days 3.67 (n=3) vs other days 2.00 (n=1) · small sample"
+        }
+       }
+      }
+     ]
+    },
+    {
+     "check": 3,
+     "probes": [
+      {
+       "query": {
+        "call": "evaluate",
+        "tracker": "mood",
+        "level": "period",
+        "period": "week",
+        "date": "2026-12-07",
+        "formulas": {
+         "morning": "mean(each(entries)[slot == 'morning'].value)"
+        }
+       },
+       "expected": {
+        "values": {
+         "morning": 3.0
+        }
+       }
+      }
+     ]
+    },
+    {
+     "check": 4,
+     "probes": [
+      {
+       "query": {
+        "call": "evaluate",
+        "tracker": "mood",
+        "level": "period",
+        "period": "week",
+        "date": "2026-12-07",
+        "formulas": {
+         "work": "count(each(entries)[it.activities contains 'work'])",
+         "exercise": "count(each(entries)[it.activities contains 'exercise'])",
+         "sick": "count(each(entries)[it.activities contains 'sick'])"
+        }
+       },
+       "expected": {
+        "values": {
+         "work": 3,
+         "exercise": 3,
+         "sick": 2
+        }
+       }
+      }
+     ]
+    }
+   ],
+   "round": "retest",
+   "expected": {
+    "core": "yes",
+    "second_layer": "yes",
+    "v1x": "yes"
+   }
+  },
+  {
+   "name": "c1-17",
+   "covers": "C1-17 of the universality stress test",
+   "folder": "files/universality/c1-17",
+   "clock": {
+    "now": "2026-12-09T21:00:00+00:00",
+    "zone": "Europe/Dublin"
+   },
+   "checks": [
+    {
+     "check": 1,
+     "probes": [
+      {
+       "query": {
+        "call": "evaluate",
+        "tracker": "energy",
+        "level": "entry",
+        "formulas": {
+         "slot": "slot"
+        }
+       },
+       "expected": {
+        "values": {
+         "slot": [
+          "morning",
+          "afternoon",
+          "evening",
+          "morning",
+          "evening",
+          "morning",
+          "afternoon",
+          "evening"
+         ]
+        }
+       }
+      },
+      {
+       "query": {
+        "call": "series",
+        "tracker": "energy",
+        "path": "filled",
+        "period": "day",
+        "range": [
+         "2026-12-07",
+         "2026-12-09"
+        ]
+       },
+       "expected": {
+        "days": {
+         "2026-12-07": 3,
+         "2026-12-08": 2,
+         "2026-12-09": 3
+        }
+       }
+      },
+      {
+       "query": {
+        "call": "evaluate",
+        "tracker": "energy",
+        "level": "period",
+        "period": "week",
+        "date": "2026-12-07",
+        "formulas": {
+         "completeness": "completeness"
+        }
+       },
+       "expected": {
+        "values": {
+         "completeness": 0.888888888888889
+        }
+       },
+       "precision": 12
+      }
+     ]
+    },
+    {
+     "check": 2,
+     "probes": [
+      {
+       "query": {
+        "call": "rules",
+        "tracker": "energy",
+        "points": [
+         {
+          "on": "now",
+          "at": "2026-12-08T15:29:00+00:00"
+         },
+         {
+          "on": "now",
+          "at": "2026-12-08T15:30:00+00:00"
+         },
+         {
+          "on": "now",
+          "at": "2026-12-08T19:30:00+00:00"
+         },
+         {
+          "on": "now",
+          "at": "2026-12-09T15:30:00+00:00"
+         },
+         {
+          "on": "now",
+          "at": "2026-12-09T19:30:00+00:00"
+         }
+        ]
+       },
+       "expected": {
+        "points": [
+         {
+          "fired": []
+         },
+         {
+          "fired": [
+           {
+            "rule": "slot-empty",
+            "instance": "afternoon"
+           }
+          ]
+         },
+         {
+          "fired": []
+         },
+         {
+          "fired": []
+         },
+         {
+          "fired": []
+         }
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "check": 3,
+     "probes": [
+      {
+       "query": {
+        "call": "series",
+        "tracker": "energy",
+        "path": "dip",
+        "period": "day",
+        "range": [
+         "2026-12-07",
+         "2026-12-09"
+        ]
+       },
+       "expected": {
+        "days": {
+         "2026-12-07": 3,
+         "2026-12-08": null,
+         "2026-12-09": 2
+        }
+       }
+      },
+      {
+       "query": {
+        "call": "series",
+        "tracker": "energy",
+        "path": "dip",
+        "stat": "mean",
+        "period": "week",
+        "range": [
+         "2026-12-07",
+         "2026-12-13"
+        ]
+       },
+       "expected": {
+        "buckets": [
+         {
+          "start": "2026-12-07",
+          "end": "2026-12-13",
+          "value": 2.5
+         }
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "check": 4,
+     "probes": [
+      {
+       "query": {
+        "call": "evaluate",
+        "tracker": "energy",
+        "level": "period",
+        "period": "week",
+        "date": "2026-12-07",
+        "formulas": {
+         "morning": "mean(each(entries)[slot == 'morning'], it.value)",
+         "afternoon": "mean(each(entries)[slot == 'afternoon'], it.value)",
+         "evening": "mean(each(entries)[slot == 'evening'], it.value)"
+        }
+       },
+       "expected": {
+        "values": {
+         "morning": 7.0,
+         "afternoon": 5.0,
+         "evening": 5.66666666666667
+        }
+       },
+       "precision": 12
+      }
+     ]
+    }
+   ],
+   "round": "retest",
+   "expected": {
+    "core": "yes",
+    "second_layer": "yes",
+    "v1x": "yes"
+   }
+  },
+  {
+   "name": "c1-18",
+   "covers": "C1-18 of the universality stress test",
+   "folder": "files/universality/c1-18",
+   "clock": {
+    "now": "2026-12-13T22:00:00+01:00",
+    "zone": "Europe/Madrid"
+   },
+   "checks": [
+    {
+     "check": 1,
+     "probes": [
+      {
+       "query": {
+        "call": "evaluate",
+        "tracker": "pss10",
+        "level": "entry",
+        "entry": "2026-11-01#1",
+        "formulas": {
+         "total": "total",
+         "band": "band"
+        }
+       },
+       "expected": {
+        "values": {
+         "total": 27,
+         "band": "high"
+        }
+       }
+      }
+     ]
+    },
+    {
+     "check": 2,
+     "probes": [
+      {
+       "query": {
+        "call": "evaluate",
+        "tracker": "pss10",
+        "level": "entry",
+        "entry": "2026-12-01#1",
+        "formulas": {
+         "total": "total",
+         "band": "band",
+         "change": "change"
+        }
+       },
+       "expected": {
+        "values": {
+         "total": 16,
+         "band": "moderate",
+         "change": -11
+        }
+       }
+      }
+     ]
+    },
+    {
+     "check": 3,
+     "probes": [
+      {
+       "query": {
+        "call": "series",
+        "tracker": "stress",
+        "path": "value",
+        "stat": "mean",
+        "period": "week",
+        "range": [
+         "2026-12-07",
+         "2026-12-13"
+        ]
+       },
+       "expected": {
+        "buckets": [
+         {
+          "start": "2026-12-07",
+          "end": "2026-12-13",
+          "value": 5.5
+         }
+        ]
+       }
+      },
+      {
+       "query": {
+        "call": "evaluate",
+        "tracker": "stress",
+        "level": "period",
+        "period": "week",
+        "date": "2026-12-07",
+        "formulas": {
+         "work": "count(each(entries)[it.stressors contains 'work'])",
+         "money": "count(each(entries)[it.stressors contains 'money'])",
+         "family": "count(each(entries)[it.stressors contains 'family'])"
+        }
+       },
+       "expected": {
+        "values": {
+         "work": 2,
+         "money": 1,
+         "family": 1
+        }
+       }
+      }
+     ]
+    }
+   ],
+   "earlier": [
+    {
+     "round": "retest",
+     "core": "partial",
+     "second_layer": "partial",
+     "v1x": "partial"
+    }
+   ],
+   "round": "frontier-1",
+   "expected": {
+    "core": "yes",
+    "second_layer": "yes",
+    "v1x": "yes"
+   }
+  },
+  {
+   "name": "c1-19",
+   "covers": "C1-19 of the universality stress test",
+   "folder": "files/universality/c1-19",
+   "clock": {
+    "now": "2026-12-16T21:00:00+01:00",
+    "zone": "Europe/Copenhagen"
+   },
+   "checks": [
+    {
+     "check": 1,
+     "probes": [
+      {
+       "query": {
+        "call": "series",
+        "tracker": "meditation",
+        "path": "value",
+        "period": "day",
+        "range": [
+         "2026-12-13",
+         "2026-12-16"
+        ]
+       },
+       "expected": {
+        "days": {
+         "2026-12-13": {
+          "q": 10,
+          "unit": "min"
+         },
+         "2026-12-14": {
+          "q": 11,
+          "unit": "min"
+         },
+         "2026-12-15": null,
+         "2026-12-16": {
+          "q": 20,
+          "unit": "min"
+         }
+        }
+       }
+      },
+      {
+       "query": {
+        "call": "series",
+        "tracker": "meditation",
+        "path": "run",
+        "period": "day",
+        "range": [
+         "2026-12-12",
+         "2026-12-16"
+        ]
+       },
+       "expected": {
+        "days": {
+         "2026-12-12": 41,
+         "2026-12-13": 42,
+         "2026-12-14": 43,
+         "2026-12-15": 0,
+         "2026-12-16": 1
+        }
+       }
+      },
+      {
+       "query": {
+        "call": "streak",
+        "tracker": "meditation"
+       },
+       "expected": {
+        "current": 1,
+        "units": {
+         "2026-12-13": "satisfied",
+         "2026-12-14": "satisfied",
+         "2026-12-15": "missed",
+         "2026-12-16": "satisfied"
+        }
+       }
+      }
+     ]
+    },
+    {
+     "check": 2,
+     "probes": [
+      {
+       "query": {
+        "call": "streak",
+        "tracker": "meditation"
+       },
+       "expected": {
+        "longest": 43
+       }
+      }
+     ]
+    },
+    {
+     "check": 3,
+     "probes": [
+      {
+       "query": {
+        "call": "evaluate",
+        "tracker": "meditation",
+        "level": "period",
+        "period": "year",
+        "date": "2026-12-16",
+        "formulas": {
+         "year": "sum(value)"
+        }
+       },
+       "expected": {
+        "values": {
+         "year": {
+          "q": 3953,
+          "unit": "min"
+         }
+        }
+       }
+      }
+     ]
+    },
+    {
+     "check": 4,
+     "probes": [
+      {
+       "clock": {
+        "now": "2026-12-15T20:00:00+01:00",
+        "zone": "Europe/Copenhagen"
+       },
+       "query": {
+        "call": "streak",
+        "tracker": "meditation"
+       },
+       "expected": {
+        "current": 43
+       }
+      },
+      {
+       "clock": {
+        "now": "2026-12-15T20:00:00+01:00",
+        "zone": "Europe/Copenhagen"
+       },
+       "query": {
+        "call": "today",
+        "tracker": "meditation"
+       },
+       "expected": {
+        "today": [
+         {
+          "tracker": "meditation",
+          "state": "atRisk"
+         }
+        ]
+       }
+      }
+     ]
+    }
+   ],
+   "round": "retest",
+   "expected": {
+    "core": "yes",
+    "second_layer": "yes",
+    "v1x": "yes"
+   }
+  },
+  {
+   "name": "c1-20",
+   "covers": "C1-20 of the universality stress test",
+   "folder": "files/universality/c1-20",
+   "clock": {
+    "now": "2026-12-16T07:00:00+01:00",
+    "zone": "Europe/Rome"
+   },
+   "checks": [
+    {
+     "check": 1,
+     "probes": [
+      {
+       "query": {
+        "call": "evaluate",
+        "tracker": "medication",
+        "level": "entry",
+        "entry": "2026-12-14#4",
+        "formulas": {
+         "earliest": "earliest"
+        }
+       },
+       "expected": {
+        "values": {
+         "earliest": {
+          "datetime": "2026-12-14T10:35:00+01:00"
+         }
+        }
+       }
+      },
+      {
+       "query": {
+        "call": "rules",
+        "tracker": "medication",
+        "points": [
+         {
+          "on": "entry",
+          "entry": "2026-12-14#1"
+         },
+         {
+          "on": "entry",
+          "entry": "2026-12-14#2"
+         },
+         {
+          "on": "entry",
+          "entry": "2026-12-14#4"
+         },
+         {
+          "on": "entry",
+          "entry": "2026-12-15#3"
+         }
+        ]
+       },
+       "expected": {
+        "points": [
+         {
+          "warnings": []
+         },
+         {
+          "warnings": []
+         },
+         {
+          "warnings": [
+           {
+            "rule": "spacing"
+           }
+          ]
+         },
+         {
+          "warnings": []
+         }
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "check": 2,
+     "passes_from": "second_layer",
+     "probes": [
+      {
+       "query": {
+        "call": "evaluate",
+        "tracker": "medication",
+        "level": "entry",
+        "entry": "2026-12-14#5",
+        "formulas": {
+         "delay": "delay"
+        }
+       },
+       "expected": {
+        "values": {
+         "delay": {
+          "q": 75,
+          "unit": "min"
+         }
+        }
+       }
+      }
+     ]
+    },
+    {
+     "check": 3,
+     "passes_from": "second_layer",
+     "probes": [
+      {
+       "clock": {
+        "now": "2026-12-15T23:00:00+01:00",
+        "zone": "Europe/Rome"
+       },
+       "query": {
+        "call": "evaluate",
+        "tracker": "medication",
+        "level": "period",
+        "period": "week",
+        "date": "2026-12-14",
+        "formulas": {
+         "sched": "sched",
+         "taken": "taken",
+         "on_time": "on_time",
+         "adherence": "adherence",
+         "on_time_rate": "on_time_rate"
+        }
+       },
+       "expected": {
+        "values": {
+         "sched": 9,
+         "taken": 8,
+         "on_time": 7,
+         "adherence": 0.888888888888889,
+         "on_time_rate": 0.777777777777778
+        }
+       },
+       "precision": 12
+      }
+     ]
+    },
+    {
+     "check": 4,
+     "probes": [
+      {
+       "clock": {
+        "now": "2026-12-14T21:00:00+01:00",
+        "zone": "Europe/Rome"
+       },
+       "query": {
+        "call": "evaluate",
+        "tracker": "medication",
+        "partition": "medicine-a",
+        "level": "now",
+        "formulas": {
+         "left": "left"
+        }
+       },
+       "expected": {
+        "values": {
+         "left": 9
+        }
+       }
+      },
+      {
+       "clock": {
+        "now": "2026-12-15T21:00:00+01:00",
+        "zone": "Europe/Rome"
+       },
+       "query": {
+        "call": "evaluate",
+        "tracker": "medication",
+        "partition": "medicine-a",
+        "level": "now",
+        "formulas": {
+         "left": "left"
+        }
+       },
+       "expected": {
+        "values": {
+         "left": 8
+        }
+       }
+      },
+      {
+       "clock": {
+        "now": "2026-12-16T07:00:00+01:00",
+        "zone": "Europe/Rome"
+       },
+       "query": {
+        "call": "evaluate",
+        "tracker": "medication",
+        "partition": "medicine-a",
+        "level": "now",
+        "formulas": {
+         "left": "left"
+        }
+       },
+       "expected": {
+        "values": {
+         "left": 7
+        }
+       }
+      },
+      {
+       "query": {
+        "call": "rules",
+        "tracker": "medication",
+        "points": [
+         {
+          "on": "now",
+          "at": "2026-12-15T21:00:00+01:00"
+         },
+         {
+          "on": "now",
+          "at": "2026-12-16T07:00:00+01:00"
+         }
+        ]
+       },
+       "expected": {
+        "points": [
+         {
+          "fired": []
+         },
+         {
+          "fired": [
+           {
+            "rule": "refill",
+            "partition": "medicine-a"
+           }
+          ]
+         }
+        ]
+       }
+      }
+     ]
+    }
+   ],
+   "earlier": [
+    {
+     "round": "retest",
+     "core": "partial",
+     "second_layer": "partial",
+     "v1x": "partial"
+    }
+   ],
+   "round": "frontier-1",
+   "expected": {
+    "core": "partial",
+    "second_layer": "yes",
+    "v1x": "yes"
+   }
+  },
+  {
+   "name": "c1-21",
+   "covers": "C1-21 of the universality stress test",
+   "folder": "files/universality/c1-21",
+   "clock": {
+    "now": "2026-12-14T20:00:00+01:00",
+    "zone": "Europe/Amsterdam"
+   },
+   "checks": [
+    {
+     "check": 1,
+     "probes": [
+      {
+       "query": {
+        "call": "evaluate",
+        "tracker": "migraine",
+        "level": "period",
+        "period": "month",
+        "date": "2026-12-01",
+        "formulas": {
+         "headache_days": "distinct_days(severity)"
+        }
+       },
+       "expected": {
+        "values": {
+         "headache_days": 4
+        }
+       }
+      }
+     ]
+    },
+    {
+     "check": 2,
+     "probes": [
+      {
+       "query": {
+        "call": "evaluate",
+        "tracker": "headache-report",
+        "level": "period",
+        "period": "month",
+        "date": "2026-12-01",
+        "formulas": {
+         "triptan_days": "triptan_days",
+         "simple_days": "simple_days",
+         "acute_days": "acute_days"
+        }
+       },
+       "expected": {
+        "values": {
+         "triptan_days": 2,
+         "simple_days": 2,
+         "acute_days": 4
+        }
+       }
+      },
+      {
+       "query": {
+        "call": "rules",
+        "tracker": "headache-report",
+        "points": [
+         {
+          "on": "now",
+          "at": "2026-12-14T20:00:00+01:00"
+         },
+         {
+          "on": "now",
+          "at": "2026-12-14T21:00:00+01:00"
+         }
+        ]
+       },
+       "expected": {
+        "points": [
+         {
+          "fired": []
+         },
+         {
+          "fired": []
+         }
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "check": 3,
+     "probes": [
+      {
+       "clock": {
+        "now": "2026-12-10T08:30:00+01:00",
+        "zone": "Europe/Amsterdam"
+       },
+       "query": {
+        "call": "evaluate",
+        "tracker": "acute-meds",
+        "partition": "medicine-d",
+        "level": "now",
+        "formulas": {
+         "next_allowed": "next_allowed",
+         "mg_24h": "mg_24h"
+        }
+       },
+       "expected": {
+        "values": {
+         "next_allowed": {
+          "datetime": "2026-12-10T08:30:00+01:00"
+         },
+         "mg_24h": {
+          "q": 50,
+          "unit": "mg"
+         }
+        }
+       }
+      },
+      {
+       "clock": {
+        "now": "2026-12-04T08:30:00+01:00",
+        "zone": "Europe/Amsterdam"
+       },
+       "query": {
+        "call": "evaluate",
+        "tracker": "acute-meds",
+        "partition": "medicine-d",
+        "level": "now",
+        "formulas": {
+         "mg_24h": "mg_24h"
+        }
+       },
+       "expected": {
+        "values": {
+         "mg_24h": {
+          "q": 50,
+          "unit": "mg"
+         }
+        }
+       }
+      }
+     ]
+    },
+    {
+     "check": 4,
+     "probes": [
+      {
+       "query": {
+        "call": "evaluate",
+        "tracker": "migraine",
+        "level": "period",
+        "period": "month",
+        "date": "2026-12-01",
+        "formulas": {
+         "response": "share(relief_2h)"
+        }
+       },
+       "expected": {
+        "values": {
+         "response": 1
+        }
+       }
+      }
+     ]
+    }
+   ],
+   "round": "retest",
+   "expected": {
+    "core": "partial",
+    "second_layer": "partial",
+    "v1x": "yes"
+   }
+  },
+  {
+   "name": "c1-22",
+   "covers": "C1-22 of the universality stress test",
+   "folder": "files/universality/c1-22",
+   "clock": {
+    "now": "2026-12-13T05:00:00-06:00",
+    "zone": "America/Chicago"
+   },
+   "checks": [
+    {
+     "check": 1,
+     "probes": [
+      {
+       "query": {
+        "call": "evaluate",
+        "tracker": "medicine-e",
+        "level": "entry",
+        "entry": "2026-12-12#1",
+        "formulas": {
+         "weight_lb": "child.weight_lb",
+         "acet_ml": "child.acet_ml",
+         "acet_mg": "child.acet_mg",
+         "ibu_mg": "child.ibu_mg"
+        }
+       },
+       "expected": {
+        "values": {
+         "weight_lb": {
+          "q": 37.48,
+          "unit": "lb"
+         },
+         "acet_ml": {
+          "q": 7.5,
+          "unit": "mL"
+         },
+         "acet_mg": {
+          "q": 240,
+          "unit": "mg"
+         },
+         "ibu_mg": {
+          "q": 150,
+          "unit": "mg"
+         }
+        }
+       },
+       "precision": 4
+      },
+      {
+       "query": {
+        "call": "evaluate",
+        "tracker": "medicine-b",
+        "level": "entry",
+        "entry": "2026-12-12#2",
+        "formulas": {
+         "weight_lb": "child.weight_lb",
+         "ibu_ml": "child.ibu_ml"
+        }
+       },
+       "expected": {
+        "values": {
+         "weight_lb": {
+          "q": 57.32,
+          "unit": "lb"
+         },
+         "ibu_ml": {
+          "q": 10,
+          "unit": "mL"
+         }
+        }
+       },
+       "precision": 4
+      }
+     ]
+    },
+    {
+     "check": 2,
+     "probes": [
+      {
+       "clock": {
+        "now": "2026-12-13T03:30:00-06:00",
+        "zone": "America/Chicago"
+       },
+       "query": {
+        "call": "evaluate",
+        "tracker": "medicine-b",
+        "partition": "child-a",
+        "level": "now",
+        "formulas": {
+         "next_allowed": "next_allowed",
+         "allowed_now": "allowed_now"
+        }
+       },
+       "expected": {
+        "values": {
+         "next_allowed": {
+          "datetime": "2026-12-13T04:30:00-06:00"
+         },
+         "allowed_now": false
+        }
+       }
+      },
+      {
+       "clock": {
+        "now": "2026-12-13T03:30:00-06:00",
+        "zone": "America/Chicago"
+       },
+       "query": {
+        "call": "evaluate",
+        "tracker": "medicine-e",
+        "partition": "child-a",
+        "level": "now",
+        "formulas": {
+         "next_allowed": "next_allowed",
+         "allowed_now": "allowed_now"
+        }
+       },
+       "expected": {
+        "values": {
+         "next_allowed": {
+          "datetime": "2026-12-13T05:00:00-06:00"
+         },
+         "allowed_now": false
+        }
+       }
+      }
+     ]
+    },
+    {
+     "check": 3,
+     "probes": [
+      {
+       "clock": {
+        "now": "2026-12-13T05:00:00-06:00",
+        "zone": "America/Chicago"
+       },
+       "query": {
+        "call": "evaluate",
+        "tracker": "medicine-e",
+        "partition": "child-a",
+        "level": "now",
+        "formulas": {
+         "doses_24h": "doses_24h",
+         "mg_24h": "mg_24h",
+         "left_24h": "left_24h"
+        }
+       },
+       "expected": {
+        "values": {
+         "doses_24h": 2,
+         "mg_24h": {
+          "q": 480,
+          "unit": "mg"
+         },
+         "left_24h": 3
+        }
+       }
+      }
+     ]
+    },
+    {
+     "check": 4,
+     "probes": [
+      {
+       "query": {
+        "call": "evaluate",
+        "tracker": "fever",
+        "level": "entry",
+        "entry": "2026-12-12#2",
+        "formulas": {
+         "temp_f": "temp_f"
+        }
+       },
+       "expected": {
+        "values": {
+         "temp_f": {
+          "q": 102.56,
+          "unit": "degF"
+         }
+        }
+       },
+       "precision": 5
+      },
+      {
+       "query": {
+        "call": "evaluate",
+        "tracker": "fever",
+        "level": "entry",
+        "entry": "2026-12-12#4",
+        "formulas": {
+         "started": "started",
+         "doctor_at": "doctor_at"
+        }
+       },
+       "expected": {
+        "values": {
+         "started": {
+          "datetime": "2026-12-12T18:30:00-06:00"
+         },
+         "doctor_at": {
+          "datetime": "2026-12-15T18:30:00-06:00"
+         }
+        }
+       }
+      }
+     ]
+    },
+    {
+     "check": 5,
+     "probes": [
+      {
+       "clock": {
+        "now": "2026-12-13T03:30:00-06:00",
+        "zone": "America/Chicago"
+       },
+       "query": {
+        "call": "evaluate",
+        "tracker": "medicine-b",
+        "partition": "child-a",
+        "level": "now",
+        "formulas": {
+         "doses_24h": "doses_24h"
+        }
+       },
+       "expected": {
+        "values": {
+         "doses_24h": 1
+        }
+       }
+      },
+      {
+       "clock": {
+        "now": "2026-12-13T03:30:00-06:00",
+        "zone": "America/Chicago"
+       },
+       "query": {
+        "call": "evaluate",
+        "tracker": "medicine-b",
+        "partition": "child-b",
+        "level": "now",
+        "formulas": {
+         "next_allowed": "next_allowed"
+        }
+       },
+       "expected": {
+        "values": {
+         "next_allowed": {
+          "datetime": "2026-12-13T08:00:00-06:00"
+         }
+        }
+       }
+      }
+     ]
+    }
+   ],
+   "round": "retest",
+   "expected": {
+    "core": "yes",
+    "second_layer": "yes",
+    "v1x": "yes"
+   }
+  },
+  {
+   "name": "c1-23",
+   "covers": "C1-23 of the universality stress test",
+   "folder": "files/universality/c1-23",
+   "clock": {
+    "now": "2026-12-16T20:00:00+01:00",
+    "zone": "Europe/Stockholm"
+   },
+   "checks": [
+    {
+     "check": 1,
+     "probes": [
+      {
+       "query": {
+        "call": "evaluate",
+        "tracker": "cycle",
+        "level": "entry",
+        "formulas": {
+         "cycle_len": "cycle_len"
+        }
+       },
+       "expected": {
+        "values": {
+         "cycle_len": [
+          null,
+          null,
+          null,
+          null,
+          28,
+          null,
+          null,
+          null,
+          29,
+          null,
+          null,
+          null,
+          27,
+          null,
+          null,
+          null,
+          29,
+          null,
+          null,
+          null,
+          29,
+          null,
+          null,
+          null,
+          null,
+          28,
+          null,
+          null,
+          null,
+          null
+         ]
+        }
+       }
+      },
+      {
+       "query": {
+        "call": "evaluate",
+        "tracker": "cycle",
+        "level": "now",
+        "formulas": {
+         "mean_len": "mean_len"
+        }
+       },
+       "expected": {
+        "values": {
+         "mean_len": 28.3333333333333
+        }
+       },
+       "precision": 12
+      }
+     ]
+    },
+    {
+     "check": 2,
+     "probes": [
+      {
+       "query": {
+        "call": "evaluate",
+        "tracker": "cycle",
+        "level": "now",
+        "formulas": {
+         "next_start": "next_start",
+         "ovulation": "ovulation",
+         "fertile_from": "fertile_from",
+         "fertile_to": "fertile_to",
+         "fertile": "fertile"
+        }
+       },
+       "expected": {
+        "values": {
+         "next_start": {
+          "date": "2026-12-22"
+         },
+         "ovulation": {
+          "date": "2026-12-08"
+         },
+         "fertile_from": {
+          "date": "2026-12-03"
+         },
+         "fertile_to": {
+          "date": "2026-12-09"
+         },
+         "fertile": "2026-12-03 to 2026-12-09"
+        }
+       }
+      }
+     ]
+    },
+    {
+     "check": 3,
+     "probes": [
+      {
+       "query": {
+        "call": "evaluate",
+        "tracker": "cycle",
+        "level": "day",
+        "date": "2026-12-16",
+        "formulas": {
+         "cycle_day": "cycle_day"
+        }
+       },
+       "expected": {
+        "values": {
+         "cycle_day": 23
+        }
+       }
+      }
+     ]
+    },
+    {
+     "check": 4,
+     "probes": [
+      {
+       "query": {
+        "call": "evaluate",
+        "tracker": "cycle",
+        "level": "entry",
+        "entry": "2026-11-23#1",
+        "formulas": {
+         "run": "run",
+         "period_day": "period_day",
+         "start": "start"
+        }
+       },
+       "expected": {
+        "values": {
+         "run": 0,
+         "period_day": false,
+         "start": false
+        }
+       }
+      },
+      {
+       "query": {
+        "call": "evaluate",
+        "tracker": "cycle",
+        "level": "entry",
+        "entry": "2026-11-24#1",
+        "formulas": {
+         "run": "run",
+         "period_day": "period_day",
+         "start": "start"
+        }
+       },
+       "expected": {
+        "values": {
+         "run": 1,
+         "period_day": true,
+         "start": true
+        }
+       }
+      },
+      {
+       "query": {
+        "call": "evaluate",
+        "tracker": "cycle",
+        "level": "entry",
+        "entry": "2026-11-25#1",
+        "formulas": {
+         "run": "run",
+         "period_day": "period_day",
+         "start": "start"
+        }
+       },
+       "expected": {
+        "values": {
+         "run": 2,
+         "period_day": true,
+         "start": false
+        }
+       }
+      },
+      {
+       "query": {
+        "call": "evaluate",
+        "tracker": "cycle",
+        "level": "entry",
+        "entry": "2026-11-26#1",
+        "formulas": {
+         "run": "run",
+         "period_day": "period_day",
+         "start": "start"
+        }
+       },
+       "expected": {
+        "values": {
+         "run": 3,
+         "period_day": true,
+         "start": false
+        }
+       }
+      },
+      {
+       "query": {
+        "call": "evaluate",
+        "tracker": "cycle",
+        "level": "entry",
+        "entry": "2026-11-27#1",
+        "formulas": {
+         "run": "run",
+         "period_day": "period_day",
+         "start": "start"
+        }
+       },
+       "expected": {
+        "values": {
+         "run": 4,
+         "period_day": true,
+         "start": false
+        }
+       }
+      },
+      {
+       "query": {
+        "call": "evaluate",
+        "tracker": "cycle",
+        "level": "entry",
+        "entry": "2026-11-28#1",
+        "formulas": {
+         "run": "run",
+         "period_day": "period_day",
+         "start": "start"
+        }
+       },
+       "expected": {
+        "values": {
+         "run": 0,
+         "period_day": false,
+         "start": false
+        }
+       }
+      }
+     ]
+    },
+    {
+     "check": 5,
+     "probes": [
+      {
+       "query": {
+        "call": "rules",
+        "tracker": "cycle",
+        "points": [
+         {
+          "on": "now",
+          "at": "2026-12-24T12:00:00+01:00"
+         },
+         {
+          "on": "now",
+          "at": "2026-12-25T12:00:00+01:00"
+         }
+        ]
+       },
+       "expected": {
+        "points": [
+         {
+          "fired": []
+         },
+         {
+          "fired": [
+           {
+            "rule": "late"
+           }
+          ]
+         }
+        ]
+       }
+      }
+     ]
+    }
+   ],
+   "round": "retest",
+   "expected": {
+    "core": "yes",
+    "second_layer": "yes",
+    "v1x": "yes"
+   }
+  },
+  {
+   "name": "c1-24",
+   "covers": "C1-24 of the universality stress test",
+   "folder": "files/universality/c1-24",
+   "clock": {
+    "now": "2026-12-10T21:00:00+01:00",
+    "zone": "Europe/Zurich"
+   },
+   "checks": [
+    {
+     "check": 1,
+     "probes": [
+      {
+       "query": {
+        "call": "evaluate",
+        "tracker": "blood-pressure",
+        "level": "period",
+        "period": "week",
+        "date": "2026-12-07",
+        "formulas": {
+         "protocol_sys": "protocol_sys",
+         "protocol_dia": "protocol_dia",
+         "readings": "readings"
+        }
+       },
+       "expected": {
+        "values": {
+         "protocol_sys": {
+          "q": 131.5,
+          "unit": "mmHg"
+         },
+         "protocol_dia": {
+          "q": 83.1666666666667,
+          "unit": "mmHg"
+         },
+         "readings": 12
+        }
+       },
+       "precision": 12
+      }
+     ]
+    },
+    {
+     "check": 2,
+     "probes": [
+      {
+       "query": {
+        "call": "evaluate",
+        "tracker": "blood-pressure",
+        "level": "period",
+        "period": "week",
+        "date": "2026-12-07",
+        "formulas": {
+         "all_sys": "all_sys",
+         "all_dia": "all_dia"
+        }
+       },
+       "expected": {
+        "values": {
+         "all_sys": {
+          "q": 134.25,
+          "unit": "mmHg"
+         },
+         "all_dia": {
+          "q": 84.625,
+          "unit": "mmHg"
+         }
+        }
+       }
+      }
+     ]
+    },
+    {
+     "check": 3,
+     "probes": [
+      {
+       "query": {
+        "call": "evaluate",
+        "tracker": "blood-pressure",
+        "level": "period",
+        "period": "week",
+        "date": "2026-12-07",
+        "formulas": {
+         "category": "category",
+         "above_home": "above_home"
+        }
+       },
+       "expected": {
+        "values": {
+         "category": "stage 1",
+         "above_home": false
+        }
+       }
+      }
+     ]
+    },
+    {
+     "check": 4,
+     "probes": [
+      {
+       "query": {
+        "call": "rules",
+        "tracker": "blood-pressure",
+        "points": [
+         {
+          "on": "entry",
+          "entry": "2026-12-07#1"
+         },
+         {
+          "on": "entry",
+          "entry": "2026-12-07#2"
+         },
+         {
+          "on": "entry",
+          "entry": "2026-12-08#1"
+         },
+         {
+          "on": "entry",
+          "entry": "2026-12-10#4"
+         }
+        ]
+       },
+       "expected": {
+        "points": [
+         {
+          "fired": []
+         },
+         {
+          "fired": []
+         },
+         {
+          "fired": []
+         },
+         {
+          "fired": []
+         }
+        ]
+       }
+      }
+     ]
+    }
+   ],
+   "round": "retest",
+   "expected": {
+    "core": "partial",
+    "second_layer": "partial",
+    "v1x": "yes"
+   }
+  },
+  {
+   "name": "c1-25",
+   "covers": "C1-25 of the universality stress test",
+   "folder": "files/universality/c1-25",
+   "clock": {
+    "now": "2026-12-16T08:00:00+01:00",
+    "zone": "Europe/Oslo"
+   },
+   "checks": [
+    {
+     "check": 1,
+     "probes": [
+      {
+       "query": {
+        "call": "evaluate",
+        "tracker": "morning-hr",
+        "level": "day",
+        "date": "2026-12-16",
+        "formulas": {
+         "rhr_base": "rhr_base",
+         "rhr_delta": "rhr_delta",
+         "rhr_flag": "rhr_flag"
+        }
+       },
+       "expected": {
+        "values": {
+         "rhr_base": {
+          "q": 52.4285714285714,
+          "unit": "bpm"
+         },
+         "rhr_delta": {
+          "q": 5.57142857142857,
+          "unit": "bpm"
+         },
+         "rhr_flag": true
+        }
+       },
+       "precision": 12
+      }
+     ]
+    },
+    {
+     "check": 2,
+     "probes": [
+      {
+       "query": {
+        "call": "evaluate",
+        "tracker": "morning-hr",
+        "level": "day",
+        "date": "2026-12-16",
+        "formulas": {
+         "hrv_base": "hrv_base",
+         "hrv_ratio": "hrv_used / hrv_base - 1",
+         "hrv_flag": "hrv_flag"
+        }
+       },
+       "expected": {
+        "values": {
+         "hrv_base": {
+          "q": 61.1428571428571,
+          "unit": "ms"
+         },
+         "hrv_ratio": -0.280373831775701,
+         "hrv_flag": true
+        }
+       },
+       "precision": 12
+      }
+     ]
+    },
+    {
+     "check": 3,
+     "probes": [
+      {
+       "query": {
+        "call": "evaluate",
+        "tracker": "morning-hr",
+        "level": "day",
+        "date": "2026-12-16",
+        "formulas": {
+         "rhr_used": "rhr_used",
+         "hrv_used": "hrv_used",
+         "rhr_values": "count(each(entries)[rhr_used != null])",
+         "hrv_values": "count(each(entries)[hrv_used != null])"
+        }
+       },
+       "expected": {
+        "values": {
+         "rhr_used": {
+          "q": 58,
+          "unit": "bpm"
+         },
+         "hrv_used": {
+          "q": 44,
+          "unit": "ms"
+         },
+         "rhr_values": 1,
+         "hrv_values": 1
+        }
+       }
+      }
+     ]
+    }
+   ],
+   "round": "retest",
+   "expected": {
+    "core": "yes",
+    "second_layer": "yes",
+    "v1x": "yes"
+   }
+  },
+  {
+   "name": "c1-26",
+   "covers": "C1-26 of the universality stress test",
+   "folder": "files/universality/c1-26",
+   "clock": {
+    "now": "2026-12-10T16:00:00-05:00",
+    "zone": "America/Toronto"
+   },
+   "checks": [
+    {
+     "check": 1,
+     "probes": [
+      {
+       "query": {
+        "call": "evaluate",
+        "tracker": "caffeine",
+        "level": "entry",
+        "formulas": {
+         "v": "caffeine"
+        }
+       },
+       "expected": {
+        "values": {
+         "v": [
+          {
+           "q": 140.520833333333,
+           "unit": "mg"
+          },
+          {
+           "q": 128,
+           "unit": "mg"
+          },
+          {
+           "q": 28,
+           "unit": "mg"
+          }
+         ]
+        }
+       },
+       "precision": 12
+      },
+      {
+       "query": {
+        "call": "goal",
+        "tracker": "caffeine",
+        "goal": "limit",
+        "range": [
+         "2026-12-10",
+         "2026-12-10"
+        ]
+       },
+       "expected": {
+        "periods": [
+         {
+          "start": "2026-12-10",
+          "end": "2026-12-10",
+          "state": "open",
+          "value": {
+           "q": 296.520833333333,
+           "unit": "mg"
+          },
+          "target": {
+           "q": 400,
+           "unit": "mg"
+          }
+         }
+        ]
+       },
+       "precision": 12
+      }
+     ]
+    },
+    {
+     "check": 2,
+     "probes": [
+      {
+       "query": {
+        "call": "evaluate",
+        "tracker": "caffeine",
+        "level": "entry",
+        "formulas": {
+         "v": "late"
+        }
+       },
+       "expected": {
+        "values": {
+         "v": [
+          false,
+          false,
+          true
+         ]
+        }
+       }
+      },
+      {
+       "query": {
+        "call": "goal",
+        "tracker": "caffeine",
+        "goal": "cutoff",
+        "range": [
+         "2026-12-10",
+         "2026-12-10"
+        ]
+       },
+       "expected": {
+        "periods": [
+         {
+          "start": "2026-12-10",
+          "end": "2026-12-10",
+          "state": "missed",
+          "value": 1,
+          "target": 0
+         }
+        ]
+       }
+      },
+      {
+       "query": {
+        "call": "rules",
+        "tracker": "caffeine",
+        "points": [
+         {
+          "on": "entry",
+          "entry": "2026-12-10#1"
+         },
+         {
+          "on": "entry",
+          "entry": "2026-12-10#2"
+         },
+         {
+          "on": "entry",
+          "entry": "2026-12-10#3"
+         }
+        ]
+       },
+       "expected": {
+        "points": [
+         {
+          "warnings": []
+         },
+         {
+          "warnings": []
+         },
+         {
+          "warnings": [
+           {
+            "rule": "after-cutoff"
+           }
+          ]
+         }
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "check": 3,
+     "probes": [
+      {
+       "query": {
+        "call": "evaluate",
+        "tracker": "caffeine",
+        "level": "entry",
+        "formulas": {
+         "v": "at_bed"
+        }
+       },
+       "expected": {
+        "values": {
+         "v": [
+          {
+           "q": 16.3888,
+           "unit": "mg"
+          },
+          {
+           "q": 21.1121,
+           "unit": "mg"
+          },
+          {
+           "q": 9.89949,
+           "unit": "mg"
+          }
+         ]
+        }
+       },
+       "precision": 6
+      },
+      {
+       "query": {
+        "call": "evaluate",
+        "tracker": "caffeine",
+        "level": "day",
+        "date": "2026-12-10",
+        "formulas": {
+         "bedtime_level": "bedtime_level"
+        }
+       },
+       "expected": {
+        "values": {
+         "bedtime_level": {
+          "q": 47.4004,
+          "unit": "mg"
+         }
+        }
+       },
+       "precision": 6
+      }
+     ]
+    },
+    {
+     "check": 4,
+     "probes": [
+      {
+       "query": {
+        "call": "evaluate",
+        "tracker": "caffeine",
+        "level": "now",
+        "period": "day",
+        "formulas": {
+         "one_more_now": "one_more_now"
+        }
+       },
+       "expected": {
+        "values": {
+         "one_more_now": {
+          "q": 71.6519,
+          "unit": "mg"
+         }
+        }
+       },
+       "precision": 6
+      }
+     ]
+    }
+   ],
+   "round": "retest",
+   "expected": {
+    "core": "yes",
+    "second_layer": "yes",
+    "v1x": "yes"
+   }
+  },
+  {
+   "name": "c1-27",
+   "covers": "C1-27 of the universality stress test",
+   "folder": "files/universality/c1-27",
+   "clock": {
+    "now": "2026-12-14T09:00:00+00:00",
+    "zone": "Europe/London"
+   },
+   "checks": [
+    {
+     "check": 1,
+     "probes": [
+      {
+       "query": {
+        "call": "evaluate",
+        "tracker": "alcohol",
+        "level": "entry",
+        "formulas": {
+         "units": "units"
+        }
+       },
+       "expected": {
+        "values": {
+         "units": [
+          3.125,
+          6.816,
+          1.0,
+          4.55,
+          2.556
+         ]
+        }
+       }
+      },
+      {
+       "query": {
+        "call": "series",
+        "tracker": "alcohol",
+        "path": "units",
+        "period": "day",
+        "range": [
+         "2026-12-07",
+         "2026-12-13"
+        ]
+       },
+       "expected": {
+        "days": {
+         "2026-12-07": 0,
+         "2026-12-08": 0,
+         "2026-12-09": 3.125,
+         "2026-12-10": 0,
+         "2026-12-11": 7.816,
+         "2026-12-12": 4.55,
+         "2026-12-13": 2.556
+        }
+       }
+      },
+      {
+       "query": {
+        "call": "evaluate",
+        "tracker": "alcohol",
+        "level": "period",
+        "period": "week",
+        "date": "2026-12-07",
+        "formulas": {
+         "units": "sum(units)",
+         "over": "over"
+        }
+       },
+       "expected": {
+        "values": {
+         "units": 18.047,
+         "over": 4.047
+        }
+       }
+      }
+     ]
+    },
+    {
+     "check": 2,
+     "probes": [
+      {
+       "query": {
+        "call": "goal",
+        "tracker": "alcohol",
+        "goal": "session",
+        "range": [
+         "2026-12-11",
+         "2026-12-11"
+        ]
+       },
+       "expected": {
+        "periods": [
+         {
+          "start": "2026-12-11",
+          "end": "2026-12-11",
+          "state": "met",
+          "value": 7.816,
+          "target": 8
+         }
+        ]
+       }
+      },
+      {
+       "query": {
+        "call": "rules",
+        "tracker": "alcohol",
+        "points": [
+         {
+          "on": "now",
+          "at": "2026-12-11T19:30:00+00:00"
+         },
+         {
+          "on": "now",
+          "at": "2026-12-11T23:00:00+00:00"
+         }
+        ]
+       },
+       "expected": {
+        "points": [
+         {
+          "fired": []
+         },
+         {
+          "fired": []
+         }
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "check": 3,
+     "probes": [
+      {
+       "query": {
+        "call": "goal",
+        "tracker": "alcohol",
+        "goal": "dry-days",
+        "range": [
+         "2026-12-07",
+         "2026-12-13"
+        ]
+       },
+       "expected": {
+        "periods": [
+         {
+          "start": "2026-12-07",
+          "end": "2026-12-13",
+          "state": "met",
+          "value": 3,
+          "target": 3
+         }
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "check": 4,
+     "probes": [
+      {
+       "query": {
+        "call": "evaluate",
+        "tracker": "alcohol",
+        "level": "day",
+        "date": "2026-12-11",
+        "formulas": {
+         "spend": "sum(spend)"
+        }
+       },
+       "expected": {
+        "values": {
+         "spend": {
+          "q": 24.1,
+          "unit": "GBP"
+         }
+        }
+       }
+      }
+     ]
+    },
+    {
+     "check": 5,
+     "probes": [
+      {
+       "query": {
+        "call": "evaluate",
+        "tracker": "alcohol",
+        "level": "period",
+        "period": "week",
+        "date": "2026-12-07",
+        "formulas": {
+         "ethanol": "ethanol",
+         "us_drinks": "us_drinks"
+        }
+       },
+       "expected": {
+        "values": {
+         "ethanol": {
+          "q": 144.376,
+          "unit": "g"
+         },
+         "us_drinks": 10.3125714285714
+        }
+       },
+       "precision": 12
+      }
+     ]
+    }
+   ],
+   "round": "retest",
+   "expected": {
+    "core": "yes",
+    "second_layer": "yes",
+    "v1x": "yes"
+   }
+  },
+  {
+   "name": "c1-28",
+   "covers": "C1-28 of the universality stress test",
+   "folder": "files/universality/c1-28",
+   "clock": {
+    "now": "2026-12-13T21:00:00+01:00",
+    "zone": "Europe/Brussels"
+   },
+   "checks": [
+    {
+     "check": 1,
+     "probes": [
+      {
+       "query": {
+        "call": "goal",
+        "tracker": "screen-time",
+        "goal": "social-cap",
+        "range": [
+         "2026-12-07",
+         "2026-12-09"
+        ]
+       },
+       "expected": {
+        "periods": [
+         {
+          "start": "2026-12-07",
+          "end": "2026-12-07",
+          "state": "missed",
+          "value": {
+           "q": 72,
+           "unit": "min"
+          }
+         },
+         {
+          "start": "2026-12-08",
+          "end": "2026-12-08",
+          "state": "met",
+          "value": {
+           "q": 48,
+           "unit": "min"
+          }
+         },
+         {
+          "start": "2026-12-09",
+          "end": "2026-12-09",
+          "state": "met",
+          "value": {
+           "q": 55,
+           "unit": "min"
+          }
+         }
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "check": 2,
+     "probes": [
+      {
+       "query": {
+        "call": "evaluate",
+        "tracker": "sleep",
+        "level": "entry",
+        "entry": "2026-12-08#1",
+        "formulas": {
+         "prebed_gap": "prebed_gap",
+         "prebed_ok": "prebed_ok",
+         "evening": "evening"
+        }
+       },
+       "expected": {
+        "values": {
+         "prebed_gap": {
+          "q": 45,
+          "unit": "min"
+         },
+         "prebed_ok": false,
+         "evening": {
+          "date": "2026-12-07"
+         }
+        }
+       }
+      },
+      {
+       "query": {
+        "call": "evaluate",
+        "tracker": "sleep",
+        "level": "entry",
+        "entry": "2026-12-09#1",
+        "formulas": {
+         "prebed_gap": "prebed_gap",
+         "prebed_ok": "prebed_ok",
+         "evening": "evening"
+        }
+       },
+       "expected": {
+        "values": {
+         "prebed_gap": {
+          "q": 65,
+          "unit": "min"
+         },
+         "prebed_ok": true,
+         "evening": {
+          "date": "2026-12-08"
+         }
+        }
+       }
+      },
+      {
+       "query": {
+        "call": "evaluate",
+        "tracker": "sleep",
+        "level": "entry",
+        "entry": "2026-12-10#1",
+        "formulas": {
+         "prebed_gap": "prebed_gap",
+         "prebed_ok": "prebed_ok",
+         "evening": "evening"
+        }
+       },
+       "expected": {
+        "values": {
+         "prebed_gap": {
+          "q": 20,
+          "unit": "min"
+         },
+         "prebed_ok": false,
+         "evening": {
+          "date": "2026-12-09"
+         }
+        }
+       }
+      }
+     ]
+    },
+    {
+     "check": 3,
+     "probes": [
+      {
+       "query": {
+        "call": "series",
+        "tracker": "screen-time",
+        "path": "total",
+        "period": "day",
+        "range": [
+         "2026-12-07",
+         "2026-12-09"
+        ]
+       },
+       "expected": {
+        "days": {
+         "2026-12-07": {
+          "q": 207,
+          "unit": "min"
+         },
+         "2026-12-08": {
+          "q": 193,
+          "unit": "min"
+         },
+         "2026-12-09": {
+          "q": 205,
+          "unit": "min"
+         }
+        }
+       }
+      },
+      {
+       "query": {
+        "call": "series",
+        "tracker": "screen-time",
+        "path": "total",
+        "stat": "mean",
+        "period": "week",
+        "range": [
+         "2026-12-07",
+         "2026-12-13"
+        ]
+       },
+       "expected": {
+        "buckets": [
+         {
+          "start": "2026-12-07",
+          "end": "2026-12-13",
+          "value": {
+           "q": 201.666666666667,
+           "unit": "min"
+          }
+         }
+        ]
+       },
+       "precision": 12
+      }
+     ]
+    },
+    {
+     "check": 4,
+     "probes": [
+      {
+       "query": {
+        "call": "series",
+        "tracker": "screen-free",
+        "path": "dur",
+        "stat": "sum",
+        "period": "week",
+        "range": [
+         "2026-12-07",
+         "2026-12-13"
+        ]
+       },
+       "expected": {
+        "buckets": [
+         {
+          "start": "2026-12-07",
+          "end": "2026-12-13",
+          "value": {
+           "q": 360,
+           "unit": "min"
+          }
+         }
+        ]
+       }
+      }
+     ]
+    }
+   ],
+   "round": "retest",
+   "expected": {
+    "core": "yes",
+    "second_layer": "yes",
+    "v1x": "yes"
+   }
+  },
+  {
+   "name": "c1-29",
+   "covers": "C1-29 of the universality stress test",
+   "folder": "files/universality/c1-29",
+   "clock": {
+    "now": "2026-12-08T09:00:00+02:00",
+    "zone": "Europe/Helsinki"
+   },
+   "checks": [
+    {
+     "check": 1,
+     "probes": [
+      {
+       "query": {
+        "call": "evaluate",
+        "tracker": "desk",
+        "level": "day",
+        "date": "2026-12-07",
+        "formulas": {
+         "stand": "sum(stand)"
+        }
+       },
+       "expected": {
+        "values": {
+         "stand": {
+          "q": 160,
+          "unit": "min"
+         }
+        }
+       }
+      },
+      {
+       "query": {
+        "call": "goal",
+        "tracker": "desk",
+        "goal": "stand-2h",
+        "range": [
+         "2026-12-07",
+         "2026-12-07"
+        ]
+       },
+       "expected": {
+        "periods": [
+         {
+          "start": "2026-12-07",
+          "end": "2026-12-07",
+          "state": "met",
+          "value": {
+           "q": 160,
+           "unit": "min"
+          },
+          "target": {
+           "q": 120,
+           "unit": "min"
+          }
+         }
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "check": 2,
+     "probes": [
+      {
+       "query": {
+        "call": "evaluate",
+        "tracker": "desk",
+        "level": "entry",
+        "formulas": {
+         "bout": "bout"
+        }
+       },
+       "expected": {
+        "values": {
+         "bout": [
+          null,
+          {
+           "q": 85,
+           "unit": "min"
+          },
+          null,
+          null,
+          {
+           "q": 60,
+           "unit": "min"
+          },
+          null,
+          {
+           "q": 105,
+           "unit": "min"
+          },
+          null,
+          {
+           "q": 30,
+           "unit": "min"
+          }
+         ]
+        }
+       }
+      },
+      {
+       "query": {
+        "call": "evaluate",
+        "tracker": "desk",
+        "level": "day",
+        "date": "2026-12-07",
+        "formulas": {
+         "lead": "lead",
+         "sitting": "sitting",
+         "long_bouts": "long_bouts"
+        }
+       },
+       "expected": {
+        "values": {
+         "lead": {
+          "q": 30,
+          "unit": "min"
+         },
+         "sitting": {
+          "q": 310,
+          "unit": "min"
+         },
+         "long_bouts": 3
+        }
+       }
+      }
+     ]
+    },
+    {
+     "check": 3,
+     "probes": [
+      {
+       "query": {
+        "call": "evaluate",
+        "tracker": "posture",
+        "level": "day",
+        "date": "2026-12-07",
+        "formulas": {
+         "prompts": "prompts",
+         "answered": "answered"
+        }
+       },
+       "expected": {
+        "values": {
+         "prompts": 7,
+         "answered": 7
+        }
+       }
+      },
+      {
+       "query": {
+        "call": "evaluate",
+        "tracker": "posture",
+        "level": "period",
+        "period": "day",
+        "date": "2026-12-07",
+        "formulas": {
+         "good_share": "good_share"
+        }
+       },
+       "expected": {
+        "values": {
+         "good_share": 0.714285714285714
+        }
+       },
+       "precision": 12
+      },
+      {
+       "query": {
+        "call": "rules",
+        "tracker": "posture",
+        "points": [
+         {
+          "on": "now",
+          "at": "2026-12-07T11:49:00+02:00"
+         },
+         {
+          "on": "now",
+          "at": "2026-12-07T11:50:00+02:00"
+         },
+         {
+          "on": "now",
+          "at": "2026-12-07T12:50:00+02:00"
+         },
+         {
+          "on": "now",
+          "at": "2026-12-07T13:50:00+02:00"
+         }
+        ]
+       },
+       "expected": {
+        "points": [
+         {
+          "fired": []
+         },
+         {
+          "fired": [
+           {
+            "rule": "prompt"
+           }
+          ]
+         },
+         {
+          "fired": []
+         },
+         {
+          "fired": [
+           {
+            "rule": "prompt"
+           }
+          ]
+         }
+        ]
+       }
+      }
+     ]
+    }
+   ],
+   "round": "retest",
+   "expected": {
+    "core": "partial",
+    "second_layer": "partial",
+    "v1x": "yes"
+   }
+  },
+  {
+   "name": "c1-30",
+   "covers": "C1-30 of the universality stress test",
+   "folder": "files/universality/c1-30",
+   "clock": {
+    "now": "2026-12-14T20:00:00+01:00",
+    "zone": "Europe/Ljubljana"
+   },
+   "checks": [
+    {
+     "check": 1,
+     "probes": [
+      {
+       "query": {
+        "call": "evaluate",
+        "tracker": "physio",
+        "level": "entry",
+        "formulas": {
+         "ws_run": "ws_run"
+        }
+       },
+       "expected": {
+        "values": {
+         "ws_run": [
+          1,
+          0,
+          2,
+          0,
+          3,
+          0,
+          0
+         ]
+        }
+       }
+      },
+      {
+       "query": {
+        "call": "evaluate",
+        "tracker": "physio",
+        "level": "entry",
+        "entry": "2026-12-07#1",
+        "formulas": {
+         "ws_target": "ws_target"
+        }
+       },
+       "expected": {
+        "values": {
+         "ws_target": {
+          "q": 30,
+          "unit": "s"
+         }
+        }
+       }
+      },
+      {
+       "query": {
+        "call": "evaluate",
+        "tracker": "physio",
+        "level": "entry",
+        "entry": "2026-12-11#1",
+        "formulas": {
+         "ws_target": "ws_target",
+         "ws_next": "ws_next"
+        }
+       },
+       "expected": {
+        "values": {
+         "ws_target": {
+          "q": 30,
+          "unit": "s"
+         },
+         "ws_next": {
+          "q": 40,
+          "unit": "s"
+         }
+        }
+       }
+      },
+      {
+       "query": {
+        "call": "evaluate",
+        "tracker": "physio",
+        "level": "entry",
+        "entry": "2026-12-14#1",
+        "formulas": {
+         "ws_target": "ws_target"
+        }
+       },
+       "expected": {
+        "values": {
+         "ws_target": {
+          "q": 40,
+          "unit": "s"
+         }
+        }
+       }
+      }
+     ]
+    },
+    {
+     "check": 2,
+     "probes": [
+      {
+       "query": {
+        "call": "goal",
+        "tracker": "physio",
+        "goal": "strength-sets",
+        "range": [
+         "2026-12-07",
+         "2026-12-13"
+        ]
+       },
+       "expected": {
+        "periods": [
+         {
+          "start": "2026-12-07",
+          "end": "2026-12-13",
+          "state": "met",
+          "value": 27,
+          "target": 27
+         }
+        ]
+       }
+      },
+      {
+       "query": {
+        "call": "goal",
+        "tracker": "physio",
+        "goal": "stretch-days",
+        "range": [
+         "2026-12-07",
+         "2026-12-13"
+        ]
+       },
+       "expected": {
+        "periods": [
+         {
+          "start": "2026-12-07",
+          "end": "2026-12-13",
+          "state": "missed",
+          "value": 6,
+          "target": 7
+         }
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "check": 3,
+     "probes": [
+      {
+       "query": {
+        "call": "evaluate",
+        "tracker": "physio",
+        "level": "entry",
+        "entry": "2026-12-14#1",
+        "formulas": {
+         "done": "exercises.done_sets",
+         "str_done": "str_done",
+         "str_planned": "str_planned",
+         "str_share": "str_share",
+         "flare": "flare",
+         "ws_ok": "ws_ok",
+         "ws_run": "ws_run",
+         "ws_next": "ws_next",
+         "ws_left": "ws_left"
+        }
+       },
+       "expected": {
+        "values": {
+         "done": [
+          3,
+          3,
+          3,
+          2,
+          2
+         ],
+         "str_done": 7,
+         "str_planned": 9,
+         "str_share": 0.777777777777778,
+         "flare": true,
+         "ws_ok": false,
+         "ws_run": 0,
+         "ws_next": {
+          "q": 40,
+          "unit": "s"
+         },
+         "ws_left": 3
+        }
+       },
+       "precision": 12
+      },
+      {
+       "query": {
+        "call": "evaluate",
+        "tracker": "physio",
+        "level": "now",
+        "formulas": {
+         "next_step_from": "next_step_from"
+        }
+       },
+       "expected": {
+        "values": {
+         "next_step_from": {
+          "date": "2026-12-21"
+         }
+        }
+       }
+      }
+     ]
+    }
+   ],
+   "round": "retest",
+   "expected": {
+    "core": "partial",
+    "second_layer": "yes",
+    "v1x": "yes"
+   }
+  },
+  {
+   "name": "c1-31",
+   "covers": "C1-31 of the universality stress test",
+   "folder": "files/universality/c1-31",
+   "clock": {
+    "now": "2026-12-16T21:00:00+01:00",
+    "zone": "Europe/Warsaw"
+   },
+   "checks": [
+    {
+     "check": 1,
+     "probes": [
+      {
+       "query": {
+        "call": "evaluate",
+        "tracker": "retinol",
+        "level": "now",
+        "formulas": {
+         "nights": "dates(date('2026-11-30'), date('2026-12-31'))[is_due(@retinol, it)]"
+        }
+       },
+       "expected": {
+        "values": {
+         "nights": [
+          {
+           "date": "2026-11-30"
+          },
+          {
+           "date": "2026-12-03"
+          },
+          {
+           "date": "2026-12-07"
+          },
+          {
+           "date": "2026-12-10"
+          },
+          {
+           "date": "2026-12-14"
+          },
+          {
+           "date": "2026-12-16"
+          },
+          {
+           "date": "2026-12-18"
+          },
+          {
+           "date": "2026-12-21"
+          },
+          {
+           "date": "2026-12-23"
+          },
+          {
+           "date": "2026-12-25"
+          },
+          {
+           "date": "2026-12-28"
+          },
+          {
+           "date": "2026-12-29"
+          },
+          {
+           "date": "2026-12-30"
+          },
+          {
+           "date": "2026-12-31"
+          }
+         ]
+        }
+       }
+      }
+     ]
+    },
+    {
+     "check": 2,
+     "probes": [
+      {
+       "query": {
+        "call": "evaluate",
+        "tracker": "skin-products",
+        "partition": "vitamin-c-serum",
+        "level": "entry",
+        "entry": "2026-09-20#1",
+        "formulas": {
+         "expires": "expires"
+        }
+       },
+       "expected": {
+        "values": {
+         "expires": {
+          "date": "2026-12-20"
+         }
+        }
+       }
+      },
+      {
+       "query": {
+        "call": "goal",
+        "tracker": "skin-products",
+        "partition": "vitamin-c-serum",
+        "goal": "fresh",
+        "range": [
+         "2026-12-12",
+         "2026-12-13"
+        ]
+       },
+       "expected": {
+        "periods": [
+         {
+          "start": "2026-12-12",
+          "end": "2026-12-12",
+          "state": "met",
+          "value": 8,
+          "target": 8
+         },
+         {
+          "start": "2026-12-13",
+          "end": "2026-12-13",
+          "state": "missed",
+          "value": 7,
+          "target": 8
+         }
+        ]
+       }
+      },
+      {
+       "query": {
+        "call": "rules",
+        "tracker": "skin-products",
+        "points": [
+         {
+          "on": "now",
+          "at": "2026-12-11T09:00:00+01:00"
+         },
+         {
+          "on": "now",
+          "at": "2026-12-12T09:00:00+01:00"
+         },
+         {
+          "on": "now",
+          "at": "2026-12-13T09:00:00+01:00"
+         }
+        ]
+       },
+       "expected": {
+        "points": [
+         {
+          "fired": []
+         },
+         {
+          "fired": []
+         },
+         {
+          "fired": [
+           {
+            "rule": "expiring",
+            "partition": "vitamin-c-serum"
+           }
+          ]
+         }
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "check": 3,
+     "probes": [
+      {
+       "query": {
+        "call": "evaluate",
+        "tracker": "skin-am",
+        "level": "now",
+        "formulas": {
+         "spf_uses": "spf_uses",
+         "spf_left": "spf_left",
+         "uses_left": "floor(spf_left / lookup(skincare, 'spf-50', 'per_use'))",
+         "spf_runs_out": "spf_runs_out"
+        }
+       },
+       "expected": {
+        "values": {
+         "spf_uses": 16,
+         "spf_left": {
+          "q": 30,
+          "unit": "mL"
+         },
+         "uses_left": 24,
+         "spf_runs_out": {
+          "date": "2027-01-09"
+         }
+        }
+       }
+      }
+     ]
+    },
+    {
+     "check": 4,
+     "probes": [
+      {
+       "clock": {
+        "now": "2026-12-19T20:00:00+01:00",
+        "zone": "Europe/Warsaw"
+       },
+       "query": {
+        "call": "rules",
+        "tracker": "spf-reapply",
+        "points": [
+         {
+          "on": "now",
+          "at": "2026-12-18T08:00:00+01:00"
+         },
+         {
+          "on": "now",
+          "at": "2026-12-18T12:00:00+01:00"
+         },
+         {
+          "on": "now",
+          "at": "2026-12-19T10:00:00+01:00"
+         },
+         {
+          "on": "now",
+          "at": "2026-12-19T11:44:00+01:00"
+         },
+         {
+          "on": "now",
+          "at": "2026-12-19T11:45:00+01:00"
+         },
+         {
+          "on": "now",
+          "at": "2026-12-19T12:30:00+01:00"
+         },
+         {
+          "on": "now",
+          "at": "2026-12-19T13:45:00+01:00"
+         },
+         {
+          "on": "now",
+          "at": "2026-12-19T15:45:00+01:00"
+         }
+        ]
+       },
+       "expected": {
+        "points": [
+         {
+          "fired": []
+         },
+         {
+          "fired": []
+         },
+         {
+          "fired": []
+         },
+         {
+          "fired": []
+         },
+         {
+          "fired": [
+           {
+            "rule": "reapply"
+           }
+          ]
+         },
+         {
+          "fired": []
+         },
+         {
+          "fired": [
+           {
+            "rule": "reapply"
+           }
+          ]
+         },
+         {
+          "fired": []
+         }
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "check": 5,
+     "probes": [
+      {
+       "query": {
+        "call": "evaluate",
+        "tracker": "skin-am",
+        "level": "day",
+        "date": "2026-12-14",
+        "formulas": {
+         "done_share": "done_share"
+        }
+       },
+       "expected": {
+        "values": {
+         "done_share": 1
+        }
+       }
+      },
+      {
+       "query": {
+        "call": "evaluate",
+        "tracker": "skin-am",
+        "level": "day",
+        "date": "2026-12-15",
+        "formulas": {
+         "done_share": "done_share"
+        }
+       },
+       "expected": {
+        "values": {
+         "done_share": 0.75
+        }
+       }
+      }
+     ]
+    }
+   ],
+   "round": "retest",
+   "expected": {
+    "core": "partial",
+    "second_layer": "yes",
+    "v1x": "yes"
+   }
+  },
+  {
+   "name": "c1-32",
+   "covers": "C1-32 of the universality stress test",
+   "folder": "files/universality/c1-32",
+   "clock": {
+    "now": "2026-12-14T09:00:00+00:00",
+    "zone": "UTC"
+   },
+   "checks": [
+    {
+     "check": 1,
+     "probes": [
+      {
+       "query": {
+        "call": "evaluate",
+        "tracker": "family-steps",
+        "partition": "anna",
+        "level": "period",
+        "period": "week",
+        "date": "2026-12-07",
+        "formulas": {
+         "pts": "pts"
+        }
+       },
+       "expected": {
+        "values": {
+         "pts": 35
+        }
+       }
+      },
+      {
+       "query": {
+        "call": "evaluate",
+        "tracker": "family-steps",
+        "partition": "ben",
+        "level": "period",
+        "period": "week",
+        "date": "2026-12-07",
+        "formulas": {
+         "pts": "pts"
+        }
+       },
+       "expected": {
+        "values": {
+         "pts": 35
+        }
+       }
+      },
+      {
+       "query": {
+        "call": "evaluate",
+        "tracker": "family-steps",
+        "partition": "carla",
+        "level": "period",
+        "period": "week",
+        "date": "2026-12-07",
+        "formulas": {
+         "pts": "pts"
+        }
+       },
+       "expected": {
+        "values": {
+         "pts": 34
+        }
+       }
+      },
+      {
+       "query": {
+        "call": "evaluate",
+        "tracker": "family-steps",
+        "partition": "dev",
+        "level": "period",
+        "period": "week",
+        "date": "2026-12-07",
+        "formulas": {
+         "pts": "pts"
+        }
+       },
+       "expected": {
+        "values": {
+         "pts": 30
+        }
+       }
+      }
+     ]
+    },
+    {
+     "check": 2,
+     "probes": [
+      {
+       "query": {
+        "call": "evaluate",
+        "tracker": "family-steps",
+        "partition": "anna",
+        "level": "period",
+        "period": "week",
+        "date": "2026-12-07",
+        "formulas": {
+         "steps": "steps",
+         "rank": "rank"
+        }
+       },
+       "expected": {
+        "values": {
+         "steps": 36550,
+         "rank": 2
+        }
+       }
+      },
+      {
+       "query": {
+        "call": "evaluate",
+        "tracker": "family-steps",
+        "partition": "ben",
+        "level": "period",
+        "period": "week",
+        "date": "2026-12-07",
+        "formulas": {
+         "steps": "steps",
+         "rank": "rank"
+        }
+       },
+       "expected": {
+        "values": {
+         "steps": 38890,
+         "rank": 1
+        }
+       }
+      },
+      {
+       "query": {
+        "call": "evaluate",
+        "tracker": "family-steps",
+        "partition": "carla",
+        "level": "period",
+        "period": "week",
+        "date": "2026-12-07",
+        "formulas": {
+         "steps": "steps",
+         "rank": "rank"
+        }
+       },
+       "expected": {
+        "values": {
+         "steps": 35250,
+         "rank": 3
+        }
+       }
+      },
+      {
+       "query": {
+        "call": "evaluate",
+        "tracker": "family-steps",
+        "partition": "dev",
+        "level": "period",
+        "period": "week",
+        "date": "2026-12-07",
+        "formulas": {
+         "steps": "steps",
+         "rank": "rank"
+        }
+       },
+       "expected": {
+        "values": {
+         "steps": 31200,
+         "rank": 4
+        }
+       }
+      }
+     ]
+    },
+    {
+     "check": 3,
+     "probes": [
+      {
+       "clock": {
+        "now": "2026-12-09T20:00:00+00:00",
+        "zone": "UTC"
+       },
+       "query": {
+        "call": "evaluate",
+        "tracker": "family-steps",
+        "partition": "dev",
+        "level": "now",
+        "formulas": {
+         "final_through": "final_through"
+        }
+       },
+       "expected": {
+        "values": {
+         "final_through": {
+          "date": "2026-12-09"
+         }
+        }
+       }
+      },
+      {
+       "clock": {
+        "now": "2026-12-09T20:00:00+00:00",
+        "zone": "UTC"
+       },
+       "query": {
+        "call": "evaluate",
+        "tracker": "family-steps",
+        "partition": "carla",
+        "level": "now",
+        "formulas": {
+         "final_through": "final_through"
+        }
+       },
+       "expected": {
+        "values": {
+         "final_through": {
+          "date": "2026-12-08"
+         }
+        }
+       }
+      }
+     ]
+    },
+    {
+     "check": 4,
+     "probes": [
+      {
+       "query": {
+        "call": "evaluate",
+        "tracker": "family-steps",
+        "partition": "carla",
+        "level": "period",
+        "period": "week",
+        "date": "2026-12-07",
+        "formulas": {
+         "lead_pts": "lead_pts",
+         "lead_steps": "lead_steps",
+         "to_lead": "to_lead"
+        }
+       },
+       "expected": {
+        "values": {
+         "lead_pts": 35,
+         "lead_steps": 38890,
+         "to_lead": 2
+        }
+       }
+      }
+     ]
+    }
+   ],
+   "round": "retest",
+   "expected": {
+    "core": "partial",
+    "second_layer": "partial",
+    "v1x": "yes"
+   }
+  }
+ ]
+}

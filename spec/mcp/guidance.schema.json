@@ -1,0 +1,82 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Unicord guidance registry, format version 1",
+  "description": "guidance.json: the guidance sections guidance_get serves, in the order it serves them, with the area that owns each one's prose and its cap, and the caps on the orientation and on all guidance together. How each is measured, and the rules a schema cannot state, are in README.md, Guidance.",
+  "type": "object",
+  "required": [
+    "format_version",
+    "orientation_cap",
+    "section_cap",
+    "total_cap",
+    "sections"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "format_version": {
+      "const": 1
+    },
+    "orientation_cap": {
+      "description": "The most bytes the orientation may hold.",
+      "type": "integer",
+      "minimum": 1
+    },
+    "section_cap": {
+      "description": "The most bytes any one section may hold, whatever its own cap.",
+      "type": "integer",
+      "minimum": 1
+    },
+    "total_cap": {
+      "description": "The most bytes the orientation and every section may hold together.",
+      "type": "integer",
+      "minimum": 1
+    },
+    "sections": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/section"
+      }
+    }
+  },
+  "$defs": {
+    "section": {
+      "type": "object",
+      "required": [
+        "id",
+        "owner",
+        "cap"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "description": "Lowercase words joined by underscores, optionally followed by a dot and a second such name for a part of the section the first one names.",
+          "type": "string",
+          "pattern": "^[a-z][a-z]*(_[a-z]+)*(\\.[a-z][a-z]*(_[a-z]+)*)?$",
+          "maxLength": 64
+        },
+        "owner": {
+          "description": "The spec area whose guidance folder holds the section's prose.",
+          "enum": [
+            "engine",
+            "format",
+            "mcp",
+            "settings"
+          ]
+        },
+        "cap": {
+          "description": "The most bytes the section may hold.",
+          "type": "integer",
+          "minimum": 1
+        },
+        "on_demand": {
+          "description": "contents marks the section as one to fetch only when a task needs its detail.",
+          "const": true
+        },
+        "generated": {
+          "description": "The prose is generated from the owning area's data when Unicord is built, not written by hand.",
+          "const": true
+        }
+      }
+    }
+  }
+}

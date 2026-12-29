@@ -1,0 +1,14 @@
+{
+  "formatVersion": 1,
+  "description": "Schema samples for the device file frontmatter.",
+  "schema": "../device.schema.json",
+  "cases": [
+    {"name": "minimal", "covers": "the required keys", "input": {"json": {"unicord": 1, "type": "device", "device": "mac-7f3a", "writes_format": 1, "created": "2026-12-14T09:12:03.120Z"}}, "expected": {"valid": true}},
+    {"name": "full", "covers": "every device key", "input": {"json": {"unicord": 1, "type": "device", "device": "mac-7f3a", "writes_format": 1, "created": "2026-12-14T09:12:03.120Z", "title": "Desk Mac", "platform": "macos", "app_version": "1.0.0", "last_seen": "2026-12-16T21:41:10.205Z", "tags": ["device"]}}, "expected": {"valid": true}},
+    {"name": "no-created", "covers": "created is required", "input": {"json": {"unicord": 1, "type": "device", "device": "mac-7f3a", "writes_format": 1}}, "expected": {"valid": false, "pointer": ""}},
+    {"name": "slug-uppercase", "covers": "a device slug is lowercase", "input": {"json": {"unicord": 1, "type": "device", "device": "Mac-7f3a", "writes_format": 1, "created": "2026-12-14T09:12:03.120Z"}}, "expected": {"valid": false, "pointer": "/device"}},
+    {"name": "created-a-date", "covers": "created is an instant", "input": {"json": {"unicord": 1, "type": "device", "device": "mac-7f3a", "writes_format": 1, "created": "2026-12-14"}}, "expected": {"valid": false, "pointer": "/created"}},
+    {"name": "reserved-key", "covers": "reserved keys are not in the schema", "input": {"json": {"unicord": 1, "type": "device", "device": "mac-7f3a", "writes_format": 1, "created": "2026-12-14T09:12:03.120Z", "retired": true}}, "expected": {"valid": false, "pointer": "/retired"}},
+    {"name": "platform-capital", "covers": "platform is a lowercase word", "input": {"json": {"unicord": 1, "type": "device", "device": "mac-7f3a", "writes_format": 1, "created": "2026-12-14T09:12:03.120Z", "platform": "macOS"}}, "expected": {"valid": false, "pointer": "/platform"}}
+  ]
+}

@@ -1,0 +1,11 @@
+{
+  "formatVersion": 1,
+  "description": "Schema samples for a built-in pack's pack.md.",
+  "schema": "../pack.schema.json",
+  "cases": [
+    {"name": "minimal", "covers": "the required keys", "input": {"json": {"unicord": 1, "type": "pack", "title": "Basics"}}, "expected": {"valid": true}},
+    {"name": "full", "covers": "every pack key", "input": {"json": {"unicord": 1, "type": "pack", "title": "Basics", "summary": "Simple starts.", "icon": "star", "order": 1}}, "expected": {"valid": true}},
+    {"name": "no-title", "covers": "title is required", "input": {"json": {"unicord": 1, "type": "pack"}}, "expected": {"valid": false, "pointer": ""}},
+    {"name": "order-word", "covers": "order is an integer", "input": {"json": {"unicord": 1, "type": "pack", "title": "Basics", "order": "first"}}, "expected": {"valid": false, "pointer": "/order"}}
+  ]
+}

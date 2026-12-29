@@ -1,0 +1,20 @@
+{
+  "formatVersion": 1,
+  "description": "Running timers.",
+  "keys": [
+    {
+      "key": "timers.max_open_hours",
+      "class": "preference",
+      "combine": "most_specific",
+      "type": {"kind": "integer", "minimum": 1, "maximum": 72},
+      "default": 16,
+      "scopes": ["global", "tracker"],
+      "comment": {
+        "what": "After how many hours a running timer asks whether it is still running, in Needs you and as a notification.",
+        "example": "48, for a tracker whose sessions run for days.",
+        "why": "a timer still running after sixteen hours was almost always left on."
+      },
+      "test": "timersMaxOpenHoursIsHonoured"
+    }
+  ]
+}

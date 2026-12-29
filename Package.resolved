@@ -1,0 +1,15 @@
+{
+  "originHash" : "8133950dba32db90bf248ea2b9b838f501e28d7b9be3f613037a824da9766039",
+  "pins" : [
+    {
+      "identity" : "keel",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/GemovicNemanja/keel.git",
+      "state" : {
+        "revision" : "1e6120b247434165fd3df99c9ffdf5f69fa52479",
+        "version" : "0.3.1"
+      }
+    }
+  ],
+  "version" : 3
+}

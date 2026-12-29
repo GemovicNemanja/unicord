@@ -1,0 +1,454 @@
+{
+ "formatVersion": 1,
+ "description": "The universality corpus, slice G: each stress-test case's grade on stated semantics at each phase and, for a case written out, the data folder that expresses it with its acceptance checks as engine calls (README.md, Universality cases).",
+ "cases": [
+  {
+   "name": "g-01",
+   "covers": "G-01 of the universality stress test",
+   "earlier": [
+    {
+     "round": "retest",
+     "core": "partial",
+     "second_layer": "partial",
+     "v1x": "partial"
+    }
+   ],
+   "round": "frontier-1",
+   "expected": {
+    "core": "partial",
+    "second_layer": "partial",
+    "v1x": "yes"
+   }
+  },
+  {
+   "name": "g-02",
+   "covers": "G-02 of the universality stress test",
+   "earlier": [
+    {
+     "round": "retest",
+     "core": "partial",
+     "second_layer": "partial",
+     "v1x": "partial"
+    }
+   ],
+   "round": "frontier-1",
+   "expected": {
+    "core": "partial",
+    "second_layer": "partial",
+    "v1x": "yes"
+   }
+  },
+  {
+   "name": "g-03",
+   "covers": "G-03 of the universality stress test",
+   "round": "retest",
+   "expected": {
+    "core": "yes",
+    "second_layer": "yes",
+    "v1x": "yes"
+   }
+  },
+  {
+   "name": "g-04",
+   "covers": "G-04 of the universality stress test",
+   "round": "retest",
+   "expected": {
+    "core": "yes",
+    "second_layer": "yes",
+    "v1x": "yes"
+   }
+  },
+  {
+   "name": "g-05",
+   "covers": "G-05 of the universality stress test",
+   "round": "retest",
+   "expected": {
+    "core": "yes",
+    "second_layer": "yes",
+    "v1x": "yes"
+   }
+  },
+  {
+   "name": "g-06",
+   "covers": "G-06 of the universality stress test",
+   "round": "retest",
+   "expected": {
+    "core": "yes",
+    "second_layer": "yes",
+    "v1x": "yes"
+   }
+  },
+  {
+   "name": "g-07",
+   "covers": "G-07 of the universality stress test",
+   "round": "retest",
+   "expected": {
+    "core": "yes",
+    "second_layer": "yes",
+    "v1x": "yes"
+   }
+  },
+  {
+   "name": "g-08",
+   "covers": "G-08 of the universality stress test",
+   "round": "retest",
+   "expected": {
+    "core": "yes",
+    "second_layer": "yes",
+    "v1x": "yes"
+   }
+  },
+  {
+   "name": "g-09",
+   "covers": "G-09 of the universality stress test",
+   "earlier": [
+    {
+     "round": "retest",
+     "core": "partial",
+     "second_layer": "partial",
+     "v1x": "partial"
+    }
+   ],
+   "round": "frontier-1",
+   "expected": {
+    "core": "partial",
+    "second_layer": "partial",
+    "v1x": "yes"
+   }
+  },
+  {
+   "name": "g-10",
+   "covers": "G-10 of the universality stress test",
+   "round": "retest",
+   "expected": {
+    "core": "yes",
+    "second_layer": "yes",
+    "v1x": "yes"
+   }
+  },
+  {
+   "name": "g-11",
+   "covers": "G-11 of the universality stress test",
+   "round": "retest",
+   "expected": {
+    "core": "partial",
+    "second_layer": "partial",
+    "v1x": "yes"
+   }
+  },
+  {
+   "name": "g-12",
+   "covers": "G-12 of the universality stress test",
+   "round": "retest",
+   "expected": {
+    "core": "yes",
+    "second_layer": "yes",
+    "v1x": "yes"
+   }
+  },
+  {
+   "name": "g-13",
+   "covers": "G-13 of the universality stress test",
+   "round": "retest",
+   "expected": {
+    "core": "partial",
+    "second_layer": "partial",
+    "v1x": "yes"
+   }
+  },
+  {
+   "name": "g-14",
+   "covers": "G-14 of the universality stress test",
+   "earlier": [
+    {
+     "round": "retest",
+     "core": "partial",
+     "second_layer": "partial",
+     "v1x": "partial"
+    }
+   ],
+   "round": "frontier-1",
+   "expected": {
+    "core": "partial",
+    "second_layer": "partial",
+    "v1x": "yes"
+   }
+  },
+  {
+   "name": "g-15",
+   "covers": "G-15 of the universality stress test",
+   "round": "retest",
+   "expected": {
+    "core": "partial",
+    "second_layer": "partial",
+    "v1x": "yes"
+   }
+  },
+  {
+   "name": "g-16",
+   "covers": "G-16 of the universality stress test",
+   "earlier": [
+    {
+     "round": "retest",
+     "core": "partial",
+     "second_layer": "partial",
+     "v1x": "partial"
+    }
+   ],
+   "round": "frontier-1",
+   "expected": {
+    "core": "yes",
+    "second_layer": "yes",
+    "v1x": "yes"
+   }
+  },
+  {
+   "name": "g-17",
+   "covers": "G-17 of the universality stress test",
+   "round": "retest",
+   "expected": {
+    "core": "yes",
+    "second_layer": "yes",
+    "v1x": "yes"
+   }
+  },
+  {
+   "name": "g-18",
+   "covers": "G-18 of the universality stress test",
+   "round": "retest",
+   "expected": {
+    "core": "yes",
+    "second_layer": "yes",
+    "v1x": "yes"
+   }
+  },
+  {
+   "name": "g-19",
+   "covers": "G-19 of the universality stress test",
+   "round": "retest",
+   "expected": {
+    "core": "yes",
+    "second_layer": "yes",
+    "v1x": "yes"
+   }
+  },
+  {
+   "name": "g-20",
+   "covers": "G-20 of the universality stress test",
+   "round": "retest",
+   "expected": {
+    "core": "partial",
+    "second_layer": "yes",
+    "v1x": "yes"
+   }
+  },
+  {
+   "name": "g-21",
+   "covers": "G-21 of the universality stress test",
+   "round": "retest",
+   "expected": {
+    "core": "yes",
+    "second_layer": "yes",
+    "v1x": "yes"
+   }
+  },
+  {
+   "name": "g-22",
+   "covers": "G-22 of the universality stress test",
+   "round": "retest",
+   "expected": {
+    "core": "yes",
+    "second_layer": "yes",
+    "v1x": "yes"
+   }
+  },
+  {
+   "name": "g-23",
+   "covers": "G-23 of the universality stress test",
+   "round": "retest",
+   "expected": {
+    "core": "yes",
+    "second_layer": "yes",
+    "v1x": "yes"
+   }
+  },
+  {
+   "name": "g-24",
+   "covers": "G-24 of the universality stress test",
+   "round": "retest",
+   "expected": {
+    "core": "yes",
+    "second_layer": "yes",
+    "v1x": "yes"
+   }
+  },
+  {
+   "name": "g-25",
+   "covers": "G-25 of the universality stress test",
+   "round": "retest",
+   "expected": {
+    "core": "partial",
+    "second_layer": "partial",
+    "v1x": "yes"
+   }
+  },
+  {
+   "name": "g-26",
+   "covers": "G-26 of the universality stress test",
+   "round": "retest",
+   "expected": {
+    "core": "yes",
+    "second_layer": "yes",
+    "v1x": "yes"
+   }
+  },
+  {
+   "name": "g-27",
+   "covers": "G-27 of the universality stress test",
+   "round": "retest",
+   "expected": {
+    "core": "yes",
+    "second_layer": "yes",
+    "v1x": "yes"
+   }
+  },
+  {
+   "name": "g-28",
+   "covers": "G-28 of the universality stress test",
+   "round": "retest",
+   "expected": {
+    "core": "yes",
+    "second_layer": "yes",
+    "v1x": "yes"
+   }
+  },
+  {
+   "name": "g-29",
+   "covers": "G-29 of the universality stress test",
+   "round": "retest",
+   "expected": {
+    "core": "yes",
+    "second_layer": "yes",
+    "v1x": "yes"
+   }
+  },
+  {
+   "name": "g-30",
+   "covers": "G-30 of the universality stress test",
+   "round": "retest",
+   "expected": {
+    "core": "yes",
+    "second_layer": "yes",
+    "v1x": "yes"
+   }
+  },
+  {
+   "name": "g-31",
+   "covers": "G-31 of the universality stress test",
+   "round": "retest",
+   "expected": {
+    "core": "yes",
+    "second_layer": "yes",
+    "v1x": "yes"
+   }
+  },
+  {
+   "name": "g-32",
+   "covers": "G-32 of the universality stress test",
+   "round": "retest",
+   "expected": {
+    "core": "partial",
+    "second_layer": "yes",
+    "v1x": "yes"
+   }
+  },
+  {
+   "name": "g-33",
+   "covers": "G-33 of the universality stress test",
+   "round": "retest",
+   "expected": {
+    "core": "yes",
+    "second_layer": "yes",
+    "v1x": "yes"
+   }
+  },
+  {
+   "name": "g-34",
+   "covers": "G-34 of the universality stress test",
+   "round": "retest",
+   "expected": {
+    "core": "yes",
+    "second_layer": "yes",
+    "v1x": "yes"
+   }
+  },
+  {
+   "name": "g-35",
+   "covers": "G-35 of the universality stress test",
+   "round": "retest",
+   "expected": {
+    "core": "partial",
+    "second_layer": "yes",
+    "v1x": "yes"
+   }
+  },
+  {
+   "name": "g-36",
+   "covers": "G-36 of the universality stress test",
+   "round": "retest",
+   "expected": {
+    "core": "yes",
+    "second_layer": "yes",
+    "v1x": "yes"
+   }
+  },
+  {
+   "name": "g-37",
+   "covers": "G-37 of the universality stress test",
+   "round": "retest",
+   "expected": {
+    "core": "partial",
+    "second_layer": "partial",
+    "v1x": "yes"
+   }
+  },
+  {
+   "name": "g-38",
+   "covers": "G-38 of the universality stress test",
+   "earlier": [
+    {
+     "round": "retest",
+     "core": "partial",
+     "second_layer": "partial",
+     "v1x": "partial"
+    }
+   ],
+   "round": "frontier-1",
+   "expected": {
+    "core": "partial",
+    "second_layer": "partial",
+    "v1x": "yes"
+   }
+  },
+  {
+   "name": "g-39",
+   "covers": "G-39 of the universality stress test",
+   "round": "retest",
+   "expected": {
+    "core": "yes",
+    "second_layer": "yes",
+    "v1x": "yes"
+   }
+  },
+  {
+   "name": "g-40",
+   "covers": "G-40 of the universality stress test",
+   "round": "retest",
+   "expected": {
+    "core": "partial",
+    "second_layer": "partial",
+    "v1x": "yes"
+   }
+  }
+ ]
+}

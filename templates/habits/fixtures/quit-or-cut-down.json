@@ -1,0 +1,26 @@
+{
+  "formatVersion": 1,
+  "description": "What the quit-or-cut-down template's examples give: template cases (spec/engine/fixtures.md, Template cases).",
+  "cases": [
+    {
+      "name": "a-slip-misses-the-day",
+      "covers": "PLAN.md 6.5, goals: one slip against at_most 0 misses the day, and with a limit of 2 given on use the same day is met",
+      "input": { "json": { "clock": { "now": "2026-12-17T09:00:00+01:00", "zone": "Europe/Belgrade" }, "params": { "what": "First habit" }, "examples": { "2026-12-16": [1, 2] } } },
+      "query": { "call": "goal", "tracker": "quit-or-cut-down", "goal": "limit", "range": ["2026-12-16", "2026-12-16"] },
+      "expected": { "periods": [{ "start": "2026-12-16", "end": "2026-12-16", "state": "missed", "value": 1, "target": 0 }] },
+      "variants": [
+        {
+          "name": "cut-down-within-the-limit",
+          "params": { "what": "First habit", "cut_down": true, "limit": 2 },
+          "expected": { "periods": [{ "state": "met", "value": 1, "target": 2, "credit": 1 }] }
+        },
+        {
+          "name": "a-day-without-a-slip-is-free",
+          "clock": { "now": "2026-12-18T09:00:00+01:00", "zone": "Europe/Belgrade" },
+          "query": { "call": "series", "tracker": "quit-or-cut-down", "path": "value", "period": "day", "range": ["2026-12-16", "2026-12-17"] },
+          "expected": { "days": { "2026-12-16": 1, "2026-12-17": 0 } }
+        }
+      ]
+    }
+  ]
+}

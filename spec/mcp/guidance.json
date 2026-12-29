@@ -1,0 +1,86 @@
+{
+  "format_version": 1,
+  "orientation_cap": 2048,
+  "section_cap": 6144,
+  "total_cap": 40960,
+  "sections": [
+    {
+      "id": "workflow",
+      "owner": "mcp",
+      "cap": 4096
+    },
+    {
+      "id": "schema",
+      "owner": "format",
+      "cap": 6144
+    },
+    {
+      "id": "entry_file",
+      "owner": "format",
+      "cap": 5120
+    },
+    {
+      "id": "formulas",
+      "owner": "format",
+      "cap": 4096
+    },
+    {
+      "id": "formulas.functions",
+      "owner": "format",
+      "cap": 5120,
+      "on_demand": true
+    },
+    {
+      "id": "formulas.defines",
+      "owner": "format",
+      "cap": 2048,
+      "on_demand": true
+    },
+    {
+      "id": "templates",
+      "owner": "format",
+      "cap": 2048
+    },
+    {
+      "id": "units_and_periods",
+      "owner": "engine",
+      "cap": 3072
+    },
+    {
+      "id": "goals_and_streaks",
+      "owner": "engine",
+      "cap": 4096
+    },
+    {
+      "id": "dashboards_and_charts",
+      "owner": "format",
+      "cap": 3072
+    },
+    {
+      "id": "library",
+      "owner": "format",
+      "cap": 3072
+    },
+    {
+      "id": "settings",
+      "owner": "settings",
+      "cap": 5120,
+      "generated": true
+    },
+    {
+      "id": "privacy",
+      "owner": "mcp",
+      "cap": 2048
+    },
+    {
+      "id": "imports",
+      "owner": "mcp",
+      "cap": 2048
+    },
+    {
+      "id": "limits",
+      "owner": "mcp",
+      "cap": 2048
+    }
+  ]
+}

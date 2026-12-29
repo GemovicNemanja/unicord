@@ -1,0 +1,164 @@
+import Foundation
+import UnicordEngine
+import UnicordFormat
+
+/// A value given on use, checked against its param's field spec before it is bound
+/// (`spec/format/template.md`, Params; `fields.md`, Kinds). A value that does not fit is refused
+/// with `invalidArguments` naming the param, so nothing is written.
+enum TemplateParam {
+  /// The value to bind: the given text, or for a quantity in the param's own unit its number.
+  /// A quantity converts through `units`: the template's own units, then the built-in ones.
+  static func checked(
+    _ given: String, name: String, spec: Value, units: UnitRegistry = .builtIn
+  ) throws(LibraryError) -> String {
+    let kind = spec["kind"]?.string ?? "text"
+    guard !given.contains(where: { $0.isNewline }) else { throw .invalidArguments(name) }
+    switch kind {
+    case "count":
+      guard whole(given), let number = Double(given) else { throw .invalidArguments(name) }
+      try bounded(number, name: name, spec: spec)
+      return given
+    case "scale":
+      guard let number = Reading.decimal(given) else { throw .invalidArguments(name) }
+      try bounded(number, name: name, spec: spec)
+      return given
+    case "quantity":
+      return try quantity(given, name: name, spec: spec, units: units)
+    case "duration":
+      guard Reading.seconds(given) != nil else { throw .invalidArguments(name) }
+      return given
+    case "time":
+      guard clock(given) else { throw .invalidArguments(name) }
+      return given
+    case "date":
+      guard Day(given) != nil else { throw .invalidArguments(name) }
+      return given
+    case "check", "boolean":
+      guard given == "true" || given == "false" else { throw .invalidArguments(name) }
+      return given
+    case "list":
+      return try list(given, name: name, spec: spec)
+    case "choice":
+      let options = spec["options"]?.items?.compactMap {
+        $0.string ?? $0.number.map(Display.number)
+      }
+      if let options, !options.contains(given) { throw .invalidArguments(name) }
+      guard optionWord(given) else { throw .invalidArguments(name) }
+      return given
+    default:
+      if let most = spec["max_length"]?.integer, given.unicodeScalars.count > most {
+        throw .invalidArguments(name)
+      }
+      return given
+    }
+  }
+
+  /// A list's members, each checked against its `of` and written back separated by commas, a
+  /// member with a space or a comma quoted (`spec/format/fields.md`, list).
+  static func list(_ given: String, name: String, spec: Value) throws(LibraryError) -> String {
+    guard let members = members(given), let of = spec["of"], !members.isEmpty else {
+      throw .invalidArguments(name)
+    }
+    if let least = spec["min_items"]?.integer, members.count < least {
+      throw .invalidArguments(name)
+    }
+    if let most = spec["max_items"]?.integer, members.count > most {
+      throw .invalidArguments(name)
+    }
+    var written: [String] = []
+    for member in members {
+      let value = try checked(member, name: name, spec: of)
+      written.append(value.contains { $0 == " " || $0 == "," } ? "\"\(value)\"" : value)
+    }
+    return written.joined(separator: ",")
+  }
+
+  /// The members of a list written on a line, `a,b,"c d"`, each without the spaces around it;
+  /// nil when a quote is left open or a member is empty.
+  static func members(_ text: String) -> [String]? {
+    var members: [String] = []
+    var current = ""
+    var quoted = false
+    for character in text {
+      if character == "\"" {
+        quoted.toggle()
+      } else if character == ",", !quoted {
+        members.append(current.trimmingCharacters(in: .whitespaces))
+        current = ""
+      } else {
+        current.append(character)
+      }
+    }
+    members.append(current.trimmingCharacters(in: .whitespaces))
+    guard !quoted, !members.contains(where: \.isEmpty) else { return nil }
+    return members
+  }
+
+  /// A bare number is in the param's unit; a number with a unit is converted to the param's unit
+  /// (`2 L` is 2000 on a param in mL), and on a param that declares only a dimension it is kept
+  /// whole once its unit is known. A unit that does not convert is refused.
+  static func quantity(
+    _ given: String, name: String, spec: Value, units: UnitRegistry = .builtIn
+  ) throws(LibraryError) -> String {
+    let parts = given.split(separator: " ", omittingEmptySubsequences: true).map(String.init)
+    guard (1...2).contains(parts.count), let number = Reading.decimal(parts[0]) else {
+      throw .invalidArguments(name)
+    }
+    let unit = spec["unit"]?.string
+    if parts.count == 1 {
+      // A plain decimal is a dimensionless quantity's whole value (`spec/format/fields.md`).
+      guard unit != nil || spec["dimension"]?.string == "dimensionless" else {
+        throw .invalidArguments(name)
+      }
+      try bounded(number, name: name, spec: spec)
+      return parts[0]
+    }
+    if let unit {
+      guard let converted = units.convert(number, from: parts[1], to: unit) else {
+        throw .invalidArguments(name)
+      }
+      try bounded(converted, name: name, spec: spec)
+      return Display.number(converted)
+    }
+    try bounded(number, name: name, spec: spec)
+    // A unit the registry knows takes its spelling; another may be a file's own unit.
+    if let known = units.resolve(parts[1]) { return parts[0] + " " + known.id }
+    let word = parts[1].unicodeScalars
+    guard
+      word.allSatisfy({
+        $0.properties.isAlphabetic || "/%^·*0123456789_".unicodeScalars.contains($0)
+      })
+    else { throw .invalidArguments(name) }
+    return parts[0] + " " + parts[1]
+  }
+
+  static func bounded(_ number: Double, name: String, spec: Value) throws(LibraryError) {
+    if let low = spec["min"]?.number, number < low { throw .invalidArguments(name) }
+    if let high = spec["max"]?.number, number > high { throw .invalidArguments(name) }
+  }
+
+  static func whole(_ text: String) -> Bool {
+    let digits = text.hasPrefix("-") ? text.dropFirst() : text[...]
+    return !digits.isEmpty && digits.allSatisfy { ("0"..."9").contains($0) }
+  }
+
+  /// An option word: a lowercase letter or a digit, then up to 31 lowercase letters, digits and
+  /// `_ + . / -`, without `..` (`spec/format/fields.md`, choice).
+  static func optionWord(_ text: String) -> Bool {
+    let scalars = Array(text.unicodeScalars)
+    let rest = "abcdefghijklmnopqrstuvwxyz0123456789_+./-".unicodeScalars
+    guard let first = scalars.first, scalars.count <= 32, !text.contains(".."),
+      ("a"..."z").contains(first) || ("0"..."9").contains(first)
+    else { return false }
+    return scalars.allSatisfy { rest.contains($0) }
+  }
+
+  /// A clock `HH:MM` or `HH:MM:SS` of a real time of day.
+  static func clock(_ text: String) -> Bool {
+    let parts = text.split(separator: ":", omittingEmptySubsequences: false)
+    guard (2...3).contains(parts.count), parts.allSatisfy({ $0.count == 2 && whole(String($0)) })
+    else { return false }
+    let numbers = parts.compactMap { Int($0) }
+    return numbers[0] < 24 && numbers[1] < 60 && (numbers.count == 2 || numbers[2] < 60)
+  }
+}

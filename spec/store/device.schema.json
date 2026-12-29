@@ -1,0 +1,22 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Unicord device identity, format version 1",
+  "description": "device.json in the local folder: this Mac's device slug, which names its log files and device file, and the high-water mark that keeps entry identifiers monotonic. Minting, the question when a folder was written by another device, and the high-water rule are in local.md, Device identity.",
+  "type": "object",
+  "required": ["format_version", "device", "created", "high_water_ms"],
+  "additionalProperties": false,
+  "properties": {
+    "format_version": {"const": 1},
+    "device": {"description": "This Mac's slug; on a Mac its kind is mac.", "$ref": "common.schema.json#/$defs/device"},
+    "created": {
+      "description": "When the identity was minted; the device file carries the same instant.",
+      "$ref": "common.schema.json#/$defs/instant"
+    },
+    "high_water_ms": {
+      "description": "The largest identifier time, in milliseconds since 1970-01-01 UTC, this device has minted or seen.",
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 281474976710655
+    }
+  }
+}

@@ -1,0 +1,9 @@
+{
+  "formatVersion": 1,
+  "name": "Unicord",
+  "repository": {
+    "account": "GemovicNemanja",
+    "branches": { "protected": "main" },
+    "rules": "scripts/conventions.rules"
+  }
+}

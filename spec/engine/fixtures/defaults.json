@@ -1,0 +1,155 @@
+{
+  "formatVersion": 1,
+  "description": "The five default engine rules, each a setting: the zone that decides today, a new goal's first partial period, backfills in streaks, excused days in at_least targets, and the consistency score's half-life (defaults.md).",
+  "cases": [
+    {
+      "name": "day-follows-current-zone",
+      "covers": "defaults.md, time.logical_day_zone where_you_are: the device's current zone decides today; an entry keeps its heading's day (OD-22, EOD-1)",
+      "input": {
+        "json": {
+          "clock": { "now": "2026-12-18T23:40:00-05:00", "zone": "America/New_York" },
+          "trackers": { "water": "value: {kind: quantity, unit: mL}\naggregate: sum\n" },
+          "log_files": { "water": { "tz": "Europe/Belgrade", "rollover": "04:00" } },
+          "logs": { "water": { "2026-12-18": ["08:00 250 mL", "22:30-05:00 500 mL"] } }
+        }
+      },
+      "query": { "call": "evaluate", "tracker": "water", "level": "now", "period": "day", "formulas": { "today": "today()", "total": "sum(value)" } },
+      "expected": { "values": { "today": { "date": "2026-12-18" }, "total": { "q": 750, "unit": "mL" } } },
+      "variants": [
+        {
+          "name": "same-instant-at-home",
+          "clock": { "now": "2026-12-19T05:40:00+01:00", "zone": "Europe/Belgrade" },
+          "expected": { "values": { "today": { "date": "2026-12-19" }, "total": null } }
+        }
+      ]
+    },
+    {
+      "name": "first-partial-period-not-judged",
+      "covers": "defaults.md, judgement.first_partial_period not_judged: the period holding a goal's first from is shown but not judged (OD-22, EOD-3)",
+      "input": {
+        "json": {
+          "clock": { "now": "2026-12-28T09:00:00+01:00", "zone": "Europe/Belgrade" },
+          "settings": { "time.week_starts_on": "mon" },
+          "trackers": {
+            "practice": "value: {kind: check}\ncreated: 2026-12-01\ngoals:\n  weekly:\n    - {from: 2026-12-16, period: week, measure: entries, at_least: 3}\n"
+          },
+          "logs": {
+            "practice": {
+              "2026-12-16..2026-12-17": ["18:00 done"],
+              "2026-12-22..2026-12-24": ["18:00 done"]
+            }
+          }
+        }
+      },
+      "query": { "call": "goal", "tracker": "practice", "goal": "weekly", "range": ["2026-12-14", "2026-12-27"] },
+      "expected": {
+        "periods": [
+          { "start": "2026-12-14", "end": "2026-12-20", "state": "notJudged", "value": 2, "target": 3 },
+          { "start": "2026-12-21", "end": "2026-12-27", "state": "met", "value": 3 }
+        ]
+      },
+      "variants": [
+        {
+          "name": "judged",
+          "settings": { "judgement.first_partial_period": "judged" },
+          "expected": { "periods": [{ "state": "missed", "value": 2, "target": 3 }, { "state": "met" }] }
+        }
+      ]
+    },
+    {
+      "name": "backfill-counts-marked",
+      "covers": "defaults.md, judgement.backfills_in_streaks count_marked: a backfill satisfies its unit and the unit is listed as added later (OD-22, EOD-4)",
+      "input": {
+        "json": {
+          "clock": { "now": "2026-12-17T09:00:00+01:00", "zone": "Europe/Belgrade" },
+          "trackers": { "stretch": "value: {kind: check}\nstreak: {enabled: true}\n" },
+          "logs": {
+            "stretch": {
+              "2026-12-10..2026-12-14": ["07:00 done"],
+              "2026-12-15": [{ "line": "07:00 done", "recorded": "2026-12-16T20:00:00+01:00" }],
+              "2026-12-16": ["07:00 done"]
+            }
+          }
+        }
+      },
+      "query": { "call": "streak", "tracker": "stretch" },
+      "expected": {
+        "current": 7,
+        "longest": 7,
+        "units": { "2026-12-15": "satisfied", "2026-12-16": "satisfied", "2026-12-17": "open" },
+        "added_later": ["2026-12-15"]
+      },
+      "variants": [
+        {
+          "name": "before-the-backfill",
+          "clock": { "now": "2026-12-16T09:00:00+01:00", "zone": "Europe/Belgrade" },
+          "logs": { "stretch": { "2026-12-10..2026-12-14": ["07:00 done"] } },
+          "expected": { "current": 0, "longest": 5, "units": { "2026-12-15": "missed", "2026-12-16": "open" }, "added_later": [] }
+        }
+      ]
+    },
+    {
+      "name": "excused-days-prorate",
+      "covers": "defaults.md, judgement.prorate_excused at_least: excused days lower a count target to ceil(T x (days - excused) / days) (OD-22, EOD-5)",
+      "input": {
+        "json": {
+          "clock": { "now": "2026-12-21T09:00:00+01:00", "zone": "Europe/Belgrade" },
+          "settings": { "time.week_starts_on": "mon" },
+          "trackers": {
+            "practice": "value: {kind: count}\ncreated: 2026-12-01\ngoals:\n  active-days:\n    - {from: 2026-12-01, period: week, measure: days, days_meeting: \"= value >= 1\", at_least: 5}\n"
+          },
+          "logs": {
+            "practice": {
+              "2026-12-14": ["09:00 1"],
+              "2026-12-15..2026-12-16": ["excused"],
+              "2026-12-17..2026-12-19": ["09:00 1"]
+            }
+          }
+        }
+      },
+      "query": { "call": "goal", "tracker": "practice", "goal": "active-days", "range": ["2026-12-14", "2026-12-20"] },
+      "expected": { "periods": [{ "start": "2026-12-14", "end": "2026-12-20", "state": "met", "value": 4, "target": 4 }] },
+      "variants": [
+        {
+          "name": "no-proration",
+          "settings": { "judgement.prorate_excused": "none" },
+          "expected": { "periods": [{ "state": "missed", "value": 4, "target": 5 }] }
+        }
+      ]
+    },
+    {
+      "name": "half-life-adapts",
+      "covers": "defaults.md, judgement.consistency_half_life auto: H = clamp(13 / sqrt(f), 7, 180); a daily habit kept 13 days scores 0.5 (OD-22, EOD-6)",
+      "input": {
+        "json": {
+          "clock": { "now": "2026-12-14T09:00:00+01:00", "zone": "Europe/Belgrade" },
+          "trackers": { "practice": "value: {kind: check}\ncreated: 2026-12-01\nschedule:\n  - {from: 2026-12-01, daily: true}\n" },
+          "logs": { "practice": { "2026-12-01..2026-12-13": ["07:00 done"] } }
+        }
+      },
+      "query": { "call": "consistency", "tracker": "practice" },
+      "expected": { "half_life_days": 13, "score": 0.5 },
+      "precision": 6,
+      "variants": [
+        {
+          "name": "fixed-in-settings",
+          "settings": { "judgement.consistency_half_life": 26 },
+          "expected": { "half_life_days": 26, "score": 0.292893218813452 }
+        },
+        {
+          "name": "file-beats-setting",
+          "settings": { "judgement.consistency_half_life": 26 },
+          "trackers": {
+            "practice": "value: {kind: check}\ncreated: 2026-12-01\nschedule:\n  - {from: 2026-12-01, daily: true}\nconsistency: {half_life_days: 13}\n"
+          },
+          "expected": { "half_life_days": 13, "score": 0.5 }
+        },
+        {
+          "name": "three-a-week",
+          "trackers": { "practice": "value: {kind: check}\ncreated: 2026-12-01\nschedule:\n  - {from: 2026-12-01, count: 3, per: week}\n" },
+          "expected": { "half_life_days": 19.8578280114753 }
+        }
+      ]
+    }
+  ]
+}

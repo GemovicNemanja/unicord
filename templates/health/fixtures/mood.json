@@ -1,0 +1,13 @@
+{
+  "formatVersion": 1,
+  "description": "What the mood template's examples give: template cases (spec/engine/fixtures.md, Template cases).",
+  "cases": [
+    {
+      "name": "a-day-of-two-moods",
+      "covers": "fields.md, kinds: a scale is reduced by its mean, so 4 and 2 make the day 3",
+      "input": { "json": { "clock": { "now": "2026-12-17T09:00:00+01:00", "zone": "Europe/Belgrade" }, "examples": { "2026-12-16": [1, 2] } } },
+      "query": { "call": "series", "tracker": "mood", "path": "value", "period": "day", "range": ["2026-12-16", "2026-12-16"] },
+      "expected": { "days": { "2026-12-16": 3 } }
+    }
+  ]
+}

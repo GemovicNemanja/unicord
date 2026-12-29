@@ -1,0 +1,388 @@
+{
+  "formatVersion": 1,
+  "description": "Every error code a Unicord tool returns, sorted by code: when it is returned, its message, whether repeating the same call can succeed, and the shape of its details. README.md states the rules beyond Keel's error-registry schema.",
+  "codes": [
+    {
+      "code": "access_denied",
+      "meaning": "The call needs more access than this agent has on what it names (PLAN.md §7.3): a higher level, or the define flag. A tracker or collection the agent cannot see gives reference_unknown instead, so this code never reveals one.",
+      "message": "Your access does not allow this call.",
+      "retryable": false,
+      "details": {
+        "type": "object",
+        "required": [
+          "level",
+          "needed"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "level": {
+            "description": "The agent's level on what the call names.",
+            "enum": [
+              "read",
+              "append",
+              "read_write"
+            ]
+          },
+          "needed": {
+            "description": "What the call needs: a level, or define for the define flag.",
+            "enum": [
+              "append",
+              "read_write",
+              "define"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "code": "agents_disabled",
+      "meaning": "mcp.enabled is off in the person's settings, so every tool call is refused.",
+      "message": "The person has turned off agent access in Unicord.",
+      "retryable": false
+    },
+    {
+      "code": "already_undone",
+      "meaning": "The batch or operation an undo names was undone already. Undoing the undo is redo.",
+      "message": "That change was already undone.",
+      "retryable": false
+    },
+    {
+      "code": "batch_too_large",
+      "meaning": "A call carries more items than one call may: more entries than agents.max_entries_per_call allows the agent, or more than 20 trackers in tracker_create. Nothing changed.",
+      "message": "The call carries too many items; split it into smaller calls.",
+      "retryable": false,
+      "details": {
+        "type": "object",
+        "required": [
+          "max"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "max": {
+            "description": "The most items one call may carry.",
+            "type": "integer",
+            "minimum": 1
+          }
+        }
+      }
+    },
+    {
+      "code": "confirmation_required",
+      "meaning": "The call would make a protected change (PLAN.md §7.6), so nothing changed. details.request holds the request action and the complete arguments of the call; the agent adds its why and calls request_create.",
+      "message": "Only the person can allow this change. Ask with request_create, then tell the person.",
+      "retryable": false,
+      "details": {
+        "type": "object",
+        "required": [
+          "request"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "request": {
+            "type": "object",
+            "required": [
+              "action",
+              "arguments"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "action": {
+                "$ref": "../store/request.schema.json#/properties/action"
+              },
+              "arguments": {
+                "description": "The complete arguments of the call that needs the person.",
+                "type": "object"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "code": "data_folder_unavailable",
+      "meaning": "The data folder cannot be used, for the reason spec/store gives (local.md, Resolution; write.md, Cloud folders). Nothing changed.",
+      "message": "The data folder is not available. Tell the person to open Unicord.",
+      "retryable": false,
+      "details": {
+        "type": "object",
+        "required": [
+          "reason"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "reason": {
+            "enum": [
+              "missing",
+              "pointer_invalid",
+              "not_a_data_folder",
+              "evicted",
+              "device_unknown"
+            ]
+          },
+          "path": {
+            "type": "string",
+            "minLength": 1,
+            "description": "For evicted, the file that did not download."
+          }
+        }
+      }
+    },
+    {
+      "code": "entry_changed",
+      "meaning": "An entry edit's expected line differs from the entry's current line. Nothing changed.",
+      "message": "The entry changed since you read it; read it again and repeat the change against its current line.",
+      "retryable": false,
+      "details": {
+        "type": "object",
+        "required": [
+          "current"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "current": {
+            "description": "The entry's current line.",
+            "type": "string"
+          }
+        }
+      }
+    },
+    {
+      "code": "fields_in_use",
+      "meaning": "A schema operation would remove fields that live lines still use (PLAN.md §4.9). Nothing changed; retiring the field is the fix.",
+      "message": "Entries still use these fields; retire them instead of removing them.",
+      "retryable": false
+    },
+    {
+      "code": "folder_busy",
+      "meaning": "Another Unicord process held the folder lock for longer than a writer waits (spec/store write.md, The lock). Nothing changed.",
+      "message": "Another Unicord process is writing; repeat the same call.",
+      "retryable": true
+    },
+    {
+      "code": "index_rebuilding",
+      "meaning": "The index is being built from the files, at a cold start or after it was found corrupt, and the call needs it. Nothing changed.",
+      "message": "Unicord is rebuilding its index; repeat the same call after the time given.",
+      "retryable": true,
+      "details": {
+        "type": "object",
+        "required": [
+          "retry_after_ms"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "retry_after_ms": {
+            "description": "How long to wait before repeating the call.",
+            "type": "integer",
+            "minimum": 0
+          }
+        }
+      }
+    },
+    {
+      "code": "internal_error",
+      "meaning": "A defect in Unicord: something failed that no other code describes. The server writes what it knows to standard error.",
+      "message": "Something went wrong inside Unicord. Tell the person.",
+      "retryable": false
+    },
+    {
+      "code": "invalid_arguments",
+      "meaning": "Arguments that pass the tool's input schema but cannot be used: values that contradict each other, a bound the schema cannot state, or a name of the wrong kind. field points at the argument. Arguments that fail the input schema are a JSON-RPC fault instead (PLAN.md §8.4).",
+      "message": "These arguments cannot be used; see field and change that argument.",
+      "retryable": false
+    },
+    {
+      "code": "invalid_cursor",
+      "meaning": "The cursor expired, was made for another tool or other arguments, or was not made by this server.",
+      "message": "That cursor is no longer valid; repeat the call without it.",
+      "retryable": false
+    },
+    {
+      "code": "key_reused",
+      "meaning": "A retry key from the last 30 days of the journal came with different content (spec/store journal.md, Retry keys). Nothing changed.",
+      "message": "That key was used for a different entry; give a new entry a new key.",
+      "retryable": false
+    },
+    {
+      "code": "kind_change_refused",
+      "meaning": "A field's kind would change in a way its existing lines cannot satisfy (PLAN.md §4.9). Nothing changed.",
+      "message": "Existing entries cannot take the new kind; add a new field or continue in a new tracker instead.",
+      "retryable": false
+    },
+    {
+      "code": "name_unavailable",
+      "meaning": "A name the call gives something new is taken, reserved, or a former name, which is never reused.",
+      "message": "That name is not available; choose another.",
+      "retryable": false,
+      "details": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "suggestions": {
+            "description": "Names that are available.",
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        }
+      }
+    },
+    {
+      "code": "not_found",
+      "meaning": "Something the call names by identifier or name, other than a tracker or a collection, does not exist: an entry, a batch, an operation, a dashboard, a template, a problem or a settings key.",
+      "message": "Nothing by that name or identifier exists.",
+      "retryable": false
+    },
+    {
+      "code": "query_too_large",
+      "meaning": "A query or formula would visit more rows, or sort more elements, than one evaluation may (spec/format limits). Nothing is truncated, because a truncated answer would be wrong.",
+      "message": "The query would read too much; narrow it.",
+      "retryable": false
+    },
+    {
+      "code": "reference_unknown",
+      "meaning": "A tracker or collection the call names, directly or inside a definition, dashboard, template, registry change or expression, does not exist or is hidden from this agent. Both give this code, message and timing (PLAN.md §7.4).",
+      "message": "That name refers to nothing you can use.",
+      "retryable": false
+    },
+    {
+      "code": "revision_conflict",
+      "meaning": "The call's expected_revision differs from the file revision of its target. Nothing changed.",
+      "message": "The file changed since you read it; read it again and repeat the change.",
+      "retryable": false,
+      "details": {
+        "type": "object",
+        "required": [
+          "current_revision"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "current_revision": {
+            "$ref": "../store/common.schema.json#/$defs/revision"
+          }
+        }
+      }
+    },
+    {
+      "code": "revision_required",
+      "meaning": "The call changes something that exists, and the tool needs its expected_revision for that, but the call gave none. Nothing changed.",
+      "message": "This change needs the expected revision; read it and repeat the call with it.",
+      "retryable": false
+    },
+    {
+      "code": "storage_failed",
+      "meaning": "Reading or writing a file failed below the format: no space, permission denied, a read-only volume or another I/O error, in the data folder or the local folder (spec/store write.md, Failures). Nothing changed.",
+      "message": "Unicord could not write to the disk. Tell the person.",
+      "retryable": false,
+      "details": {
+        "type": "object",
+        "required": [
+          "reason",
+          "path"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "reason": {
+            "enum": [
+              "no_space",
+              "permission_denied",
+              "read_only",
+              "io"
+            ]
+          },
+          "path": {
+            "type": "string",
+            "minLength": 1,
+            "description": "The file or folder that failed."
+          }
+        }
+      }
+    },
+    {
+      "code": "undo_conflict",
+      "meaning": "Something an undo would restore changed since, or a file stands where a move would put one back (PLAN.md §7.7). Nothing is undone.",
+      "message": "Something in that change was changed since; ask the person which version to keep.",
+      "retryable": false,
+      "details": {
+        "type": "object",
+        "required": [
+          "conflicts"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "conflicts": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "object",
+              "required": [
+                "path"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "path": {
+                  "$ref": "../store/common.schema.json#/$defs/relative_path",
+                  "description": "The file, relative to the data folder."
+                },
+                "before": {
+                  "description": "The line before the change, or null when the change added it.",
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "after": {
+                  "description": "The line the change wrote, or null when it removed it.",
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "current": {
+                  "description": "The line now, or null when it is gone.",
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "code": "validation_failed",
+      "meaning": "The change would leave a file with an error diagnostic. Nothing changed; the diagnostics travel in the error's diagnostics.",
+      "message": "The change would leave an invalid file, so nothing was written. See the diagnostics.",
+      "retryable": false
+    },
+    {
+      "code": "version_unsupported",
+      "meaning": "A file the call needs records a version newer than this build reads: a data file's format version, or a local file's (spec/store local.md, Versions). Nothing changed.",
+      "message": "A newer version of Unicord wrote a file this call needs. Tell the person to update Unicord.",
+      "retryable": false,
+      "details": {
+        "type": "object",
+        "required": [
+          "path"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "path": {
+            "type": "string",
+            "minLength": 1,
+            "description": "The file."
+          }
+        }
+      }
+    },
+    {
+      "code": "write_overtaken",
+      "meaning": "Another writer replaced the target between the read and the replace, and again during the one retry the writer makes itself (spec/store write.md, The retry rule). Nothing changed.",
+      "message": "Another change to the same file finished first; repeat the same call.",
+      "retryable": true
+    }
+  ]
+}

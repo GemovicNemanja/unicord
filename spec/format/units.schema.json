@@ -1,0 +1,64 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Unicord unit registry, format version 1",
+  "description": "Dimensions, units, prefixes, currencies and the display tables. Rules a schema cannot state (unique IDs, expressions that resolve, the prefixed reading) are in units.md.",
+  "type": "object",
+  "required": ["formatVersion", "description", "dimensions", "prefixes", "units", "currencies", "display"],
+  "additionalProperties": false,
+  "properties": {
+    "$schema": {"type": "string"},
+    "formatVersion": {"const": 1},
+    "description": {"type": "string", "minLength": 1},
+    "dimensions": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/dimension"}},
+    "prefixes": {"description": "SI prefixes: each letter and its exact factor.", "type": "object", "propertyNames": {"pattern": "^[a-zA-Z]$"}, "additionalProperties": {"$ref": "#/$defs/factor"}},
+    "units": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/unit"}},
+    "currencies": {"description": "Every ISO 4217 code a quantity may carry, mapped to its minor unit: the decimal places an amount converted by a rate is held at.", "type": "object", "propertyNames": {"pattern": "^[A-Z]{3}$"}, "additionalProperties": {"type": "integer", "minimum": 0, "maximum": 4}},
+    "display": {
+      "type": "object",
+      "required": ["systems", "regions"],
+      "additionalProperties": false,
+      "properties": {
+        "systems": {
+          "description": "Per units.system value, the unit each unit is shown in under auto. A unit not listed is shown as it is.",
+          "type": "object",
+          "required": ["metric", "us", "uk"],
+          "additionalProperties": false,
+          "properties": {"metric": {"$ref": "#/$defs/map"}, "us": {"$ref": "#/$defs/map"}, "uk": {"$ref": "#/$defs/map"}}
+        },
+        "regions": {"description": "Per region, an ISO 3166 alpha-2 code, the energy units shown in another unit under auto. A region not listed shows each energy unit as it is.", "type": "object", "propertyNames": {"pattern": "^[A-Z]{2}$"}, "additionalProperties": {"$ref": "#/$defs/map"}}
+      }
+    }
+  },
+  "$defs": {
+    "id": {"description": "A unit ID: no space, not starting with a digit, a sign or a point.", "type": "string", "pattern": "^[^\\s0-9+.\\-][^\\s]*$"},
+    "factor": {"description": "An exact rational: a decimal, or two integers joined by a slash.", "type": "string", "pattern": "^(0|[1-9][0-9]*)(\\.[0-9]+|/[1-9][0-9]*)?$"},
+    "map": {"type": "object", "additionalProperties": {"$ref": "#/$defs/id"}},
+    "dimension": {
+      "type": "object",
+      "required": ["name"],
+      "additionalProperties": false,
+      "properties": {
+        "name": {"type": "string", "pattern": "^[a-z]+$"},
+        "base": {"description": "The unit every factor of the dimension is relative to. A variable dimension has none.", "type": "string", "minLength": 1},
+        "affine": {"description": "Values add only as differences.", "const": true},
+        "variable": {"description": "Units have no fixed factors; an amount carries its rate.", "const": true}
+      },
+      "oneOf": [{"required": ["base"]}, {"required": ["variable"]}]
+    },
+    "unit": {
+      "type": "object",
+      "required": ["id"],
+      "additionalProperties": false,
+      "properties": {
+        "id": {"$ref": "#/$defs/id"},
+        "dimension": {"description": "A base dimension the unit belongs to.", "type": "string", "pattern": "^[a-z]+$"},
+        "expr": {"description": "A unit expression of other units the unit is a multiple of.", "type": "string", "minLength": 1},
+        "factor": {"description": "The unit in its dimension's base, or in units of expr; default 1.", "$ref": "#/$defs/factor"},
+        "offset": {"description": "For an affine unit alone: base = value × factor + offset.", "$ref": "#/$defs/factor"},
+        "aliases": {"type": "array", "minItems": 1, "items": {"type": "string", "minLength": 1}},
+        "prefixes": {"description": "The unit takes the SI prefixes.", "const": true}
+      },
+      "oneOf": [{"required": ["dimension", "factor"]}, {"required": ["expr"]}]
+    }
+  }
+}

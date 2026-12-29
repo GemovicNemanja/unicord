@@ -1,0 +1,12 @@
+{
+  "formatVersion": 1,
+  "description": "Schema samples for the collection frontmatter.",
+  "schema": "../collection.schema.json",
+  "cases": [
+    {"name": "minimal", "covers": "the required keys", "input": {"json": {"unicord": 1, "type": "collection", "id": "00000000-0000-4000-8000-000000000001", "name": "things"}}, "expected": {"valid": true}},
+    {"name": "full", "covers": "every collection key", "input": {"json": {"unicord": 1, "type": "collection", "id": "00000000-0000-4000-8000-000000000001", "name": "things", "former_names": ["objects"], "title": "Things", "icon": "box", "color": "teal", "archived": "2026-12-01", "template": "basics/items-list@1", "item_title": "Thing", "fields": {"maker": {"kind": "text"}, "year": {"kind": "count", "min": 1900}}, "children": {"parts": {"fields": {"part": {"kind": "text"}}}}, "computed": {"parts_used": "count(parts)"}, "define": {"half(x)": "x / 2"}, "option_sets": {"forms": ["short", "long"]}, "units": {"box": {"dimension": "count"}}, "convert": {"1 box": "12 count"}, "item_units": true, "sensitivity": "normal", "revision": 2, "changes": [{"revision": 2, "date": "2026-12-20", "note": "Adds year."}], "tags": ["kept"]}}, "expected": {"valid": true}},
+    {"name": "no-name", "covers": "name is required", "input": {"json": {"unicord": 1, "type": "collection", "id": "00000000-0000-4000-8000-000000000001"}}, "expected": {"valid": false, "pointer": ""}},
+    {"name": "tracker-key", "covers": "a tracker's key is not a collection's", "input": {"json": {"unicord": 1, "type": "collection", "id": "00000000-0000-4000-8000-000000000001", "name": "things", "goals": {}}}, "expected": {"valid": false, "pointer": "/goals"}},
+    {"name": "item-units-not-boolean", "covers": "item_units is a boolean", "input": {"json": {"unicord": 1, "type": "collection", "id": "00000000-0000-4000-8000-000000000001", "name": "things", "item_units": "yes"}}, "expected": {"valid": false, "pointer": "/item_units"}}
+  ]
+}

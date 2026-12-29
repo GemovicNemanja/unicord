@@ -1,0 +1,11 @@
+{
+  "formatVersion": 1,
+  "description": "Schema samples for the function catalogue.",
+  "schema": "../functions.schema.json",
+  "cases": [
+    {"name": "two-functions", "covers": "functions with their marks", "input": {"json": {"formatVersion": 1, "description": "Functions.", "functions": [{"name": "now", "family": "dates", "signature": "now()", "meaning": "The instant.", "notIn": ["row", "entry", "item"]}, {"name": "entries", "family": "collections", "signature": "entries(@slug)", "meaning": "Entries.", "readsData": true}]}}, "expected": {"valid": true}},
+    {"name": "unknown-family", "covers": "a family is one of the families", "input": {"json": {"formatVersion": 1, "description": "Functions.", "functions": [{"name": "now", "family": "time", "signature": "now()", "meaning": "The instant.", "notIn": ["row", "entry", "item"]}, {"name": "entries", "family": "collections", "signature": "entries(@slug)", "meaning": "Entries.", "readsData": true}]}}, "expected": {"valid": false, "pointer": "/functions/0/family"}},
+    {"name": "reads-data-false", "covers": "readsData is only written true", "input": {"json": {"formatVersion": 1, "description": "Functions.", "functions": [{"name": "now", "family": "dates", "signature": "now()", "meaning": "The instant.", "notIn": ["row", "entry", "item"]}, {"name": "entries", "family": "collections", "signature": "entries(@slug)", "meaning": "Entries.", "readsData": false}]}}, "expected": {"valid": false, "pointer": "/functions/1/readsData"}},
+    {"name": "without-meaning", "covers": "each function has a meaning", "input": {"json": {"formatVersion": 1, "description": "Functions.", "functions": [{"name": "now", "family": "dates", "signature": "now()", "notIn": ["row", "entry", "item"]}, {"name": "entries", "family": "collections", "signature": "entries(@slug)", "meaning": "Entries.", "readsData": true}]}}, "expected": {"valid": false, "pointer": "/functions/0"}}
+  ]
+}

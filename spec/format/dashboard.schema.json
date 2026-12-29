@@ -1,0 +1,90 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Unicord dashboard, format version 1",
+  "description": "The frontmatter of dashboards/<name>.md with the shared and identity members of header.schema.json; $defs/panel is one panel. dashboard.md states what a schema cannot: which keys go together, references and resolution.",
+  "type": "object",
+  "required": ["unicord", "type", "id", "name"],
+  "additionalProperties": false,
+  "properties": {
+    "unicord": {"$ref": "header.schema.json#/$defs/version"},
+    "type": {"const": "dashboard"},
+    "aliases": {"$ref": "header.schema.json#/$defs/strings"},
+    "cssclasses": {"$ref": "header.schema.json#/$defs/strings"},
+    "tags": {"$ref": "header.schema.json#/$defs/strings"},
+    "metadata": {"type": "object"},
+    "id": {"$ref": "header.schema.json#/$defs/id"},
+    "name": {"$ref": "header.schema.json#/$defs/slug"},
+    "former_names": {"type": "array", "items": {"$ref": "header.schema.json#/$defs/slug"}},
+    "title": {"$ref": "tracker.schema.json#/$defs/text"},
+    "icon": {"$ref": "tracker.schema.json#/$defs/text"},
+    "description": {"$ref": "tracker.schema.json#/$defs/text"},
+    "period": {"$ref": "#/$defs/span"},
+    "order": {"type": "integer"},
+    "panels": {"type": "array", "items": {"$ref": "#/$defs/panel"}},
+    "template": {"$ref": "tracker.schema.json#/properties/template"}
+  },
+  "$defs": {
+    "span": {
+      "oneOf": [
+        {"enum": ["day", "week", "month", "quarter", "year", "lifetime"]},
+        {"type": "object", "required": ["from", "to"], "additionalProperties": false, "properties": {"from": {"$ref": "tracker.schema.json#/$defs/date"}, "to": {"$ref": "tracker.schema.json#/$defs/date"}}},
+        {"type": "object", "required": ["rolling"], "additionalProperties": false, "properties": {"rolling": {"type": "string", "pattern": "^[1-9][0-9]*d$"}}},
+        {"type": "object", "required": ["every_days", "anchor"], "additionalProperties": false, "properties": {"every_days": {"type": "integer", "minimum": 1}, "anchor": {"$ref": "tracker.schema.json#/$defs/date"}}}
+      ]
+    },
+    "slugs": {"type": "array", "minItems": 1, "items": {"$ref": "header.schema.json#/$defs/slug"}},
+    "panel": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "tracker": {"$ref": "header.schema.json#/$defs/slug"},
+        "trackers": {"$ref": "#/$defs/slugs"},
+        "tag": {"$ref": "tracker.schema.json#/$defs/text"},
+        "formula": {"$ref": "tracker.schema.json#/$defs/expression"},
+        "field": {"$ref": "tracker.schema.json#/$defs/path"},
+        "chart": {"description": "A chart; one this version does not draw is drawn as number (dashboard.md, Panels).", "type": "string", "pattern": "^[a-z][a-z0-9_]*$"},
+        "period": {"$ref": "#/$defs/span"},
+        "week_start": {"$ref": "tracker.schema.json#/$defs/weekday"},
+        "year_start": {"$ref": "tracker.schema.json#/$defs/monthDay"},
+        "bucket": {"enum": ["day", "week", "month", "quarter", "year"]},
+        "window": {"type": "integer", "minimum": 1},
+        "stat": {"oneOf": [{"$ref": "tracker.schema.json#/$defs/reducer"}, {"enum": ["streak", "consistency", "records", "firsts", "pace"]}]},
+        "where": {"$ref": "tracker.schema.json#/$defs/where"},
+        "group_by": {
+          "anyOf": [
+            {"const": "none"},
+            {"$ref": "tracker.schema.json#/$defs/path"},
+            {"type": "object", "required": ["path", "weight"], "additionalProperties": false, "properties": {"path": {"$ref": "tracker.schema.json#/$defs/path"}, "weight": {"$ref": "tracker.schema.json#/$defs/expression"}}},
+            {"type": "object", "required": ["expr"], "additionalProperties": false, "properties": {"expr": {"$ref": "tracker.schema.json#/$defs/expression"}}}
+          ]
+        },
+        "goal": {"$ref": "tracker.schema.json#/$defs/id-word"},
+        "compare": {"enum": ["none", "previous_period", "same_period_last_year"]},
+        "trend": {"$ref": "tracker.schema.json#/$defs/view/properties/trend"},
+        "ahead": {"type": "integer", "minimum": 1},
+        "size": {"enum": ["s", "m", "l", "xl"]},
+        "span": {"type": "integer", "minimum": 1, "maximum": 12},
+        "on": {"type": "array", "minItems": 1, "uniqueItems": true, "items": {"enum": ["menu", "window", "widget"]}},
+        "show": {"type": "array", "minItems": 1, "uniqueItems": true, "items": {"enum": ["streak", "remaining", "pace", "coverage", "delta", "n", "best", "today", "plan"]}},
+        "label": {"$ref": "tracker.schema.json#/$defs/text"},
+        "marks": {"type": "array", "minItems": 1, "items": {"type": "object", "required": ["value"], "additionalProperties": false, "properties": {"value": {"$ref": "tracker.schema.json#/$defs/target"}, "label": {"$ref": "tracker.schema.json#/$defs/text"}}}},
+        "source": {"oneOf": [{"enum": ["entries", "days", "partitions", "due"]}, {"type": "string", "pattern": "^items\\([a-z][a-z0-9-]{0,62}\\)$"}, {"type": "object", "required": ["rows"], "additionalProperties": false, "properties": {"rows": {"$ref": "tracker.schema.json#/$defs/path"}}}]},
+        "columns": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "oneOf": [
+              {"type": "object", "required": ["field"], "additionalProperties": false, "properties": {"id": {"$ref": "tracker.schema.json#/$defs/path"}, "field": {"$ref": "tracker.schema.json#/$defs/path"}, "stat": {"$ref": "tracker.schema.json#/$defs/reducer"}, "label": {"$ref": "tracker.schema.json#/$defs/text"}}},
+              {"type": "object", "required": ["id", "expr"], "additionalProperties": false, "properties": {"id": {"$ref": "tracker.schema.json#/$defs/name"}, "expr": {"$ref": "tracker.schema.json#/$defs/expression"}, "label": {"$ref": "tracker.schema.json#/$defs/text"}}},
+              {"type": "object", "required": ["rank"], "additionalProperties": false, "properties": {"rank": {"const": true}, "label": {"$ref": "tracker.schema.json#/$defs/text"}}}
+            ]
+          }
+        },
+        "having": {"$ref": "tracker.schema.json#/$defs/expression"},
+        "sort": {"oneOf": [{"$ref": "#/$defs/sortKey"}, {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/sortKey"}}]},
+        "limit": {"type": "integer", "minimum": 1, "maximum": 1000}
+      }
+    },
+    "sortKey": {"type": "string", "pattern": "^[a-z][a-z0-9_]*(\\.[a-z][a-z0-9_]*)* (asc|desc)$"}
+  }
+}

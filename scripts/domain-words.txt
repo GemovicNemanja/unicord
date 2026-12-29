@@ -1,0 +1,31 @@
+# Words that only ever name a domain. `make conventions` refuses each one, and its plural, as a
+# whole word in Swift sources, spec JSON and spec tables (PLAN.md §4.1). Templates and fixtures are
+# exempt; `scripts/domain-word-report.sh` also reports spec prose and fixtures before a Format sign-off.
+# Words Unicord's own vocabulary also uses (run, page, book, sleep, dose, subject, cycle) are not
+# here. Neither is pace: goal pace is a generic engine term (PLAN.md §6.5).
+# A reviewed exception goes in scripts/domain-words-allow.txt with its reason.
+bodyweight
+calorie
+cardio
+country
+e1rm
+epley
+exercise
+food
+glucose
+handicap
+insulin
+kcal
+lunar
+meal
+medication
+mood
+moon
+nutrient
+plant
+prayer
+protein
+recipe
+rpe
+vehicle
+workout

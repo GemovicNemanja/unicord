@@ -1,0 +1,21 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Unicord log, format version 1",
+  "description": "The frontmatter of a log, trackers/<folder>/<period>.<device>.md, with the shared members of header.schema.json. log.md states what a schema cannot: how the members relate to the path and to the tracker, and the body.",
+  "type": "object",
+  "required": ["unicord", "type", "tracker", "period", "device", "tz", "rollover"],
+  "additionalProperties": false,
+  "properties": {
+    "unicord": {"$ref": "header.schema.json#/$defs/version"},
+    "type": {"const": "log"},
+    "aliases": {"$ref": "header.schema.json#/$defs/strings"},
+    "cssclasses": {"$ref": "header.schema.json#/$defs/strings"},
+    "tags": {"$ref": "header.schema.json#/$defs/strings"},
+    "metadata": {"type": "object"},
+    "tracker": {"description": "The id of the tracker the log belongs to.", "$ref": "header.schema.json#/$defs/id"},
+    "period": {"description": "The month or the year the log holds, equal to its file name's.", "type": "string", "pattern": "^[0-9]{4}(-(0[1-9]|1[0-2]))?$"},
+    "device": {"description": "The slug of the one device that writes the log, equal to its file name's.", "type": "string", "pattern": "^[a-z]+-[0-9a-f]{4}$"},
+    "tz": {"description": "The IANA time zone the log's clocks are read in.", "type": "string", "pattern": "^[A-Za-z][A-Za-z0-9_+-]*(/[A-Za-z0-9_+-]+)*$"},
+    "rollover": {"description": "The clock the log's logical days start at.", "$ref": "tracker.schema.json#/$defs/clock"}
+  }
+}

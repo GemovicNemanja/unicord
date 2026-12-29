@@ -1,0 +1,441 @@
+# Unicord settings. You and your agents may edit this file; Unicord reads it
+# each time it is saved, and a setting set to a value it cannot use keeps the
+# value it had.
+# A setting marked Protected takes effect at once only when it makes Unicord
+# stricter. A looser value waits until you allow it in Unicord, under Needs you.
+# What a tracker means, such as its unit, goals and schedule, lives in its own
+# file under trackers/, and a value set there beats the setting here.
+
+app:
+  # Whether Unicord starts when you log in to this Mac, so its menu bar icon is
+  # always there.
+  # Example: false, to start Unicord yourself when you want it.
+  # Default true: you log and check progress from the menu bar, so it should be
+  # there without a thought.
+  open_at_login: true
+
+  # What Unicord does when a new release is out: install installs it, notify
+  # tells you and waits, and never stops looking. Looking for a release is the
+  # only network request Unicord makes.
+  # Example: never, on a Mac that must make no network requests.
+  # Default notify: you hear about every fix, and the app never changes under
+  # you without your say.
+  check_for_updates: notify
+
+data:
+  # Whether entry lines written straight into a log file, by you or by an agent,
+  # get an ID and provenance added, so they can be edited, undone and traced
+  # like any other entry. Unicord never touches a file while you are still
+  # editing it.
+  # Example: false, when another tool owns your log files and must find them
+  # unchanged.
+  # Default true: an adopted line can be undone and shows who wrote it; a line
+  # without an ID can only be read.
+  adopt_hand_lines: true
+
+time:
+  # When a new day starts, as "HH:MM". An entry before this time counts toward
+  # the day before. Each log file keeps the start it was created with, so a
+  # change never moves past entries. A tracker's own day.rollover beats it.
+  # Example: "00:00", to start days at midnight like a calendar.
+  # Default "04:00": what you log after midnight, before you sleep, belongs to
+  # the evening before.
+  day_starts_at: "04:00"
+
+  # The first day of the week, for weekly goals, week charts and week streaks. A
+  # tracker's, goal's or panel's own week_start beats it.
+  # Example: sunday, to match a calendar whose weeks start on Sunday.
+  # Default from your Mac's region when this file was made (monday): weeks match
+  # your Mac's calendar, and the value is written out so a change of region
+  # never moves your weeks.
+  week_starts_on: monday
+
+  # Which time zone decides the day of a new entry while you travel:
+  # where_you_are uses this Mac's current zone, and home_zone the zone written
+  # into the log file when it was started.
+  # You can also set it for one tracker, under trackers.
+  # Example: home_zone, to keep every day on home time during a trip.
+  # Default where_you_are: a day is what you lived where you were; travel days
+  # simply run shorter or longer.
+  logical_day_zone: where_you_are
+
+  # Whether Unicord shows times on a 24-hour or a 12-hour clock; system follows
+  # your Mac.
+  # Example: 24h, to see 21:40 whatever your Mac's region uses.
+  # Default system: Unicord then reads like the rest of your Mac.
+  clock: system
+
+units:
+  # The unit system that fills every units setting left at auto. Entries keep
+  # the unit they were written in; this changes only how values are shown.
+  # Example: us, to see every dimension in US customary units.
+  # Default from your Mac's region when this file was made (metric): values read
+  # in the units you already think in, and the value is written out so every
+  # device shows the same.
+  system: metric
+
+  # The unit masses are shown in: auto, which takes the unit units.system gives,
+  # or a mass unit from Unicord's unit table. A field's own display unit beats
+  # it.
+  # Example: the ID of a mass unit in Unicord's unit table, to see every mass in
+  # that unit.
+  # Default auto: one choice in units.system sets every dimension at once.
+  mass: auto
+
+  # The unit volumes are shown in: auto, which takes the unit units.system
+  # gives, or a volume unit from Unicord's unit table. A field's own display
+  # unit beats it.
+  # Example: the ID of a volume unit in Unicord's unit table, to see every
+  # volume in that unit.
+  # Default auto: one choice in units.system sets every dimension at once.
+  volume: auto
+
+  # The unit energy is shown in: auto, which takes the unit Unicord's unit table
+  # gives your Mac's region, or an energy unit from that table. A field's own
+  # display unit beats it.
+  # Example: the ID of an energy unit in Unicord's unit table, to see every
+  # energy value in that unit.
+  # Default from your Mac's region when this file was made (auto): values read
+  # in the unit your region uses, and the value is written out so every device
+  # shows the same.
+  energy: auto
+
+  # The unit lengths are shown in: auto, which takes the unit units.system
+  # gives, or a length unit from Unicord's unit table. A field's own display
+  # unit beats it.
+  # Example: the ID of a length unit in Unicord's unit table, to see every
+  # length in that unit.
+  # Default auto: one choice in units.system sets every dimension at once.
+  length: auto
+
+menu_bar:
+  # Which dashboard the menu shows, by its name in dashboards/, or none.
+  # Creating the first dashboard sets it; deleting the one shown moves it to the
+  # first remaining dashboard, or back to none.
+  # Example: morning, to show the dashboard saved as dashboards/morning.md.
+  # Default none: the menu stays a plain menu until you have a dashboard;
+  # Unicord never makes one up.
+  dashboard: none
+
+  # The menu bar icon: glyph is the still Unicord horn, and progress fills its
+  # bands as today's due trackers are done. No number is ever drawn on it.
+  # Example: progress, to see today's progress at a glance.
+  # Default glyph: a still icon sits quietly beside the others.
+  icon: glyph
+
+  # What puts a dot on the menu bar icon: needs_you (pending entries, requests
+  # and problems) and due (a tracker due today and not yet done). An empty list
+  # shows no dot.
+  # Example: [needs_you, due], to be nudged by trackers due today as well.
+  # Default [needs_you]: the dot means something needs you; a tracker that is
+  # merely due waits in the menu.
+  badge_for: [needs_you]
+
+  # How many Today rows the menu shows before the rest fold into a count, while
+  # it shows a dashboard. 0 hides Today.
+  # Example: 10, when many trackers are due each day.
+  # Default 6: six rows fit with the dashboard still in view.
+  today_max_rows: 6
+
+  # How many recent entries the menu lists, each with its time and who wrote it,
+  # while it shows a dashboard. 0 hides the list.
+  # Example: 0, to keep the menu to Today and the dashboard.
+  # Default 3: three are enough to see what you or an agent just logged.
+  recent_entries: 3
+
+  # The menu's width in points: 368, or 440 for wider panels.
+  # Example: 440, on a large display.
+  # Default 368: it fits two small panels side by side on every display.
+  width_pt: 368
+
+shortcuts:
+  # The keyboard shortcut that opens the quick-log panel from any app: one to
+  # four modifiers from cmd, ctrl, option and shift, then a letter, a digit, f1
+  # to f20 or space, joined by +; or none. Setup asks you for it.
+  # Example: "ctrl+option+l", to log without reaching for the mouse.
+  # Default none: a shortcut is yours to choose, and none takes no key away from
+  # another app.
+  quick_log: none
+
+quick_log:
+  # How many seconds Logged and its Undo button stay after a one-tap or quick
+  # log. 0 shows no Undo button.
+  # Example: 15, if you often notice a slip a little late.
+  # Default 8: eight seconds is long enough to catch a slip and short enough to
+  # stay out of the way.
+  undo_seconds: 8
+
+widgets:
+  # After how many hours without fresh data a widget says when it was last
+  # updated and offers no buttons.
+  # Example: 3, if Unicord often runs for only part of the day.
+  # Default 1: a widget never shows old numbers as if they were current.
+  stale_after_hours: 1
+
+timers:
+  # After how many hours a running timer asks whether it is still running, in
+  # Needs you and as a notification.
+  # You can also set it for one tracker, under trackers.
+  # Example: 48, for a tracker whose sessions run for days.
+  # Default 16: a timer still running after sixteen hours was almost always left
+  # on.
+  max_open_hours: 16
+
+reminders:
+  # Whether a tracker reminds you at reminders.times, skipping a reminder as
+  # reminders.skip_when says.
+  # You can also set it for one tracker, under trackers.
+  # Example: true, for one tracker, to be reminded about that tracker only.
+  # Default false: reminders you did not ask for become noise, so you turn on
+  # the few you want.
+  enabled: false
+
+  # The times of day a reminder may fire, each as "HH:MM".
+  # You can also set it for one tracker, under trackers.
+  # Example: ["09:00", "20:00"], for a morning and an evening reminder.
+  # Default ["20:00"]: an evening reminder still leaves time to log the day.
+  times: ["20:00"]
+
+  # When a reminder is skipped: logged, once the tracker has an entry that day
+  # from anyone, agents included; goal_met, once every goal of the tracker is
+  # met for the period.
+  # You can also set it for one tracker, under trackers.
+  # Example: goal_met, for a tracker you log several times a day.
+  # Default logged: a reminder about something already done is noise.
+  skip_when: logged
+
+  # How many minutes after a reminder it comes again while reminders.skip_when
+  # does not hold, until a slot's window or the day ends. 0 reminds once.
+  # You can also set it for one tracker, under trackers.
+  # Example: 30, for one tracker, to be reminded until you log it.
+  # Default 0: one reminder is enough for most things, so you choose the few
+  # that repeat.
+  repeat_minutes: 0
+
+notifications:
+  # Hours when Unicord shows no reminder or notification, as "HH:MM-HH:MM",
+  # which may cross midnight, or none. A tracker can opt out in its own file,
+  # and an urgent rule still notifies.
+  # Example: "23:00-06:30", to match your own nights.
+  # Default "22:00-07:00": nothing from Unicord should wake you.
+  quiet_hours: "22:00-07:00"
+
+review:
+  # Whether entries waiting for your review count toward totals, goals and
+  # streaks before you confirm them. Charts always show them faded.
+  # You can also set it for one tracker, under trackers.
+  # Example: true, for a tracker whose pending entries you trust before you
+  # review them.
+  # Default false: an entry counts once you have seen it.
+  pending_counts_toward_goals: false
+
+judgement:
+  # Whether a new goal's first period, which starts partway through, is judged.
+  # not_judged shows it without a verdict and leaves it out of rates and
+  # streaks.
+  # You can also set it for one tracker, under trackers.
+  # Example: judged, to count a goal's first week like any other.
+  # Default not_judged: a goal set on a Thursday should not start with a missed
+  # week.
+  first_partial_period: not_judged
+
+  # Whether entries added later for a past day count toward streaks:
+  # count_marked counts them and marks them as added later, and ignore leaves
+  # them out.
+  # You can also set it for one tracker, under trackers.
+  # Example: ignore, if a streak should hold only what you logged on the day.
+  # Default count_marked: forgetting to log is not the same as not doing it, and
+  # the mark keeps the streak honest.
+  backfills_in_streaks: count_marked
+
+  # Whether excused days lower an at_least target for the period in proportion.
+  # at_most limits are never lowered.
+  # You can also set it for one tracker, under trackers.
+  # Example: none, to judge every target as written.
+  # Default at_least: an excused day should not count against a weekly target.
+  prorate_excused: at_least
+
+  # How fast the consistency score forgets: auto fits the half-life to how often
+  # a tracker is due, or a number of days from 2 to 365. A tracker's own
+  # consistency.half_life_days beats it.
+  # You can also set it for one tracker, under trackers.
+  # Example: "30", to weigh the last month most.
+  # Default auto: a tracker due daily and one due weekly each get a score that
+  # moves at their own pace.
+  consistency_half_life: auto
+
+agents:
+  # What agents may do with your trackers through Unicord: hidden (they see
+  # nothing), read, append (also log new entries and fix their own recent ones)
+  # or read_write (also change anyone's entries).
+  # You can also set it for one tracker, under trackers, or for one agent, under
+  # clients.
+  # Example: read, for one tracker, so agents can see it but never log to it.
+  # Default append: a new agent can log for you, while older entries and other
+  # writers' entries stay yours.
+  # Protected: a stricter value takes effect when you save; a looser one waits
+  # until you allow it in Unicord.
+  access: append
+
+  # Whether agents may create and change trackers, collections, templates,
+  # dashboards and library items, and change settings that are not protected.
+  # You can also set it for one agent, under clients.
+  # Example: false, for one agent that should only log.
+  # Default true: setting things up is most of what you ask an agent to do.
+  # Protected: a stricter value takes effect when you save; a looser one waits
+  # until you allow it in Unicord.
+  define: true
+
+  # Which agent entries wait for your review before they count: all, estimates
+  # (entries marked as estimated) or none. A tracker's own review combines with
+  # it, and the stricter wins.
+  # You can also set it for one tracker, under trackers, or for one agent, under
+  # clients.
+  # Example: all, for one agent, while you learn to trust it.
+  # Default none: every agent entry shows who wrote it and can be undone, so
+  # review is for the agents and trackers you choose.
+  # Protected: a stricter value takes effect when you save; a looser one waits
+  # until you allow it in Unicord.
+  review: none
+
+  # The same levels as agents.access, for trackers marked sensitive. hidden
+  # means an agent cannot tell such a tracker exists.
+  # You can also set it for one tracker, under trackers, or for one agent, under
+  # clients.
+  # Example: read, for the one agent you trust with them.
+  # Default hidden: what you mark sensitive stays between you and Unicord until
+  # you decide otherwise.
+  # Protected: a stricter value takes effect when you save; a looser one waits
+  # until you allow it in Unicord.
+  access_to_sensitive: hidden
+
+  # How many hours an agent may still edit or delete its own entry without
+  # asking. Older entries wait for your approval.
+  # You can also set it for one agent, under clients.
+  # Example: 2, so an agent can fix only what it just wrote.
+  # Default 24: a day is long enough for an agent to fix its own mistake in the
+  # same conversation.
+  # Protected: a stricter value takes effect when you save; a looser one waits
+  # until you allow it in Unicord.
+  past_begins_after_hours: 24
+
+  # The most entries one agent call may write. A value for one agent can only
+  # lower it.
+  # You can also set it for one agent, under clients.
+  # Example: 500, to let an agent bring in a long history in fewer calls.
+  # Default 50: a slip in one call stays small and easy to undo.
+  max_entries_per_call: 50
+
+mcp:
+  # Whether unicord mcp serves agents at all. Off, every agent call is refused.
+  # Example: false, to cut every agent off at once.
+  # Default true: agents are how most trackers get set up, and the agents
+  # settings decide what each may do.
+  # Protected: a stricter value takes effect when you save; a looser one waits
+  # until you allow it in Unicord.
+  enabled: true
+
+privacy:
+  # Whether the values of trackers marked sensitive are blurred in the menu and
+  # the window until you reveal them.
+  # You can also set it for one tracker, under trackers.
+  # Example: never, on a Mac whose screen only you ever see.
+  # Default always: a glance over your shoulder should not show what you marked
+  # sensitive.
+  # Protected: a stricter value takes effect when you save; a looser one waits
+  # until you allow it in Unicord.
+  blur_sensitive: always
+
+  # How trackers marked sensitive appear in widgets and controls: left_out keeps
+  # their data out of widgets entirely, blurred shows them blurred, and shown
+  # shows them.
+  # You can also set it for one tracker, under trackers.
+  # Example: blurred, to keep a sensitive tracker's widget in place without
+  # showing its values.
+  # Default left_out: widgets sit on the desktop, where anyone passing can read
+  # them.
+  # Protected: a stricter value takes effect when you save; a looser one waits
+  # until you allow it in Unicord.
+  sensitive_in_widgets: left_out
+
+history:
+  # How many days of change history Unicord keeps: what undo and the record of
+  # who changed what can reach.
+  # Example: 1095, to keep three years of history.
+  # Default 400: a little over a year reaches any change since the same day last
+  # year.
+  # Protected: a stricter value takes effect when you save; a looser one waits
+  # until you allow it in Unicord.
+  keep_days: 400
+
+backups:
+  # Whether Unicord saves a zip of your data folder on this Mac once a day.
+  # Example: false, if another backup already copies the folder.
+  # Default true: a daily copy costs little and saves the folder from a bad day.
+  # Protected: a stricter value takes effect when you save; a looser one waits
+  # until you allow it in Unicord.
+  daily_snapshots: true
+
+  # How many daily backups are kept.
+  # Example: 30, to keep a month of daily backups.
+  # Default 14: two weeks of daily copies covers a mistake noticed late.
+  # Protected: a stricter value takes effect when you save; a looser one waits
+  # until you allow it in Unicord.
+  keep_daily: 14
+
+  # How many weekly backups are kept, beyond the daily ones.
+  # Example: 26, to keep half a year of weekly backups.
+  # Default 8: two months of weekly copies reach past the daily ones.
+  # Protected: a stricter value takes effect when you save; a looser one waits
+  # until you allow it in Unicord.
+  keep_weekly: 8
+
+  # How many monthly backups are kept, beyond the weekly ones.
+  # Example: 36, to keep three years of monthly backups.
+  # Default 12: a year of monthly copies reaches far back for little space.
+  # Protected: a stricter value takes effect when you save; a looser one waits
+  # until you allow it in Unicord.
+  keep_monthly: 12
+
+# Read only by agents: what an agent writes into a new file. A changed value
+# never changes a file already written.
+authoring:
+  # The log_period an agent writes into a new tracker: how much time each of its
+  # log files holds.
+  # Example: year, if most of your trackers get a few entries a week.
+  # Default month: a month per file keeps each file small enough to read and
+  # edit by hand.
+  log_period: month
+
+  # Whether an agent turns streaks on in a new tracker.
+  # Example: true, if streaks keep you going.
+  # Default false: streaks spur some people on and weigh on others, so you opt
+  # in.
+  streaks: false
+
+  # The review an agent writes into a new tracker: none, agents (agent entries
+  # wait for your review) or all (every entry does).
+  # Example: agents, to review what agents log into the trackers they create.
+  # Default none: you can see and undo every agent entry, so review is for the
+  # trackers you choose.
+  review: none
+
+  # Whether an agent adds a new tracker's panel to the dashboard the menu shows.
+  # ask asks you first, and with no dashboard yet it asks before creating one.
+  # Example: always, to see every new tracker in the menu at once.
+  # Default ask: the menu is yours to arrange.
+  add_to_menu_dashboard: ask
+
+# Settings for one tracker go under trackers, by the tracker's name, and
+# settings for one agent under clients, by the name Connect gave it. Each keeps
+# its section, and only a setting whose comment says so can be set there:
+#
+# trackers:
+#   <tracker>:
+#     reminders:
+#       enabled: true
+#
+# clients:
+#   <agent>:
+#     agents:
+#       access: read

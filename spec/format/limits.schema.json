@@ -1,0 +1,31 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Unicord format limits, format version 1",
+  "description": "The format's limits. A value at the limit is accepted, and one past it is reported with the limit's code or, with truncates, cut short and said so. Names are unique.",
+  "type": "object",
+  "required": ["formatVersion", "description", "limits"],
+  "additionalProperties": false,
+  "properties": {
+    "$schema": { "type": "string" },
+    "formatVersion": { "const": 1 },
+    "description": { "type": "string", "minLength": 1 },
+    "limits": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["name", "value", "unit", "meaning"],
+        "additionalProperties": false,
+        "properties": {
+          "name": { "type": "string", "pattern": "^[a-z][a-z0-9]*(_[a-z0-9]+)*$" },
+          "value": { "type": "integer", "minimum": 1 },
+          "unit": { "description": "What the value counts.", "enum": ["bytes", "levels", "fields", "rows", "keys", "items", "defines", "nodes", "actions", "entries", "rules", "values", "records", "goals", "versions", "days", "elements", "groups", "buckets", "characters", "minutes"] },
+          "code": { "description": "The diagnostic code, or for a call the error code, past the limit.", "type": "string", "pattern": "^[a-z][a-z0-9]*(_[a-z0-9]+)*$" },
+          "truncates": { "description": "Past the limit the result is cut short and says so, with no code.", "const": true },
+          "meaning": { "type": "string", "minLength": 1 }
+        },
+        "oneOf": [{ "required": ["code"] }, { "required": ["truncates"] }]
+      }
+    }
+  }
+}

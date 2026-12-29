@@ -1,0 +1,89 @@
+{
+  "formatVersion": 1,
+  "description": "Samples of the data folder pointer.",
+  "schema": "../data-folder.schema.json",
+  "cases": [
+    {
+      "name": "plain-bookmark",
+      "covers": "a pointer with a plain bookmark",
+      "input": {
+        "json": {
+          "format_version": 1,
+          "path": "/Volumes/Archive/Unicord",
+          "bookmark": "Ym9va21hcmsgYnl0ZXM=",
+          "bookmark_kind": "plain",
+          "chosen_at": "2026-12-16T21:40:00.000Z"
+        }
+      },
+      "expected": {
+        "valid": true
+      }
+    },
+    {
+      "name": "security-scoped-bookmark",
+      "covers": "a pointer with a security-scoped bookmark",
+      "input": {
+        "json": {
+          "format_version": 1,
+          "path": "/Volumes/Archive/Unicord",
+          "bookmark": "Ym9va21hcmsgYnl0ZXM=",
+          "bookmark_kind": "security_scoped",
+          "chosen_at": "2026-12-16T21:40:00.000Z"
+        }
+      },
+      "expected": {
+        "valid": true
+      }
+    },
+    {
+      "name": "relative-path",
+      "covers": "the path is absolute",
+      "input": {
+        "json": {
+          "format_version": 1,
+          "path": "Unicord",
+          "bookmark": "Ym9va21hcmsgYnl0ZXM=",
+          "bookmark_kind": "plain",
+          "chosen_at": "2026-12-16T21:40:00.000Z"
+        }
+      },
+      "expected": {
+        "valid": false,
+        "pointer": "/path"
+      }
+    },
+    {
+      "name": "bookmark-missing",
+      "covers": "every pointer carries a bookmark",
+      "input": {
+        "json": {
+          "format_version": 1,
+          "path": "/Volumes/Archive/Unicord",
+          "bookmark_kind": "plain",
+          "chosen_at": "2026-12-16T21:40:00.000Z"
+        }
+      },
+      "expected": {
+        "valid": false,
+        "pointer": ""
+      }
+    },
+    {
+      "name": "newer-version",
+      "covers": "a newer format version is not version 1",
+      "input": {
+        "json": {
+          "format_version": 2,
+          "path": "/Volumes/Archive/Unicord",
+          "bookmark": "Ym9va21hcmsgYnl0ZXM=",
+          "bookmark_kind": "plain",
+          "chosen_at": "2026-12-16T21:40:00.000Z"
+        }
+      },
+      "expected": {
+        "valid": false,
+        "pointer": "/format_version"
+      }
+    }
+  ]
+}

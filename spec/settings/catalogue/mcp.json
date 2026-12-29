@@ -1,0 +1,21 @@
+{
+  "formatVersion": 1,
+  "description": "The MCP server agents connect to.",
+  "keys": [
+    {
+      "key": "mcp.enabled",
+      "class": "protected",
+      "combine": "strictest",
+      "type": {"kind": "boolean"},
+      "default": true,
+      "stricter": false,
+      "scopes": ["global"],
+      "comment": {
+        "what": "Whether unicord mcp serves agents at all. Off, every agent call is refused.",
+        "example": "false, to cut every agent off at once.",
+        "why": "agents are how most trackers get set up, and the agents settings decide what each may do."
+      },
+      "test": "mcpEnabledIsHonoured"
+    }
+  ]
+}

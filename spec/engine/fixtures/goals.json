@@ -1,0 +1,190 @@
+{
+  "formatVersion": 1,
+  "description": "Goals judged period by period: what is left inside an open period, credit, targets in a file's own units, and days met in a week (goals.md).",
+  "cases": [
+    {
+      "name": "at-most-counts-down-so-far",
+      "covers": "goals.md, inside an open period: an at_most goal stays open and says what is left of its target, a missing value leaving all of it, and is missed at once past it",
+      "input": {
+        "json": {
+          "clock": { "now": "2026-12-16T14:30:00+01:00", "zone": "Europe/Belgrade" },
+          "trackers": {
+            "intake": "value: {kind: choice, options: [coffee, espresso, tea], open: true}\nfields:\n  caffeine: {kind: quantity, unit: mg}\nprimary: caffeine\npolarity: limit\ncreated: 2026-12-01\ngoals:\n  caffeine:\n    - {from: 2026-12-01, period: day, field: caffeine, at_most: 400}\n"
+          },
+          "logs": { "intake": { "2026-12-16": ["08:10 coffee caffeine=95", "10:30 espresso caffeine=63"] } }
+        }
+      },
+      "query": { "call": "goal", "tracker": "intake", "goal": "caffeine", "range": ["2026-12-16", "2026-12-16"] },
+      "expected": {
+        "periods": [
+          {
+            "start": "2026-12-16",
+            "end": "2026-12-16",
+            "state": "open",
+            "value": { "q": 158, "unit": "mg" },
+            "target": { "q": 400, "unit": "mg" },
+            "remaining": { "q": 242, "unit": "mg" },
+            "credit": 1
+          }
+        ]
+      },
+      "variants": [
+        {
+          "name": "past-the-limit",
+          "logs": {
+            "intake": {
+              "2026-12-16": [
+                "08:10 coffee caffeine=95",
+                "10:30 espresso caffeine=63",
+                "12:00 coffee caffeine=95",
+                "13:00 coffee caffeine=95",
+                "14:00 tea caffeine=80"
+              ]
+            }
+          },
+          "expected": {
+            "periods": [
+              { "state": "missed", "value": { "q": 428, "unit": "mg" }, "remaining": { "q": -28, "unit": "mg" } }
+            ]
+          }
+        },
+        {
+          "name": "nothing-yet-leaves-the-whole-limit",
+          "logs": { "intake": null },
+          "expected": { "periods": [{ "state": "open", "value": null, "remaining": { "q": 400, "unit": "mg" } }] }
+        },
+        {
+          "name": "met-once-the-day-closes",
+          "clock": { "now": "2026-12-17T09:00:00+01:00", "zone": "Europe/Belgrade" },
+          "expected": {
+            "periods": [
+              {
+                "state": "met",
+                "value": { "q": 158, "unit": "mg" },
+                "remaining": { "q": 242, "unit": "mg" },
+                "credit": 1
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "at-least-says-what-is-left",
+      "covers": "goals.md, inside an open period: an at_least goal says how far its value is below the target, never less than nothing, with its credit",
+      "input": {
+        "json": {
+          "clock": { "now": "2026-12-16T14:20:00+01:00", "zone": "Europe/Belgrade" },
+          "trackers": {
+            "water": "value: {kind: quantity, unit: mL}\ncreated: 2026-12-01\ngoals:\n  daily:\n    - {from: 2026-12-01, period: day, at_least: 2000}\n"
+          },
+          "logs": { "water": { "2026-12-16": ["07:48 500 mL", "12:30 250 mL"] } }
+        }
+      },
+      "query": { "call": "goal", "tracker": "water", "goal": "daily", "range": ["2026-12-16", "2026-12-16"] },
+      "expected": {
+        "periods": [
+          {
+            "state": "open",
+            "value": { "q": 750, "unit": "mL" },
+            "remaining": { "q": 1250, "unit": "mL" },
+            "credit": 0.375
+          }
+        ]
+      },
+      "variants": [
+        {
+          "name": "reached",
+          "logs": { "water": { "2026-12-16": ["07:48 500 mL", "12:30 1.75 L"] } },
+          "expected": {
+            "periods": [
+              {
+                "state": "met",
+                "value": { "q": 2250, "unit": "mL" },
+                "remaining": { "q": 0, "unit": "mL" },
+                "credit": 1
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "own-units-in-values-and-targets",
+      "covers": "goals.md, targets in a file's own units: a value and a target written in a unit the tracker defines convert to the judged value's unit",
+      "input": {
+        "json": {
+          "clock": { "now": "2026-12-16T18:00:00+01:00", "zone": "Europe/Belgrade" },
+          "trackers": {
+            "water": "value: {kind: quantity, unit: mL}\nunits: {glass: \"250 mL\"}\ncreated: 2026-12-01\ngoals:\n  daily:\n    - {from: 2026-12-01, period: day, at_least: \"8 glass\"}\n"
+          },
+          "logs": { "water": { "2026-12-16": ["08:00 1 glass", "09:00 500 mL"] } }
+        }
+      },
+      "query": { "call": "goal", "tracker": "water", "goal": "daily", "range": ["2026-12-16", "2026-12-16"] },
+      "expected": {
+        "periods": [
+          {
+            "state": "open",
+            "value": { "q": 750, "unit": "mL" },
+            "target": { "q": 2000, "unit": "mL" },
+            "remaining": { "q": 1250, "unit": "mL" }
+          }
+        ]
+      },
+      "variants": [
+        {
+          "name": "value-in-the-own-unit",
+          "trackers": {
+            "water": "value: {kind: quantity, unit: glass}\nunits: {glass: \"250 mL\"}\ncreated: 2026-12-01\ngoals:\n  daily:\n    - {from: 2026-12-01, period: day, at_least: 8}\n"
+          },
+          "expected": {
+            "periods": [
+              {
+                "state": "open",
+                "value": { "q": 3, "unit": "glass" },
+                "target": { "q": 8, "unit": "glass" },
+                "remaining": { "q": 5, "unit": "glass" }
+              }
+            ]
+          }
+        },
+        {
+          "name": "built-in-units-alone",
+          "trackers": {
+            "water": "value: {kind: quantity, unit: mL}\ncreated: 2026-12-01\ngoals:\n  daily:\n    - {from: 2026-12-01, period: day, at_least: 2000}\n"
+          },
+          "logs": { "water": { "2026-12-16": ["09:00 500 mL"] } },
+          "expected": { "periods": [{ "state": "open", "value": { "q": 500, "unit": "mL" } }] }
+        }
+      ]
+    },
+    {
+      "name": "days-met-in-a-week",
+      "covers": "goals.md, days met in a week: a day goal judged for each day of a week gives the days met so far; a closed day without a value is missed, today is open and later days are future",
+      "input": {
+        "json": {
+          "clock": { "now": "2026-12-18T09:00:00+01:00", "zone": "Europe/Belgrade" },
+          "trackers": {
+            "intake": "value: {kind: quantity, dimension: volume, unit: mL}\ngoals:\n  daily: [{from: 2026-12-01, period: day, at_least: 2000}]\ncreated: 2026-12-01\n"
+          },
+          "logs": {
+            "intake": { "2026-12-14": ["09:00 2500"], "2026-12-15": ["09:00 1000"], "2026-12-17": ["09:00 2100"] }
+          }
+        }
+      },
+      "query": { "call": "goal", "tracker": "intake", "goal": "daily", "range": ["2026-12-14", "2026-12-20"] },
+      "expected": {
+        "periods": [
+          { "start": "2026-12-14", "state": "met" },
+          { "start": "2026-12-15", "state": "missed" },
+          { "start": "2026-12-16", "state": "missed" },
+          { "start": "2026-12-17", "state": "met" },
+          { "start": "2026-12-18", "state": "open" },
+          { "start": "2026-12-19", "state": "future" },
+          { "start": "2026-12-20", "state": "future" }
+        ]
+      }
+    }
+  ]
+}

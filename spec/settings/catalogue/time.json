@@ -1,0 +1,63 @@
+{
+  "formatVersion": 1,
+  "description": "Where days and weeks start, the time zone that decides a day, and the clock.",
+  "keys": [
+    {
+      "key": "time.day_starts_at",
+      "class": "preference",
+      "combine": "most_specific",
+      "type": {"kind": "text", "maxLength": 5, "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$"},
+      "default": "04:00",
+      "scopes": ["global"],
+      "comment": {
+        "what": "When a new day starts, as \"HH:MM\". An entry before this time counts toward the day before. Each log file keeps the start it was created with, so a change never moves past entries. A tracker's own day.rollover beats it.",
+        "example": "\"00:00\", to start days at midnight like a calendar.",
+        "why": "what you log after midnight, before you sleep, belongs to the evening before."
+      },
+      "test": "timeDayStartsAtIsHonoured",
+      "former": ["day.rollover"]
+    },
+    {
+      "key": "time.week_starts_on",
+      "class": "preference",
+      "combine": "most_specific",
+      "type": {"kind": "enum", "values": ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"]},
+      "default": "monday",
+      "scopes": ["global"],
+      "comment": {
+        "what": "The first day of the week, for weekly goals, week charts and week streaks. A tracker's, goal's or panel's own week_start beats it.",
+        "example": "sunday, to match a calendar whose weeks start on Sunday.",
+        "why": "weeks match your Mac's calendar, and the value is written out so a change of region never moves your weeks."
+      },
+      "test": "timeWeekStartsOnIsHonoured"
+    },
+    {
+      "key": "time.logical_day_zone",
+      "class": "preference",
+      "combine": "most_specific",
+      "type": {"kind": "enum", "values": ["where_you_are", "home_zone"]},
+      "default": "where_you_are",
+      "scopes": ["global", "tracker"],
+      "comment": {
+        "what": "Which time zone decides the day of a new entry while you travel: where_you_are uses this Mac's current zone, and home_zone the zone written into the log file when it was started.",
+        "example": "home_zone, to keep every day on home time during a trip.",
+        "why": "a day is what you lived where you were; travel days simply run shorter or longer."
+      },
+      "test": "timeLogicalDayZoneIsHonoured"
+    },
+    {
+      "key": "time.clock",
+      "class": "preference",
+      "combine": "most_specific",
+      "type": {"kind": "enum", "values": ["system", "24h", "12h"]},
+      "default": "system",
+      "scopes": ["global"],
+      "comment": {
+        "what": "Whether Unicord shows times on a 24-hour or a 12-hour clock; system follows your Mac.",
+        "example": "24h, to see 21:40 whatever your Mac's region uses.",
+        "why": "Unicord then reads like the rest of your Mac."
+      },
+      "test": "timeClockIsHonoured"
+    }
+  ]
+}

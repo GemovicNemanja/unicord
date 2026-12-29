@@ -1,0 +1,164 @@
+{
+  "formatVersion": 1,
+  "description": "Which daily backups retention keeps: the newest keep_daily backups, the newest backup of each of the newest keep_weekly ISO weeks that hold one, and the newest of each of the newest keep_monthly calendar months that hold one. The input's dates are the folder's backups; expected.keep lists the ones kept, ascending.",
+  "cases": [
+    {
+      "name": "twenty-days-defaults",
+      "covers": "the default limits over twenty consecutive days: fourteen dailies, the newest of each earlier week and month",
+      "input": {
+        "json": {
+          "dates": [
+            "2026-11-27",
+            "2026-11-28",
+            "2026-11-29",
+            "2026-11-30",
+            "2026-12-01",
+            "2026-12-02",
+            "2026-12-03",
+            "2026-12-04",
+            "2026-12-05",
+            "2026-12-06",
+            "2026-12-07",
+            "2026-12-08",
+            "2026-12-09",
+            "2026-12-10",
+            "2026-12-11",
+            "2026-12-12",
+            "2026-12-13",
+            "2026-12-14",
+            "2026-12-15",
+            "2026-12-16"
+          ],
+          "keep_daily": 14,
+          "keep_weekly": 8,
+          "keep_monthly": 12
+        }
+      },
+      "expected": {
+        "keep": [
+          "2026-11-29",
+          "2026-11-30",
+          "2026-12-03",
+          "2026-12-04",
+          "2026-12-05",
+          "2026-12-06",
+          "2026-12-07",
+          "2026-12-08",
+          "2026-12-09",
+          "2026-12-10",
+          "2026-12-11",
+          "2026-12-12",
+          "2026-12-13",
+          "2026-12-14",
+          "2026-12-15",
+          "2026-12-16"
+        ]
+      }
+    },
+    {
+      "name": "monthly-limit-reached",
+      "covers": "more months than keep_monthly: the oldest months go even when a weekly or daily slot is free",
+      "input": {
+        "json": {
+          "dates": [
+            "2025-09-15",
+            "2025-10-15",
+            "2025-11-15",
+            "2025-12-15",
+            "2026-01-15",
+            "2026-02-15",
+            "2026-03-15",
+            "2026-04-15",
+            "2026-05-15",
+            "2026-06-15",
+            "2026-07-15",
+            "2026-08-15",
+            "2026-09-15",
+            "2026-10-15",
+            "2026-11-15",
+            "2026-12-14",
+            "2026-12-15",
+            "2026-12-16"
+          ],
+          "keep_daily": 14,
+          "keep_weekly": 8,
+          "keep_monthly": 12
+        }
+      },
+      "expected": {
+        "keep": [
+          "2026-01-15",
+          "2026-02-15",
+          "2026-03-15",
+          "2026-04-15",
+          "2026-05-15",
+          "2026-06-15",
+          "2026-07-15",
+          "2026-08-15",
+          "2026-09-15",
+          "2026-10-15",
+          "2026-11-15",
+          "2026-12-14",
+          "2026-12-15",
+          "2026-12-16"
+        ]
+      }
+    },
+    {
+      "name": "small-limits-week-spans-months",
+      "covers": "a week that spans two months keeps its newest backup, and each month keeps its own newest",
+      "input": {
+        "json": {
+          "dates": [
+            "2026-08-03",
+            "2026-09-30",
+            "2026-10-01",
+            "2026-11-14",
+            "2026-11-16",
+            "2026-11-22",
+            "2026-12-15",
+            "2026-12-16"
+          ],
+          "keep_daily": 2,
+          "keep_weekly": 2,
+          "keep_monthly": 3
+        }
+      },
+      "expected": {
+        "keep": [
+          "2026-10-01",
+          "2026-11-22",
+          "2026-12-15",
+          "2026-12-16"
+        ]
+      }
+    },
+    {
+      "name": "iso-week-crosses-year",
+      "covers": "an ISO week that starts in one year and ends in the next is one week",
+      "input": {
+        "json": {
+          "dates": [
+            "2026-12-28",
+            "2026-12-29",
+            "2026-12-30",
+            "2026-12-31",
+            "2027-01-01",
+            "2027-01-02",
+            "2027-01-03",
+            "2027-01-04"
+          ],
+          "keep_daily": 1,
+          "keep_weekly": 2,
+          "keep_monthly": 1
+        }
+      },
+      "expected": {
+        "keep": [
+          "2027-01-03",
+          "2027-01-04"
+        ]
+      }
+    }
+  ]
+}

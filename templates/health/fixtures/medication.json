@@ -1,0 +1,13 @@
+{
+  "formatVersion": 1,
+  "description": "What the medication template's examples give: template cases (spec/engine/fixtures.md, Template cases).",
+  "cases": [
+    {
+      "name": "taken-is-true",
+      "covers": "fields.md, kinds: a check's done is true and is reduced by any, so the day it was taken is true and a day without a line is missing",
+      "input": { "json": { "clock": { "now": "2026-12-17T09:00:00+01:00", "zone": "Europe/Belgrade" }, "params": { "medicine": "First medicine" }, "examples": { "2026-12-16": [1] } } },
+      "query": { "call": "series", "tracker": "medication", "path": "value", "period": "day", "range": ["2026-12-16", "2026-12-17"] },
+      "expected": { "days": { "2026-12-16": true, "2026-12-17": null } }
+    }
+  ]
+}

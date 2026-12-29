@@ -1,0 +1,235 @@
+{
+  "formatVersion": 1,
+  "description": "Empty-day defaults, entry weighting, windowed counts, sessions split across the rollover, partition binding and the all value, and universes with archived items and filtered firsts (aggregation.md).",
+  "cases": [
+    {
+      "name": "empty-day-defaults",
+      "covers": "aggregation.md, empty days: zero only on a limit tracker whose primary is reduced by sum or count; an open today is never filled (UST A15; OD-12; F-1)",
+      "input": {
+        "json": {
+          "clock": { "now": "2026-12-17T09:00:00+01:00", "zone": "Europe/Belgrade" },
+          "trackers": { "limit": "value: {kind: count}\npolarity: limit\naggregate: sum\ncreated: 2026-12-14\n" },
+          "logs": { "limit": { "2026-12-14": ["10:00 3"], "2026-12-16": ["10:00 2"] } }
+        }
+      },
+      "query": { "call": "series", "tracker": "limit", "path": "value", "period": "day", "range": ["2026-12-14", "2026-12-17"] },
+      "expected": { "days": { "2026-12-14": 3, "2026-12-15": 0, "2026-12-16": 2, "2026-12-17": null } },
+      "variants": [
+        {
+          "name": "build-polarity-stays-missing",
+          "trackers": { "limit": "value: {kind: count}\npolarity: build\naggregate: sum\ncreated: 2026-12-14\n" },
+          "expected": { "days": { "2026-12-15": null } }
+        },
+        {
+          "name": "scale-primary-stays-missing",
+          "trackers": { "limit": "value: {kind: scale, min: 1, max: 5}\npolarity: limit\ncreated: 2026-12-14\n" },
+          "expected": { "days": { "2026-12-15": null } }
+        },
+        {
+          "name": "mean-primary-stays-missing",
+          "trackers": { "limit": "value: {kind: count}\npolarity: limit\naggregate: mean\ncreated: 2026-12-14\n" },
+          "expected": { "days": { "2026-12-15": null } }
+        },
+        {
+          "name": "written-zero",
+          "trackers": { "limit": "value: {kind: scale, min: 1, max: 5}\npolarity: limit\nday: {empty: zero}\ncreated: 2026-12-14\n" },
+          "expected": { "days": { "2026-12-15": 0, "2026-12-17": null } }
+        }
+      ]
+    },
+    {
+      "name": "entry-weighting",
+      "covers": "aggregation.md, weighting: weight entry counts each entry once in the bucket mean; the default counts each day once (UST A26)",
+      "input": {
+        "json": {
+          "clock": { "now": "2026-12-21T09:00:00+01:00", "zone": "Europe/Belgrade" },
+          "settings": { "time.week_starts_on": "mon" },
+          "trackers": {
+            "reading": "value: {kind: quantity, dimension: dimensionless}\naggregate:\n  value: {day: mean, period: mean, weight: entry}\ncreated: 2026-12-14\n"
+          },
+          "logs": { "reading": { "2026-12-14": ["08:00 4", "12:00 6", "18:00 8"], "2026-12-15": ["08:00 2"] } }
+        }
+      },
+      "query": { "call": "series", "tracker": "reading", "path": "value", "period": "week", "range": ["2026-12-14", "2026-12-20"] },
+      "expected": { "buckets": [{ "start": "2026-12-14", "end": "2026-12-20", "state": "closed", "value": 5 }] },
+      "variants": [
+        {
+          "name": "days-weigh-the-same",
+          "trackers": {
+            "reading": "value: {kind: quantity, dimension: dimensionless}\naggregate:\n  value: {day: mean, period: mean}\ncreated: 2026-12-14\n"
+          },
+          "expected": { "buckets": [{ "value": 4 }] }
+        }
+      ]
+    },
+    {
+      "name": "windowed-count-counts-days",
+      "covers": "aggregation.md, windowed counts: count(pred, n) counts days; entries are counted with count(each(entries)[pred]) (UST A26)",
+      "input": {
+        "json": {
+          "clock": { "now": "2026-12-21T09:00:00+01:00", "zone": "Europe/Belgrade" },
+          "trackers": {
+            "reading": "value: {kind: quantity, dimension: dimensionless}\naggregate:\n  value: {day: mean, period: mean}\ncreated: 2026-12-08\n"
+          },
+          "logs": { "reading": { "2026-12-14": ["08:00 4", "12:00 6", "18:00 8"], "2026-12-15": ["08:00 2"] } }
+        }
+      },
+      "query": {
+        "call": "evaluate",
+        "tracker": "reading",
+        "level": "day",
+        "date": "2026-12-14",
+        "formulas": { "days": "count(value >= 5, 7)", "entries": "count(each(entries)[value >= 5])" }
+      },
+      "expected": { "values": { "days": 1, "entries": 2 } }
+    },
+    {
+      "name": "split-session",
+      "covers": "aggregation.md, sessions across the rollover: attribute_to split divides dur and sum-reduced paths by active time, the session is present on both days, other paths stay on the heading's day (UST A24)",
+      "input": {
+        "json": {
+          "clock": { "now": "2026-12-17T09:00:00+01:00", "zone": "Europe/Belgrade" },
+          "settings": { "time.week_starts_on": "mon" },
+          "trackers": {
+            "session": "timing: session\nfields:\n  dist: {kind: quantity, unit: km, aggregate: sum}\n  effort: {kind: scale, min: 1, max: 10, aggregate: mean}\nday: {attribute_to: split}\ncreated: 2026-12-14\n"
+          },
+          "logs": { "session": { "2026-12-15": ["03:00..05:00 dist=4km effort=6"] } }
+        }
+      },
+      "query": { "call": "series", "tracker": "session", "path": "dist", "period": "day", "range": ["2026-12-15", "2026-12-16"] },
+      "expected": { "days": { "2026-12-15": { "q": 2, "unit": "km" }, "2026-12-16": { "q": 2, "unit": "km" } } },
+      "variants": [
+        {
+          "name": "duration-split",
+          "query": { "call": "series", "tracker": "session", "path": "dur", "period": "day", "range": ["2026-12-15", "2026-12-16"] },
+          "expected": { "days": { "2026-12-15": { "q": 60, "unit": "min" }, "2026-12-16": { "q": 60, "unit": "min" } } }
+        },
+        {
+          "name": "mean-stays-on-the-heading-day",
+          "query": { "call": "series", "tracker": "session", "path": "effort", "period": "day", "range": ["2026-12-15", "2026-12-16"] },
+          "expected": { "days": { "2026-12-15": 6, "2026-12-16": null } }
+        },
+        {
+          "name": "present-on-both-days",
+          "query": { "call": "evaluate", "tracker": "session", "level": "period", "period": "week", "date": "2026-12-15", "formulas": { "days": "distinct_days(dur)" } },
+          "expected": { "values": { "days": 2 } }
+        },
+        {
+          "name": "attributed-to-the-start",
+          "trackers": {
+            "session": "timing: session\nfields:\n  dist: {kind: quantity, unit: km, aggregate: sum}\n  effort: {kind: scale, min: 1, max: 10, aggregate: mean}\nday: {attribute_to: start}\ncreated: 2026-12-14\n"
+          },
+          "expected": { "days": { "2026-12-15": { "q": 4, "unit": "km" }, "2026-12-16": null } }
+        }
+      ]
+    },
+    {
+      "name": "partition-name-bound-without-entries",
+      "covers": "aggregation.md, partitions: the partition's name is bound to its item in a bucket without entries; a metric that reads it defaults its all value to sum (UST A04, A05)",
+      "input": {
+        "json": {
+          "clock": { "now": "2026-12-21T09:00:00+01:00", "zone": "Europe/Belgrade" },
+          "settings": { "time.week_starts_on": "mon" },
+          "collections": {
+            "boxes": { "definition": "fields:\n  every: {kind: count}\n", "items": { "a": "every: 3\n", "b": "every: 7\n" } }
+          },
+          "trackers": {
+            "care": "fields:\n  box: {kind: link, to: boxes, positional: true}\npartition_by: box\nmetrics:\n  interval: {formula: \"box.every\"}\ncreated: 2026-12-14\n"
+          },
+          "logs": { "care": { "2026-12-14": ["09:00 [[a]]"] } }
+        }
+      },
+      "query": { "call": "series", "tracker": "care", "path": "interval", "period": "week", "range": ["2026-12-14", "2026-12-20"], "partition": "b" },
+      "expected": { "buckets": [{ "start": "2026-12-14", "end": "2026-12-20", "value": 7 }] },
+      "variants": [
+        {
+          "name": "all-defaults-to-sum",
+          "query": { "call": "series", "tracker": "care", "path": "interval", "period": "week", "range": ["2026-12-14", "2026-12-20"], "partition": "all" },
+          "expected": { "buckets": [{ "value": 10 }] }
+        }
+      ]
+    },
+    {
+      "name": "all-value-of-a-partitioned-metric",
+      "covers": "aggregation.md, the all value: recompute evaluates over every partition's entries; a reducer rollup reduces per-partition results and leaves out null ones as coverage (UST A05)",
+      "input": {
+        "json": {
+          "clock": { "now": "2026-12-21T09:00:00+01:00", "zone": "Europe/Belgrade" },
+          "settings": { "time.week_starts_on": "mon" },
+          "trackers": {
+            "teams": "value: {kind: count}\nfields:\n  tries: {kind: count}\n  team: {kind: choice, options: [red, blue, green]}\npartition_by: team\nmetrics:\n  rate: {formula: \"sum(value) / sum(tries)\"}\ncreated: 2026-12-14\n"
+          },
+          "logs": { "teams": { "2026-12-14": ["10:00 1 tries=4 team=red", "11:00 6 tries=8 team=blue"] } }
+        }
+      },
+      "query": { "call": "series", "tracker": "teams", "path": "rate", "period": "week", "range": ["2026-12-14", "2026-12-20"], "partition": "all" },
+      "expected": { "buckets": [{ "value": 0.583333333333333 }] },
+      "variants": [
+        {
+          "name": "mean-of-partitions",
+          "trackers": {
+            "teams": "value: {kind: count}\nfields:\n  tries: {kind: count}\n  team: {kind: choice, options: [red, blue, green]}\npartition_by: team\nmetrics:\n  rate: {formula: \"sum(value) / sum(tries)\", rollup: mean}\ncreated: 2026-12-14\n"
+          },
+          "expected": { "buckets": [{ "value": 0.5, "coverage": { "partitions": [2, 3] } }] }
+        },
+        {
+          "name": "one-partition",
+          "query": { "call": "series", "tracker": "teams", "path": "rate", "period": "week", "range": ["2026-12-14", "2026-12-20"], "partition": "red" },
+          "expected": { "buckets": [{ "value": 0.25 }] }
+        },
+        {
+          "name": "partition-without-data",
+          "query": { "call": "series", "tracker": "teams", "path": "rate", "period": "week", "range": ["2026-12-14", "2026-12-20"], "partition": "green" },
+          "expected": { "buckets": [{ "value": null }] }
+        }
+      ]
+    },
+    {
+      "name": "archived-item-leaves-universe",
+      "covers": "aggregation.md, universes and firsts: an archived item leaves the universe for periods after its archive date; distinct_ever with a filter counts first appearances among matching entries (UST A35)",
+      "input": {
+        "json": {
+          "clock": { "now": "2027-01-04T09:00:00+01:00", "zone": "Europe/Belgrade" },
+          "collections": {
+            "places": {
+              "definition": "fields:\n  code: {kind: count}\n",
+              "items": { "p1": "code: 1\n", "p2": "code: 2\n", "p3": "code: 3\n", "p4": "code: 4\narchived: 2026-11-15\n" }
+            }
+          },
+          "trackers": {
+            "visits": "fields:\n  place: {kind: link, to: places, positional: true}\n  mode: {kind: choice, options: [a, b]}\ncreated: 2026-10-01\ngoals:\n  seen:\n    - {from: 2026-10-01, period: month, measure: distinct, field: place, universe: places, at_least: 3}\n"
+          },
+          "logs": {
+            "visits": {
+              "2026-10-05": ["10:00 [[p1]] mode=b"],
+              "2026-10-06": ["10:00 [[p4]] mode=b"],
+              "2026-12-05": ["10:00 [[p1]] mode=a", "11:00 [[p3]] mode=a"]
+            }
+          }
+        }
+      },
+      "query": { "call": "goal", "tracker": "visits", "goal": "seen", "range": ["2026-10-01", "2026-12-31"] },
+      "expected": {
+        "periods": [
+          { "start": "2026-10-01", "end": "2026-10-31", "state": "missed", "value": 2, "of": 4 },
+          {},
+          { "start": "2026-12-01", "end": "2026-12-31", "state": "missed", "value": 2, "of": 3 }
+        ]
+      },
+      "variants": [
+        {
+          "name": "filtered-firsts",
+          "query": {
+            "call": "evaluate",
+            "tracker": "visits",
+            "level": "period",
+            "period": "month",
+            "date": "2026-12-05",
+            "formulas": { "firsts": "distinct_ever(place)", "filtered": "distinct_ever(place[mode == 'a'])" }
+          },
+          "expected": { "values": { "firsts": 1, "filtered": 2 } }
+        }
+      ]
+    }
+  ]
+}

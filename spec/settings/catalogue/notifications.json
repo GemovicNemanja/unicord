@@ -1,0 +1,20 @@
+{
+  "formatVersion": 1,
+  "description": "Every notification Unicord shows.",
+  "keys": [
+    {
+      "key": "notifications.quiet_hours",
+      "class": "preference",
+      "combine": "most_specific",
+      "type": {"kind": "text", "maxLength": 11, "pattern": "^(none|([01][0-9]|2[0-3]):[0-5][0-9]-([01][0-9]|2[0-3]):[0-5][0-9])$"},
+      "default": "22:00-07:00",
+      "scopes": ["global"],
+      "comment": {
+        "what": "Hours when Unicord shows no reminder or notification, as \"HH:MM-HH:MM\", which may cross midnight, or none. A tracker can opt out in its own file, and an urgent rule still notifies.",
+        "example": "\"23:00-06:30\", to match your own nights.",
+        "why": "nothing from Unicord should wake you."
+      },
+      "test": "notificationsQuietHoursIsHonoured"
+    }
+  ]
+}

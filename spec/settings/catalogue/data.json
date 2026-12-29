@@ -1,0 +1,20 @@
+{
+  "formatVersion": 1,
+  "description": "How Unicord treats the files in the data folder.",
+  "keys": [
+    {
+      "key": "data.adopt_hand_lines",
+      "class": "preference",
+      "combine": "most_specific",
+      "type": {"kind": "boolean"},
+      "default": true,
+      "scopes": ["global"],
+      "comment": {
+        "what": "Whether entry lines written straight into a log file, by you or by an agent, get an ID and provenance added, so they can be edited, undone and traced like any other entry. Unicord never touches a file while you are still editing it.",
+        "example": "false, when another tool owns your log files and must find them unchanged.",
+        "why": "an adopted line can be undone and shows who wrote it; a line without an ID can only be read."
+      },
+      "test": "dataAdoptHandLinesIsHonoured"
+    }
+  ]
+}

@@ -1,0 +1,20 @@
+{
+  "formatVersion": 1,
+  "description": "Widgets on the desktop and in Notification Center.",
+  "keys": [
+    {
+      "key": "widgets.stale_after_hours",
+      "class": "preference",
+      "combine": "most_specific",
+      "type": {"kind": "integer", "minimum": 1, "maximum": 48},
+      "default": 1,
+      "scopes": ["global"],
+      "comment": {
+        "what": "After how many hours without fresh data a widget says when it was last updated and offers no buttons.",
+        "example": "3, if Unicord often runs for only part of the day.",
+        "why": "a widget never shows old numbers as if they were current."
+      },
+      "test": "widgetsStaleAfterHoursIsHonoured"
+    }
+  ]
+}

@@ -1,0 +1,305 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Unicord tool schemas",
+  "description": "The input and output schema of every tool in surface.json, and the result envelope every output schema follows. An input that holds only type object, or an output that is only the envelope, is a skeleton: the pull request that builds the tool's operation replaces it with the tool's full schema (README.md, Tool schemas).",
+  "$defs": {
+    "envelope": {
+      "description": "What every tool returns, on success and on failure, in both protocol eras: its structuredContent, mirrored as one JSON text block. Absent members are omitted, never null.",
+      "type": "object",
+      "required": [
+        "ok"
+      ],
+      "properties": {
+        "ok": {
+          "type": "boolean"
+        }
+      },
+      "if": {
+        "properties": {
+          "ok": {
+            "const": true
+          }
+        }
+      },
+      "then": {
+        "$ref": "#/$defs/success"
+      },
+      "else": {
+        "$ref": "#/$defs/failure"
+      }
+    },
+    "success": {
+      "type": "object",
+      "required": [
+        "ok",
+        "result"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "ok": {
+          "const": true
+        },
+        "result": {
+          "description": "The tool's result; each tool's output schema states its members.",
+          "type": "object"
+        },
+        "truncated": {
+          "description": "Present when a list stopped at a whole row before the response budget.",
+          "type": "object",
+          "required": [
+            "next_cursor",
+            "omitted"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "next_cursor": {
+              "description": "Opaque; bound to the tool and arguments that made it, and valid for 10 minutes.",
+              "type": "string",
+              "minLength": 1
+            },
+            "omitted": {
+              "description": "How many rows the result left out.",
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        }
+      }
+    },
+    "failure": {
+      "type": "object",
+      "required": [
+        "ok",
+        "error"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "ok": {
+          "const": false
+        },
+        "error": {
+          "$ref": "#/$defs/error"
+        }
+      }
+    },
+    "error": {
+      "type": "object",
+      "required": [
+        "code",
+        "message",
+        "retryable"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "code": {
+          "description": "A code of errors.json.",
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9]*(_[a-z0-9]+)*$",
+          "maxLength": 64
+        },
+        "message": {
+          "description": "The code's message in errors.json, the same every time.",
+          "type": "string",
+          "minLength": 1
+        },
+        "field": {
+          "description": "A JSON pointer into the call's arguments, at the argument the error is about.",
+          "type": "string",
+          "pattern": "^(/([^~/]|~[01])*)*$"
+        },
+        "retryable": {
+          "description": "The code's retryable in errors.json.",
+          "type": "boolean"
+        },
+        "next_step": {
+          "description": "The repair, when there is one: a sentence to say to the person, or a tool and the arguments to call it with.",
+          "type": "object",
+          "minProperties": 1,
+          "additionalProperties": false,
+          "properties": {
+            "say": {
+              "type": "string",
+              "minLength": 1
+            },
+            "tool": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9]*(_[a-z0-9]+)*$",
+              "maxLength": 64
+            },
+            "arguments": {
+              "type": "object"
+            }
+          }
+        },
+        "details": {
+          "description": "Data about this occurrence, valid against the code's details schema in errors.json; absent for a code without one.",
+          "type": "object"
+        },
+        "diagnostics": {
+          "description": "Format diagnostics, in Keel's diagnostic shape with codes from the format's registry, when a write would leave an invalid file.",
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object"
+          }
+        }
+      }
+    },
+    "guidance_get_input": {
+      "type": "object"
+    },
+    "guidance_get_output": {
+      "$ref": "#/$defs/envelope"
+    },
+    "status_input": {
+      "type": "object"
+    },
+    "status_output": {
+      "$ref": "#/$defs/envelope"
+    },
+    "tracker_list_input": {
+      "type": "object"
+    },
+    "tracker_list_output": {
+      "$ref": "#/$defs/envelope"
+    },
+    "tracker_show_input": {
+      "type": "object"
+    },
+    "tracker_show_output": {
+      "$ref": "#/$defs/envelope"
+    },
+    "tracker_create_input": {
+      "type": "object"
+    },
+    "tracker_create_output": {
+      "$ref": "#/$defs/envelope"
+    },
+    "tracker_update_input": {
+      "type": "object"
+    },
+    "tracker_update_output": {
+      "$ref": "#/$defs/envelope"
+    },
+    "entry_record_input": {
+      "type": "object"
+    },
+    "entry_record_output": {
+      "$ref": "#/$defs/envelope"
+    },
+    "entry_list_input": {
+      "type": "object"
+    },
+    "entry_list_output": {
+      "$ref": "#/$defs/envelope"
+    },
+    "entry_update_input": {
+      "type": "object"
+    },
+    "entry_update_output": {
+      "$ref": "#/$defs/envelope"
+    },
+    "entry_delete_input": {
+      "type": "object"
+    },
+    "entry_delete_output": {
+      "$ref": "#/$defs/envelope"
+    },
+    "query_series_input": {
+      "type": "object"
+    },
+    "query_series_output": {
+      "$ref": "#/$defs/envelope"
+    },
+    "dashboard_show_input": {
+      "type": "object"
+    },
+    "dashboard_show_output": {
+      "$ref": "#/$defs/envelope"
+    },
+    "dashboard_update_input": {
+      "type": "object"
+    },
+    "dashboard_update_output": {
+      "$ref": "#/$defs/envelope"
+    },
+    "library_find_input": {
+      "type": "object"
+    },
+    "library_find_output": {
+      "$ref": "#/$defs/envelope"
+    },
+    "library_upsert_input": {
+      "type": "object"
+    },
+    "library_upsert_output": {
+      "$ref": "#/$defs/envelope"
+    },
+    "undo_input": {
+      "type": "object"
+    },
+    "undo_output": {
+      "$ref": "#/$defs/envelope"
+    },
+    "problem_list_input": {
+      "type": "object"
+    },
+    "problem_list_output": {
+      "$ref": "#/$defs/envelope"
+    },
+    "problem_fix_input": {
+      "type": "object"
+    },
+    "problem_fix_output": {
+      "$ref": "#/$defs/envelope"
+    },
+    "settings_show_input": {
+      "type": "object"
+    },
+    "settings_show_output": {
+      "$ref": "#/$defs/envelope"
+    },
+    "settings_update_input": {
+      "type": "object"
+    },
+    "settings_update_output": {
+      "$ref": "#/$defs/envelope"
+    },
+    "request_create_input": {
+      "type": "object"
+    },
+    "request_create_output": {
+      "$ref": "#/$defs/envelope"
+    },
+    "collection_update_input": {
+      "type": "object"
+    },
+    "collection_update_output": {
+      "$ref": "#/$defs/envelope"
+    },
+    "template_list_input": {
+      "type": "object"
+    },
+    "template_list_output": {
+      "$ref": "#/$defs/envelope"
+    },
+    "template_show_input": {
+      "type": "object"
+    },
+    "template_show_output": {
+      "$ref": "#/$defs/envelope"
+    },
+    "template_update_input": {
+      "type": "object"
+    },
+    "template_update_output": {
+      "$ref": "#/$defs/envelope"
+    },
+    "registry_update_input": {
+      "type": "object"
+    },
+    "registry_update_output": {
+      "$ref": "#/$defs/envelope"
+    }
+  }
+}

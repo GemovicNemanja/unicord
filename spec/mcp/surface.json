@@ -1,0 +1,422 @@
+{
+  "formatVersion": 1,
+  "description": "The tools unicord mcp offers every agent, in the order tools/list returns them, with the operation each calls, its schemas, its annotations and the least access it needs; and the operations no tool reaches. README.md states the rules beyond Keel's tool-surface schema.",
+  "tools": [
+    {
+      "name": "guidance_get",
+      "operation": "guidance.get",
+      "title": "Get guidance",
+      "description": "Returns the orientation, what this agent may do, and the guidance contents: each section's id, title and size. Name sections to fetch them, a few at a time; read workflow first.",
+      "input": "tools.schema.json#/$defs/guidance_get_input",
+      "output": "tools.schema.json#/$defs/guidance_get_output",
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "access": "any"
+    },
+    {
+      "name": "status",
+      "operation": "status",
+      "title": "Show status",
+      "description": "Today in the person's time zone and its rollover, the data folder, whether the app is running, this agent's own access, its requests and their outcomes, what waits for the person, and the index state. Call it first.",
+      "input": "tools.schema.json#/$defs/status_input",
+      "output": "tools.schema.json#/$defs/status_output",
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "access": "any"
+    },
+    {
+      "name": "tracker_list",
+      "operation": "tracker.list",
+      "title": "List trackers",
+      "description": "Lists the trackers this agent can see, with each one's title, primary field and unit, today's value and goal state. Filters by group or tag; archived trackers come only when asked for.",
+      "input": "tools.schema.json#/$defs/tracker_list_input",
+      "output": "tools.schema.json#/$defs/tracker_list_output",
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "access": "read"
+    },
+    {
+      "name": "tracker_show",
+      "operation": "tracker.show",
+      "title": "Show a tracker",
+      "description": "One tracker: its file and revision, a schema card per level (each field's kind, unit, bounds and options, the computed fields, the actions and an example line), recent lines, goal states and problems.",
+      "input": "tools.schema.json#/$defs/tracker_show_input",
+      "output": "tools.schema.json#/$defs/tracker_show_output",
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "access": "read"
+    },
+    {
+      "name": "tracker_create",
+      "operation": "tracker.create",
+      "title": "Create trackers",
+      "description": "Creates trackers from definitions, or from templates with parameters and a patch, all or nothing. A template's panels are written only to the dashboard named; otherwise they come back as offered panels. dry_run writes nothing.",
+      "input": "tools.schema.json#/$defs/tracker_create_input",
+      "output": "tools.schema.json#/$defs/tracker_create_output",
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "access": "define"
+    },
+    {
+      "name": "tracker_update",
+      "operation": "tracker.update",
+      "title": "Update a tracker",
+      "description": "Changes a tracker's definition with named schema operations or a patch, against its expected revision. A protected change returns confirmation_required. dry_run returns the diff and previews every computed value the change moves.",
+      "input": "tools.schema.json#/$defs/tracker_update_input",
+      "output": "tools.schema.json#/$defs/tracker_update_output",
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": true,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "access": "define"
+    },
+    {
+      "name": "entry_record",
+      "operation": "entry.record",
+      "title": "Record entries",
+      "description": "Records entries, each with its own new retry key; each gets its own outcome: created, pending, existing, invalid or would_create. Returns the written lines, computed values, warnings and an effect sentence. The same key with the same content writes nothing.",
+      "input": "tools.schema.json#/$defs/entry_record_input",
+      "output": "tools.schema.json#/$defs/entry_record_output",
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "access": "append"
+    },
+    {
+      "name": "entry_list",
+      "operation": "entry.list",
+      "title": "List entries",
+      "description": "Lists entries by tracker, day or range, with filters, as file lines by default or as JSON.",
+      "input": "tools.schema.json#/$defs/entry_list_input",
+      "output": "tools.schema.json#/$defs/entry_list_output",
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "access": "read"
+    },
+    {
+      "name": "entry_update",
+      "operation": "entry.update",
+      "title": "Update an entry",
+      "description": "Changes one entry against its expected current line: sets values, stops, pauses or resumes a running entry, or restores a deleted one. A pending entry stays pending.",
+      "input": "tools.schema.json#/$defs/entry_update_input",
+      "output": "tools.schema.json#/$defs/entry_update_output",
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": true,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "access": "append"
+    },
+    {
+      "name": "entry_delete",
+      "operation": "entry.delete",
+      "title": "Delete an entry",
+      "description": "Deletes one entry against its expected current line, with a reason, by writing a tombstone. The journal keeps it, and undo restores it.",
+      "input": "tools.schema.json#/$defs/entry_delete_input",
+      "output": "tools.schema.json#/$defs/entry_delete_output",
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": true,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "access": "append"
+    },
+    {
+      "name": "query_series",
+      "operation": "query.series",
+      "title": "Query series",
+      "description": "Computes metrics over periods and windows, with coverage, comparisons, goal and streak states and narration. Use it for every number instead of adding up log lines.",
+      "input": "tools.schema.json#/$defs/query_series_input",
+      "output": "tools.schema.json#/$defs/query_series_output",
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "access": "read"
+    },
+    {
+      "name": "dashboard_show",
+      "operation": "dashboard.show",
+      "title": "Show dashboards",
+      "description": "Without a name: the dashboards and the one the menu shows, or null when there is none. With a name: that dashboard's file and its resolved panels.",
+      "input": "tools.schema.json#/$defs/dashboard_show_input",
+      "output": "tools.schema.json#/$defs/dashboard_show_output",
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "access": "read"
+    },
+    {
+      "name": "dashboard_update",
+      "operation": "dashboard.update",
+      "title": "Update a dashboard",
+      "description": "Creates a dashboard, or changes one with panel operations against its expected revision. Returns the resolved panels, narration, fit and diagnostics. dry_run writes nothing.",
+      "input": "tools.schema.json#/$defs/dashboard_update_input",
+      "output": "tools.schema.json#/$defs/dashboard_update_output",
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": true,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "access": "define"
+    },
+    {
+      "name": "library_find",
+      "operation": "library.find",
+      "title": "Find library items",
+      "description": "Finds items in the person's collections by text, in one collection or all of them.",
+      "input": "tools.schema.json#/$defs/library_find_input",
+      "output": "tools.schema.json#/$defs/library_find_output",
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "access": "read"
+    },
+    {
+      "name": "library_upsert",
+      "operation": "library.upsert",
+      "title": "Create or update library items",
+      "description": "Creates or updates items in the person's collections, optionally extending a collection's schema. Updating an item that exists needs its expected revision.",
+      "input": "tools.schema.json#/$defs/library_upsert_input",
+      "output": "tools.schema.json#/$defs/library_upsert_output",
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": true,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "access": "define"
+    },
+    {
+      "name": "undo",
+      "operation": "undo",
+      "title": "Undo a change",
+      "description": "Undoes a batch or one operation, whole or not at all: it is refused when anything in it changed since. Redo is undoing the undo. dry_run shows what would change.",
+      "input": "tools.schema.json#/$defs/undo_input",
+      "output": "tools.schema.json#/$defs/undo_output",
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": true,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "access": "append"
+    },
+    {
+      "name": "problem_list",
+      "operation": "problem.list",
+      "title": "List problems",
+      "description": "Lists invalid files and lines and other problems, with their diagnostics and the fixes on offer, for a path or a severity.",
+      "input": "tools.schema.json#/$defs/problem_list_input",
+      "output": "tools.schema.json#/$defs/problem_list_output",
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "access": "read"
+    },
+    {
+      "name": "problem_fix",
+      "operation": "problem.fix",
+      "title": "Fix problems",
+      "description": "Applies fixes that problem_list offered, as one batch.",
+      "input": "tools.schema.json#/$defs/problem_fix_input",
+      "output": "tools.schema.json#/$defs/problem_fix_output",
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": true,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "access": "append"
+    },
+    {
+      "name": "settings_show",
+      "operation": "settings.show",
+      "title": "Show settings",
+      "description": "Shows settings values, where each comes from and whether it is protected, with explanations when asked.",
+      "input": "tools.schema.json#/$defs/settings_show_input",
+      "output": "tools.schema.json#/$defs/settings_show_output",
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "access": "any"
+    },
+    {
+      "name": "settings_update",
+      "operation": "settings.update",
+      "title": "Update settings",
+      "description": "Changes settings in unicord.yaml against its expected revision, keeping its comments. Loosening a protected key returns confirmation_required. dry_run is the check.",
+      "input": "tools.schema.json#/$defs/settings_update_input",
+      "output": "tools.schema.json#/$defs/settings_update_output",
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": true,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "access": "define"
+    },
+    {
+      "name": "request_create",
+      "operation": "request.create",
+      "title": "Ask the person",
+      "description": "Asks the person for a protected change, with the action and arguments a confirmation_required error gave and a why in the person's words. The person answers in the app; this call decides nothing. A request expires after 7 days.",
+      "input": "tools.schema.json#/$defs/request_create_input",
+      "output": "tools.schema.json#/$defs/request_create_output",
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "access": "any"
+    },
+    {
+      "name": "collection_update",
+      "operation": "collection.update",
+      "title": "Update a collection",
+      "description": "Creates a collection, or changes its definition with named operations or a whole definition, against its expected revision. dry_run returns the diff.",
+      "input": "tools.schema.json#/$defs/collection_update_input",
+      "output": "tools.schema.json#/$defs/collection_update_output",
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": true,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "access": "define"
+    },
+    {
+      "name": "template_list",
+      "operation": "template.list",
+      "title": "List templates",
+      "description": "Lists templates, the person's own first, filtered by pack or text.",
+      "input": "tools.schema.json#/$defs/template_list_input",
+      "output": "tools.schema.json#/$defs/template_list_output",
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "access": "read"
+    },
+    {
+      "name": "template_show",
+      "operation": "template.show",
+      "title": "Show a template",
+      "description": "One template: its file, its examples and what it requires.",
+      "input": "tools.schema.json#/$defs/template_show_input",
+      "output": "tools.schema.json#/$defs/template_show_output",
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "access": "read"
+    },
+    {
+      "name": "template_update",
+      "operation": "template.update",
+      "title": "Update a template",
+      "description": "Creates or changes one of the person's templates from a definition, a tracker or a collection, against its expected revision. dry_run writes nothing.",
+      "input": "tools.schema.json#/$defs/template_update_input",
+      "output": "tools.schema.json#/$defs/template_update_output",
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": true,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "access": "define"
+    },
+    {
+      "name": "registry_update",
+      "operation": "registry.update",
+      "title": "Update the registry",
+      "description": "Changes the units, option sets and defines shared in registry.md with named operations, so trackers share one definition instead of copies. Returns the diff and the files whose formulas read a changed name. dry_run writes nothing.",
+      "input": "tools.schema.json#/$defs/registry_update_input",
+      "output": "tools.schema.json#/$defs/registry_update_output",
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": true,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "access": "define"
+    }
+  ],
+  "withheld": [
+    {
+      "operation": "access.change",
+      "reason": "Raising an agent's access is a protected change; the person makes it in Connections, and an agent asks with request_create."
+    },
+    {
+      "operation": "dashboard.delete",
+      "reason": "Deleting a dashboard deletes history; only the person does it, in the app, and an agent asks with request_create."
+    },
+    {
+      "operation": "entry.purge",
+      "reason": "Purging entries deletes history; only the person does it, in the app, and an agent asks with request_create."
+    },
+    {
+      "operation": "request.answer",
+      "reason": "Requests are answered only by the person, in the app."
+    },
+    {
+      "operation": "tracker.delete",
+      "reason": "Deleting a tracker deletes history; only the person does it, in the app, and an agent asks with request_create."
+    },
+    {
+      "operation": "trash.empty",
+      "reason": "Only the person empties the trash early, in the app; no request asks for it."
+    }
+  ]
+}

@@ -1,0 +1,13 @@
+{
+  "formatVersion": 1,
+  "description": "What the period template's examples give: template cases (spec/engine/fixtures.md, Template cases).",
+  "cases": [
+    {
+      "name": "flow-each-day",
+      "covers": "fields.md, kinds: one scale value a day, medium on the first day and light on the next, and a day without a line is missing",
+      "input": { "json": { "clock": { "now": "2026-12-18T09:00:00+01:00", "zone": "Europe/Belgrade" }, "examples": { "2026-12-16": [1], "2026-12-17": [2] } } },
+      "query": { "call": "series", "tracker": "period", "path": "value", "period": "day", "range": ["2026-12-16", "2026-12-18"] },
+      "expected": { "days": { "2026-12-16": 3, "2026-12-17": 2, "2026-12-18": null } }
+    }
+  ]
+}

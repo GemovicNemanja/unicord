@@ -1,0 +1,107 @@
+{
+  "formatVersion": 1,
+  "description": "Settings files as an editor sees them: the sections, the scope sections and the values each key takes.",
+  "schema": "../settings.schema.json",
+  "cases": [
+    {
+      "name": "empty-file",
+      "covers": "every key is optional",
+      "input": { "json": {} },
+      "expected": { "valid": true }
+    },
+    {
+      "name": "global-tracker-and-agent-values",
+      "covers": "a global value, a tracker override and an agent override, each under its section",
+      "input": {
+        "json": {
+          "time": { "day_starts_at": "05:30", "week_starts_on": "sunday" },
+          "menu_bar": { "badge_for": [], "width_pt": 440 },
+          "trackers": { "focus": { "reminders": { "enabled": true, "times": ["09:00", "20:00"] } } },
+          "clients": { "helper": { "agents": { "access": "read", "max_entries_per_call": 10 } } }
+        }
+      },
+      "expected": { "valid": true }
+    },
+    {
+      "name": "reminder-repeats",
+      "covers": "reminders.repeat_minutes globally and for one tracker",
+      "input": {
+        "json": {
+          "reminders": { "repeat_minutes": 0 },
+          "trackers": { "focus": { "reminders": { "enabled": true, "times": ["08:00"], "repeat_minutes": 30 } } }
+        }
+      },
+      "expected": { "valid": true }
+    },
+    {
+      "name": "reminder-repeats-out-of-range",
+      "covers": "reminders.repeat_minutes takes 0 to 240",
+      "input": { "json": { "trackers": { "focus": { "reminders": { "repeat_minutes": 241 } } } } },
+      "expected": { "valid": false, "pointer": "/trackers/focus/reminders/repeat_minutes" }
+    },
+    {
+      "name": "unknown-key",
+      "covers": "a key the catalogue does not name",
+      "input": { "json": { "time": { "day_start": "05:30" } } },
+      "expected": { "valid": false, "pointer": "/time/day_start" }
+    },
+    {
+      "name": "unknown-section",
+      "covers": "a section the catalogue does not name",
+      "input": { "json": { "menu": { "dashboard": "none" } } },
+      "expected": { "valid": false, "pointer": "/menu" }
+    },
+    {
+      "name": "time-out-of-range",
+      "covers": "a time of day outside 00:00 to 23:59",
+      "input": { "json": { "time": { "day_starts_at": "24:00" } } },
+      "expected": { "valid": false, "pointer": "/time/day_starts_at" }
+    },
+    {
+      "name": "enum-value-unknown",
+      "covers": "a value an enum key does not list",
+      "input": { "json": { "agents": { "access": "everything" } } },
+      "expected": { "valid": false, "pointer": "/agents/access" }
+    },
+    {
+      "name": "width-between-the-two",
+      "covers": "a menu width other than the two the menu is drawn at",
+      "input": { "json": { "menu_bar": { "width_pt": 400 } } },
+      "expected": { "valid": false, "pointer": "/menu_bar/width_pt" }
+    },
+    {
+      "name": "integer-above-maximum",
+      "covers": "an integer over its maximum",
+      "input": { "json": { "history": { "keep_days": 4000 } } },
+      "expected": { "valid": false, "pointer": "/history/keep_days" }
+    },
+    {
+      "name": "list-too-long",
+      "covers": "a list over its most items",
+      "input": {
+        "json": {
+          "reminders": { "times": ["08:00", "09:00", "10:00", "11:00", "12:00", "13:00", "14:00", "15:00", "16:00"] }
+        }
+      },
+      "expected": { "valid": false, "pointer": "/reminders/times" }
+    },
+    {
+      "name": "global-only-key-for-a-tracker",
+      "covers": "a key set in a scope it does not take",
+      "input": { "json": { "trackers": { "focus": { "menu_bar": { "icon": "progress" } } } } },
+      "expected": { "valid": false, "pointer": "/trackers/focus/menu_bar" }
+    },
+    {
+      "name": "tracker-key-for-an-agent",
+      "covers": "a tracker-scope key set for one agent",
+      "input": { "json": { "clients": { "helper": { "reminders": { "enabled": true } } } } },
+      "expected": { "valid": false, "pointer": "/clients/helper/reminders" }
+    },
+    {
+      "name": "tracker-name-not-a-slug",
+      "covers": "a tracker named by something other than its slug",
+      "input": { "json": { "trackers": { "Focus Time": {} } } },
+      "expected": { "valid": false, "pointer": "/trackers/Focus Time" }
+    }
+  ]
+}

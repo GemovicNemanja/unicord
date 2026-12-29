@@ -1,0 +1,126 @@
+{
+  "formatVersion": 1,
+  "description": "Every point at which a Unicord process that writes may be killed without warning, named by the operation it sits in and the step it follows. A test kills the process at each point, starts a process on the same data folder and local folder, and checks that it finds what finds says, that recovery (journal.md, Recovery) leaves what settles says, and that holds is true afterwards. Every managed write, undo and adoption passes the managed_write points; a move of trash or Keep on this Mac also passes the move points for each file it moves. No point may lose an entry, leave an invalid data file, attribute a writer's change to hand, or let a retry with the same key write twice.",
+  "points": [
+    {
+      "point": "managed_write.after_device_mint",
+      "operation": "managed_write",
+      "after": "device.json was written with a new identity, before any intent",
+      "finds": "device.json with the new slug and no device file or log of that slug in the data folder",
+      "settles": "nothing",
+      "holds": "the next write uses the same identity and creates its device file; no second identity is minted"
+    },
+    {
+      "point": "managed_write.after_intent",
+      "operation": "managed_write",
+      "after": "the change's intent lines were appended to the journal and synced",
+      "finds": "the target with its old bytes and unsettled intents naming it",
+      "settles": "a void marker for each intent, because the target's revision equals file_sha_before",
+      "holds": "the change is in neither the file nor the retry keys, so a retry with the same key writes it once"
+    },
+    {
+      "point": "managed_write.after_temporary_write",
+      "operation": "managed_write",
+      "after": "the new bytes were written and synced to a temporary file beside the target",
+      "finds": "the target with its old bytes, a temporary file and unsettled intents",
+      "settles": "a void marker for each intent; the temporary file removed",
+      "holds": "the target holds its old bytes, whole, and nothing else in the folder changed"
+    },
+    {
+      "point": "managed_write.after_rename",
+      "operation": "managed_write",
+      "after": "the temporary file replaced the target and the folder was synced",
+      "finds": "the target with its new bytes and unsettled intents naming them",
+      "settles": "a done marker for each intent, because the target's revision equals file_sha_after",
+      "holds": "the change is journaled as its writer's, never as by=hand; undo and a retry with the same key both find it"
+    },
+    {
+      "point": "managed_write.after_commit",
+      "operation": "managed_write",
+      "after": "the done marker was appended",
+      "finds": "the target with its new bytes, its intents settled, and an index that may not hold the change",
+      "settles": "nothing in the journal; the index reconciles the file at its next read",
+      "holds": "the index equals a cold rebuild of the files"
+    },
+    {
+      "point": "managed_write.after_part_of_batch",
+      "operation": "managed_write",
+      "after": "some files of a batch were written and committed, before the next file's intent was appended",
+      "finds": "the batch's earlier files changed and settled, its later files unchanged",
+      "settles": "nothing",
+      "holds": "each file is whole and the journal names exactly the parts that landed, so undoing the batch restores them"
+    },
+    {
+      "point": "move.after_intent",
+      "operation": "move",
+      "after": "the batch's move lines were appended and synced, before any file moved",
+      "finds": "every file at its old path and unsettled move intents",
+      "settles": "every move made, then a done marker for each",
+      "holds": "the tracker or dashboard is wholly at its new place, and undo moves it back"
+    },
+    {
+      "point": "move.after_some_moves",
+      "operation": "move",
+      "after": "some files of the batch were moved",
+      "finds": "the batch's files split between their old and new paths, and unsettled move intents",
+      "settles": "the remaining moves made, then a done marker for each",
+      "holds": "no file is lost or duplicated, and logs still bind to their tracker by its id in between"
+    },
+    {
+      "point": "recovery.after_some_markers",
+      "operation": "recovery",
+      "after": "recovery appended markers for some unsettled intents",
+      "finds": "some intents settled and the rest unsettled",
+      "settles": "the rest, decided the same way",
+      "holds": "every intent has exactly one marker, so recovery is idempotent"
+    },
+    {
+      "point": "local_replace.after_temporary_write",
+      "operation": "local_replace",
+      "after": "a temporary file of a whole local file was written beside it",
+      "finds": "the local file with its old content and a temporary file",
+      "settles": "the temporary file removed",
+      "holds": "the local file holds its old content, whole; a request or the last-confirmed copy is never half written"
+    },
+    {
+      "point": "request_answer.after_change",
+      "operation": "request_answer",
+      "after": "the change an allowed request asked for was committed, before the request file was rewritten",
+      "finds": "the request waiting and journal lines naming it",
+      "settles": "the request rewritten as allowed with the batch of those lines",
+      "holds": "an allowed request is applied exactly once"
+    },
+    {
+      "point": "journal_retention.after_some_removals",
+      "operation": "journal_retention",
+      "after": "some month files past history.keep_days were removed",
+      "finds": "the remaining month files, each whole",
+      "settles": "nothing; the next run removes the rest",
+      "holds": "no month newer than history.keep_days was removed"
+    },
+    {
+      "point": "trash_retention.after_rename_aside",
+      "operation": "trash_retention",
+      "after": "an expired batch folder was renamed to its .removing- name",
+      "finds": "a .removing- folder, possibly partly deleted",
+      "settles": "the .removing- folder deleted",
+      "holds": "no batch is ever partly restorable, and no batch younger than 30 days is touched"
+    },
+    {
+      "point": "backup.after_partial_archive",
+      "operation": "backup",
+      "after": "ditto wrote some or all of the .partial archive",
+      "finds": "a .zip.partial file and the earlier backups",
+      "settles": "the .partial file removed at the next backup run",
+      "holds": "a partial archive never counts as a backup, and retention never removes a backup because of it"
+    },
+    {
+      "point": "backup_retention.after_some_removals",
+      "operation": "backup_retention",
+      "after": "some backups outside the kept set were removed",
+      "finds": "the kept backups and some unkept ones",
+      "settles": "nothing; the next run removes the rest",
+      "holds": "every backup the retention rule keeps still exists"
+    }
+  ]
+}

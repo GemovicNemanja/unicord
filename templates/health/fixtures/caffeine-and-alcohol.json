@@ -1,0 +1,25 @@
+{
+  "formatVersion": 1,
+  "description": "What the caffeine-and-alcohol template's examples give: template cases (spec/engine/fixtures.md, Template cases).",
+  "cases": [
+    {
+      "name": "under-the-caffeine-limit",
+      "covers": "PLAN.md 6.5, goals: a closed day of 95 mg against a 400 mg at_most limit is met with credit 1",
+      "input": { "json": { "clock": { "now": "2026-12-17T09:00:00+01:00", "zone": "Europe/Belgrade" }, "examples": { "2026-12-16": [1, 2] } } },
+      "query": { "call": "goal", "tracker": "caffeine-and-alcohol", "goal": "caffeine", "range": ["2026-12-16", "2026-12-16"] },
+      "expected": { "periods": [{ "start": "2026-12-16", "end": "2026-12-16", "state": "met", "value": { "q": 95, "unit": "mg" }, "target": { "q": 400, "unit": "mg" }, "credit": 1 }] },
+      "variants": [
+        {
+          "name": "limit-given-on-use",
+          "params": { "caffeine_limit": 50 },
+          "expected": { "periods": [{ "state": "missed", "value": { "q": 95, "unit": "mg" }, "target": { "q": 50, "unit": "mg" } }] }
+        },
+        {
+          "name": "alcohol-within-its-limit",
+          "query": { "call": "goal", "tracker": "caffeine-and-alcohol", "goal": "alcohol", "range": ["2026-12-16", "2026-12-16"] },
+          "expected": { "periods": [{ "start": "2026-12-16", "end": "2026-12-16", "state": "met", "value": 1, "target": 2, "credit": 1 }] }
+        }
+      ]
+    }
+  ]
+}

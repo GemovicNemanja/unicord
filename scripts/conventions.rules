@@ -1,0 +1,65 @@
+# Unicord's conventions: the rule file Keel's vendored runner, scripts/keel/repo/conventions.sh, reads
+# for `make conventions`, the git hooks and the pull request job (AGENTS.md §9, §10). The verbs and the
+# path patterns are in scripts/keel/README.md. The caps, the plan identifiers and the rule-file layout
+# have their one home here; the checks only Unicord needs are in scripts/conventions-unicord.pl.
+# scripts/conventions-test.sh plants a violation for every rule and expects its refusal.
+
+# Commit subjects and branch names: the types are the first column of the table in AGENTS.md §9.
+types-table AGENTS.md
+# Ticket IDs, Keel's ticket IDs, spike IDs and owner-decision IDs live only in PLAN.md, fixtures and
+# pull request bodies. SVG path data keeps a space after each command letter so it never matches.
+ids '\bM[0-9]+\.[0-9]+\b|\bK[0-9]+\b|\bS-[0-9]+\b|\bOD-[0-9]+\b|\b[Mm]ilestone [0-9]+\b'
+
+# The rule files (AGENTS.md §3): CLAUDE.md is a symlink to AGENTS.md beside every AGENTS.md, and every
+# module under Sources/ and every app under apps/ has its own AGENTS.md. Every folder under spec/ is an
+# area with a README.md; the areas table of spec/README.md is checked by scripts/conventions-unicord.pl.
+require .cursor/rules/000-core.mdc docs/agent-guide.md
+symlink CLAUDE.md AGENTS.md
+require-in Sources/* AGENTS.md
+require-in apps/* AGENTS.md
+require-in spec/* README.md
+
+# Line caps. A file loaded into every agent session stays short, and so does each of its lines.
+cap 260 AGENTS.md
+cap 150 docs/agent-guide.md
+cap 2550 PLAN.md
+cap 150 Sources/*/AGENTS.md apps/*/AGENTS.md
+cap 200 spec/decisions/????-*
+line-cap 400 AGENTS.md Sources/*/AGENTS.md apps/*/AGENTS.md docs/agent-guide.md
+size-cap 524288 **
+
+# Text. A fixture may need a plan identifier, odd whitespace or invalid JSON as data; the emoji check
+# still covers it, so a case writes such characters as JSON escapes.
+refuse conflict **
+refuse emoji **
+refuse ids ** ! PLAN.md **/fixtures/**
+refuse home **
+refuse whitespace ** ! **/fixtures/**
+refuse json **/*.json ! **/fixtures/files/**
+refuse links **/*.md
+single-home scripts/single-home.tsv **
+
+# The domain-word test (AGENTS.md non-negotiable 3; PLAN.md §4.1): Swift in the code, spec JSON and the
+# table rows of spec Markdown, and every line of the standard define pack (scripts/conventions-unicord.pl).
+# Templates and fixtures are exempt; scripts/domain-word-report.sh covers every line before a Format
+# sign-off.
+domain-words scripts/domain-words.txt scripts/domain-words-allow.txt
+refuse domain Sources/**/*.swift apps/**/*.swift spec/**/*.json spec/**/*.md ! **/fixtures/**
+
+# Swift outside tests: no trap, and unsafe code only with its SAFETY comment. Where unsafe code may
+# appear at all, the module boundaries, the Keel imports, the pure modules and the home folder in tests
+# are checked by scripts/conventions-unicord.pl.
+refuse trap **/*.swift ! **/*Tests/**
+safety apps/macos/**/*.swift Sources/UnicordStore/**/*.swift ! **/*Tests/**
+
+# Records and contracts.
+decisions spec/decisions/
+manifests spec/
+
+# File over app (AGENTS.md §4; records 0025 and 0026): the shared rule's block in AGENTS.md, byte for
+# byte as Keel's vendored copy holds it, and the state register of everything Unicord keeps outside the
+# data folder, with the state: tag on every call scripts/state-apis.txt names in the shipped Swift.
+rule-text AGENTS.md file-over-app
+state-register spec/store/state-register.json spec/decisions/ scripts/state-apis.txt Sources/**/*.swift apps/**/*.swift ! **/*Tests/** Sources/unicord-eval/
+
+check scripts/conventions-unicord.pl

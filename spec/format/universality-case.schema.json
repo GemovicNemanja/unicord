@@ -1,0 +1,48 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Unicord universality case",
+  "description": "One case of a universality manifest: a stress-test case's grade at each phase and, once its folder is written, the data folder that expresses it with its acceptance checks as engine calls on that folder. README.md, Universality cases, states what a schema cannot.",
+  "type": "object",
+  "required": ["name", "covers", "round", "expected"],
+  "additionalProperties": false,
+  "properties": {
+    "name": {"description": "The case's slice and number.", "type": "string", "pattern": "^(c1|c2|e1|e2|n1|n2|s1|s2|g)-[0-9]{2}$"},
+    "covers": {"description": "The stress-test case it is written from.", "type": "string", "minLength": 1},
+    "folder": {"description": "The case's data folder, under the manifest's files/ folder.", "type": "string", "pattern": "^files/universality/(c1|c2|e1|e2|n1|n2|s1|s2|g)-[0-9]{2}$"},
+    "clock": {"$ref": "../engine/case.schema.json#/$defs/clock"},
+    "checks": {"description": "The acceptance checks, numbered from 1.", "type": "array", "minItems": 1, "items": {"$ref": "#/$defs/check"}},
+    "earlier": {"description": "Earlier rounds' grades, oldest first.", "type": "array", "minItems": 1, "items": {"$ref": "#/$defs/graded"}},
+    "round": {"$ref": "#/$defs/round"},
+    "expected": {"description": "The grade from the round that round names.", "$ref": "#/$defs/grade"}
+  },
+  "dependentRequired": {"folder": ["clock", "checks"], "clock": ["folder"], "checks": ["folder"]},
+  "$defs": {
+    "round": {"enum": ["retest", "frontier-1", "frontier-2"]},
+    "word": {"enum": ["yes", "partial", "blocked"]},
+    "grade": {"type": "object", "required": ["core", "second_layer", "v1x"], "additionalProperties": false, "properties": {"core": {"$ref": "#/$defs/word"}, "second_layer": {"$ref": "#/$defs/word"}, "v1x": {"$ref": "#/$defs/word"}}},
+    "graded": {"type": "object", "required": ["round", "core", "second_layer", "v1x"], "additionalProperties": false, "properties": {"round": {"$ref": "#/$defs/round"}, "core": {"$ref": "#/$defs/word"}, "second_layer": {"$ref": "#/$defs/word"}, "v1x": {"$ref": "#/$defs/word"}}},
+    "check": {
+      "type": "object",
+      "required": ["check"],
+      "additionalProperties": false,
+      "properties": {
+        "check": {"type": "integer", "minimum": 1},
+        "passes_from": {"description": "The phase from which the check passes, when it fails with the core.", "enum": ["second_layer", "v1x"]},
+        "probes": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/probe"}}
+      },
+      "if": {"not": {"required": ["passes_from"]}},
+      "then": {"required": ["probes"]}
+    },
+    "probe": {
+      "type": "object",
+      "required": ["query", "expected"],
+      "additionalProperties": false,
+      "properties": {
+        "clock": {"$ref": "../engine/case.schema.json#/$defs/clock"},
+        "query": {"$ref": "../engine/case.schema.json#/$defs/query"},
+        "expected": {"$ref": "../engine/case.schema.json#/$defs/result"},
+        "precision": {"$ref": "../engine/case.schema.json#/$defs/precision"}
+      }
+    }
+  }
+}

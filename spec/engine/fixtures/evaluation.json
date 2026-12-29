@@ -1,0 +1,691 @@
+{
+  "formatVersion": 1,
+  "description": "Formula evaluation: the number model, missing values, what functions return, time fields and zones, days and time since a match, trends that break at gaps, now scopes, future-dated entries, and the evaluation order of prev, next and scan (evaluation.md).",
+  "cases": [
+    {
+      "name": "number-model-exact-decimals",
+      "covers": "evaluation.md, numbers: written decimals are exact under + - * and comparison; other results are rounded to 15 significant digits (UST A06)",
+      "input": { "json": { "clock": { "now": "2026-12-17T09:00:00+01:00", "zone": "Europe/Belgrade" } } },
+      "query": {
+        "call": "evaluate",
+        "level": "now",
+        "formulas": { "sum": "0.1 + 0.2 == 0.3", "product": "5.0 * 3.159", "third": "10 / 3", "two_thirds": "2 / 3" }
+      },
+      "expected": { "values": { "sum": true, "product": 15.795, "third": 3.33333333333333, "two_thirds": 0.666666666666667 } }
+    },
+    {
+      "name": "rounding-half-away-from-zero",
+      "covers": "evaluation.md, numbers: round and display round half away from zero (UST A06)",
+      "input": { "json": { "clock": { "now": "2026-12-17T09:00:00+01:00", "zone": "Europe/Belgrade" } } },
+      "query": {
+        "call": "evaluate",
+        "level": "now",
+        "formulas": { "a": "round(15.795, 2)", "b": "round(3.125, 2)", "c": "round(134.25, 1)", "d": "round(-2.5, 0)" }
+      },
+      "expected": { "values": { "a": 15.8, "b": 3.13, "c": 134.3, "d": -3 } }
+    },
+    {
+      "name": "long-sum-of-decimals",
+      "covers": "evaluation.md, numbers: 3,650 daily amounts of 0.1 sum to exactly 365 (UST A06; PLAN 6.9)",
+      "input": {
+        "json": {
+          "clock": { "now": "2026-12-30T09:00:00+01:00", "zone": "Europe/Belgrade" },
+          "trackers": { "amount": "value: {kind: quantity, dimension: dimensionless}\naggregate: sum\n" },
+          "logs": { "amount": { "2017-01-01..2026-12-29": ["12:00 0.1"] } }
+        }
+      },
+      "query": { "call": "evaluate", "tracker": "amount", "level": "now", "formulas": { "total": "sum(value)", "entries": "count(each(entries))" } },
+      "expected": { "values": { "total": 365, "entries": 3650 } }
+    },
+    {
+      "name": "converted-amounts-at-minor-unit",
+      "covers": "evaluation.md, numbers: an amount converted by its stored rate is rounded to the minor unit once per entry, and sums add the rounded amounts (UST A06)",
+      "input": {
+        "json": {
+          "clock": { "now": "2026-12-16T09:00:00+01:00", "zone": "Europe/Belgrade" },
+          "trackers": { "spend": "value: {kind: quantity, unit: EUR}\naggregate: sum\n" },
+          "logs": { "spend": { "2026-12-15": ["12:00 33.33 CHF @1.0710", "12:01 33.33 CHF @1.0710", "12:02 33.34 CHF @1.0710"] } }
+        }
+      },
+      "query": { "call": "series", "tracker": "spend", "path": "value", "period": "day", "range": ["2026-12-15", "2026-12-15"] },
+      "expected": { "days": { "2026-12-15": { "q": 107.11, "unit": "EUR" } } }
+    },
+    {
+      "name": "three-valued-logic",
+      "covers": "evaluation.md, missing values: three-valued and, or and not; if takes the else branch on null; case matches a null arm by == and otherwise takes its else branch; == null tests for a missing value (UST A07)",
+      "input": { "json": { "clock": { "now": "2026-12-17T09:00:00+01:00", "zone": "Europe/Belgrade" } } },
+      "query": {
+        "call": "evaluate",
+        "level": "now",
+        "formulas": {
+          "and": "null and false",
+          "or": "null or true",
+          "not": "not null",
+          "if": "if(null, 1, 2)",
+          "case": "case(null, null, 'missing', 'other')",
+          "case_else": "case(null, 1, 'one', 'other')",
+          "missing": "null == null",
+          "compare": "null > 1",
+          "sum": "null + 1"
+        }
+      },
+      "expected": {
+        "values": { "and": false, "or": true, "not": null, "if": 2, "case": "missing", "case_else": "other", "missing": true, "compare": null, "sum": null }
+      }
+    },
+    {
+      "name": "reducers-of-nothing",
+      "covers": "evaluation.md, missing values: count and distinct of nothing are 0, every other reducer of nothing is null (UST A07)",
+      "input": {
+        "json": {
+          "clock": { "now": "2026-12-17T09:00:00+01:00", "zone": "Europe/Belgrade" },
+          "trackers": { "practice": "value: {kind: count}\ncreated: 2026-12-14\n" },
+          "logs": { "practice": { "2026-12-14": ["09:00 2"] } }
+        }
+      },
+      "query": {
+        "call": "evaluate",
+        "tracker": "practice",
+        "level": "day",
+        "date": "2026-12-15",
+        "formulas": { "count": "count(value)", "distinct": "distinct(value)", "sum": "sum(value)", "mean": "mean(value)", "max": "max(each(entries).value)" }
+      },
+      "expected": { "values": { "count": 0, "distinct": 0, "sum": null, "mean": null, "max": null } }
+    },
+    {
+      "name": "weekday-and-calendar-numbers",
+      "covers": "evaluation.md, what functions return: weekday is the ISO number, Monday 1, whatever the week start; month and day_of_year are numbers (UST A01)",
+      "input": {
+        "json": {
+          "clock": { "now": "2026-12-17T09:00:00+01:00", "zone": "Europe/Belgrade" },
+          "settings": { "time.week_starts_on": "sun" }
+        }
+      },
+      "query": {
+        "call": "evaluate",
+        "level": "now",
+        "formulas": {
+          "monday": "weekday(date_of(2026, 12, 14))",
+          "sunday": "weekday(date_of(2026, 12, 20))",
+          "weekend": "weekday(date_of(2026, 12, 19)) >= 6",
+          "month": "month(date_of(2026, 12, 14))",
+          "last_day": "day_of_year(date_of(2026, 12, 31))"
+        }
+      },
+      "expected": { "values": { "monday": 1, "sunday": 7, "weekend": true, "month": 12, "last_day": 365 } }
+    },
+    {
+      "name": "floored-mod",
+      "covers": "evaluation.md, what functions return: mod is floored, its result takes the divisor's sign (UST A32)",
+      "input": { "json": { "clock": { "now": "2026-12-17T09:00:00+01:00", "zone": "Europe/Belgrade" } } },
+      "query": { "call": "evaluate", "level": "now", "formulas": { "a": "mod(-3, 7)", "b": "mod(3, -7)", "c": "mod(10, 3)" } },
+      "expected": { "values": { "a": 4, "b": -4, "c": 1 } }
+    },
+    {
+      "name": "inclusive-bounds",
+      "covers": "evaluation.md, what functions return: between is inclusive, a since bound counts its own day, bucket_end is the bucket's last day (UST A17)",
+      "input": {
+        "json": {
+          "clock": { "now": "2026-12-17T09:00:00+01:00", "zone": "Europe/Belgrade" },
+          "settings": { "time.week_starts_on": "mon" },
+          "trackers": { "amount": "value: {kind: count}\naggregate: sum\ncreated: 2026-12-14\n" },
+          "logs": { "amount": { "2026-12-14": ["09:00 1"], "2026-12-15": ["09:00 2"], "2026-12-16": ["09:00 4"] } }
+        }
+      },
+      "query": {
+        "call": "evaluate",
+        "tracker": "amount",
+        "level": "now",
+        "formulas": { "low": "between(5, 5, 10)", "high": "between(10, 5, 10)", "since": "sum_since(value, date_of(2026, 12, 15))" }
+      },
+      "expected": { "values": { "low": true, "high": true, "since": 6 } },
+      "variants": [
+        {
+          "name": "bucket-end",
+          "query": { "call": "evaluate", "tracker": "amount", "level": "period", "period": "week", "date": "2026-12-15", "formulas": { "end": "bucket_end()" } },
+          "expected": { "values": { "end": { "date": "2026-12-20" } } }
+        }
+      ]
+    },
+    {
+      "name": "instants-and-days",
+      "covers": "evaluation.md, what functions return: last_entry is an instant; a since bound may be an instant, and it counts (UST A18)",
+      "input": {
+        "json": {
+          "clock": { "now": "2026-12-17T09:00:00+01:00", "zone": "Europe/Belgrade" },
+          "trackers": { "amount": "value: {kind: count}\naggregate: sum\ncreated: 2026-12-14\n" },
+          "logs": { "amount": { "2026-12-14": ["09:00 1"], "2026-12-15": ["09:00 2"], "2026-12-16": ["09:00 4"] } }
+        }
+      },
+      "query": {
+        "call": "evaluate",
+        "tracker": "amount",
+        "level": "now",
+        "formulas": {
+          "last": "last_entry(@self)",
+          "since": "sum_since(value, datetime(date_of(2026, 12, 15), clock('09:00')))",
+          "after": "sum_since(value, datetime(date_of(2026, 12, 15), clock('09:01')))"
+        }
+      },
+      "expected": { "values": { "last": { "datetime": "2026-12-16T08:00:00Z" }, "since": 6, "after": 4 } }
+    },
+    {
+      "name": "percentile-and-sample-statistics",
+      "covers": "evaluation.md, what functions return: sd and var are sample statistics; percentile takes 0-100 with linear interpolation (UST A16)",
+      "input": { "json": { "clock": { "now": "2026-12-17T09:00:00+01:00", "zone": "Europe/Belgrade" } } },
+      "query": {
+        "call": "evaluate",
+        "level": "now",
+        "formulas": {
+          "sd": "sd([2, 4, 4, 4, 5, 5, 7, 9])",
+          "var": "var([2, 4, 4, 4, 5, 5, 7, 9])",
+          "one": "sd([5])",
+          "median": "percentile([1, 2, 3, 4], 50)",
+          "p90": "percentile([1, 2, 3, 4], 90)"
+        }
+      },
+      "expected": { "values": { "sd": 2.1380899352994, "var": 4.57142857142857, "one": null, "median": 2.5, "p90": 3.7 } },
+      "precision": 12
+    },
+    {
+      "name": "ema-forms-and-fill",
+      "covers": "evaluation.md, what functions return: ema starts at the first observation; n, alpha, half_life and tau give the same alpha here; hold, zero and skip fill a day without a value (UST A16)",
+      "input": {
+        "json": {
+          "clock": { "now": "2026-12-18T09:00:00+01:00", "zone": "Europe/Belgrade" },
+          "trackers": { "level": "value: {kind: quantity, dimension: dimensionless}\naggregate: last\ncreated: 2026-12-14\n" },
+          "logs": { "level": { "2026-12-14": ["09:00 10"], "2026-12-15": ["09:00 20"], "2026-12-17": ["09:00 30"] } }
+        }
+      },
+      "query": {
+        "call": "evaluate",
+        "tracker": "level",
+        "level": "day",
+        "date": "2026-12-17",
+        "formulas": {
+          "alpha": "ema(value, alpha: 0.5, fill: 'skip')",
+          "n": "ema(value, 3, fill: 'skip')",
+          "half_life": "ema(value, half_life: 1, fill: 'skip')",
+          "tau": "ema(value, tau: 2, fill: 'skip')",
+          "hold": "ema(value, alpha: 0.5, fill: 'hold')",
+          "zero": "ema(value, alpha: 0.5, fill: 'zero')"
+        }
+      },
+      "expected": { "values": { "alpha": 22.5, "n": 22.5, "half_life": 22.5, "tau": 22.5, "hold": 23.75, "zero": 18.75 } }
+    },
+    {
+      "name": "eta-rounds-up",
+      "covers": "evaluation.md, what functions return: eta moves from today's value at delta(x, n) / n a day, rounds up, is today once reached and null when moving away (UST A16)",
+      "input": {
+        "json": {
+          "clock": { "now": "2026-12-17T20:00:00+01:00", "zone": "Europe/Belgrade" },
+          "trackers": { "stock": "value: {kind: quantity, dimension: dimensionless}\naggregate: last\ncreated: 2026-12-10\n" },
+          "logs": { "stock": { "2026-12-10": ["09:00 50"], "2026-12-17": ["09:00 57"] } }
+        }
+      },
+      "query": {
+        "call": "evaluate",
+        "tracker": "stock",
+        "level": "day",
+        "date": "2026-12-17",
+        "formulas": { "ahead": "eta(value, 60.5, 7)", "reached": "eta(value, 57, 7)", "away": "eta(value, 50, 7)" }
+      },
+      "expected": { "values": { "ahead": { "date": "2026-12-21" }, "reached": { "date": "2026-12-17" }, "away": null } }
+    },
+    {
+      "name": "lookup-outside-the-table",
+      "covers": "evaluation.md, what functions return: below the first key lookup is null; at or above the last key step holds the last item and linear is null (UST A10)",
+      "input": {
+        "json": {
+          "clock": { "now": "2026-12-17T09:00:00+01:00", "zone": "Europe/Belgrade" },
+          "collections": {
+            "bands": {
+              "definition": "fields:\n  band_from: {kind: count}\n  rate: {kind: count}\n",
+              "items": { "b1": "band_from: 0\nrate: 10\n", "b2": "band_from: 100\nrate: 20\n", "b3": "band_from: 500\nrate: 30\n" }
+            }
+          }
+        }
+      },
+      "query": {
+        "call": "evaluate",
+        "level": "now",
+        "formulas": {
+          "above": "lookup('bands', 1000, 'rate', by: 'band_from', interp: 'step')",
+          "at_last": "lookup('bands', 500, 'rate', by: 'band_from', interp: 'step')",
+          "inside": "lookup('bands', 250, 'rate', by: 'band_from', interp: 'step')",
+          "below": "lookup('bands', -5, 'rate', by: 'band_from', interp: 'step')",
+          "linear_inside": "lookup('bands', 300, 'rate', by: 'band_from', interp: 'linear')",
+          "linear_above": "lookup('bands', 1000, 'rate', by: 'band_from', interp: 'linear')"
+        }
+      },
+      "expected": { "values": { "above": 30, "at_last": 30, "inside": 20, "below": null, "linear_inside": 25, "linear_above": null } }
+    },
+    {
+      "name": "time-field-on-untimed-and-timed-entries",
+      "covers": "evaluation.md, time: a time field is an instant, near the span of a timed entry and on the logical day after the rollover for an untimed one (UST A23)",
+      "input": {
+        "json": {
+          "clock": { "now": "2026-12-18T09:00:00+01:00", "zone": "Europe/Belgrade" },
+          "trackers": { "nights": "fields:\n  bed: {kind: time}\ncreated: 2026-12-15\n" },
+          "logs": { "nights": { "2026-12-15": ["bed=23:30"], "2026-12-16": ["bed=01:30"], "2026-12-17": ["07:00 bed=23:30"] } }
+        }
+      },
+      "query": { "call": "evaluate", "tracker": "nights", "level": "entry", "formulas": { "at": "bed", "hour": "hour(bed)", "day": "date(bed)" } },
+      "expected": {
+        "values": {
+          "at": [{ "datetime": "2026-12-15T22:30:00Z" }, { "datetime": "2026-12-17T00:30:00Z" }, { "datetime": "2026-12-16T22:30:00Z" }],
+          "hour": [23, 1, 23],
+          "day": [{ "date": "2026-12-15" }, { "date": "2026-12-17" }, { "date": "2026-12-16" }]
+        }
+      }
+    },
+    {
+      "name": "zone-of-date-and-hour",
+      "covers": "evaluation.md, time: date and hour read a value in its written offset, else in its log file's tz, never in the device's zone (UST A31)",
+      "input": {
+        "json": {
+          "clock": { "now": "2026-12-17T09:00:00+01:00", "zone": "Europe/Belgrade" },
+          "trackers": { "trips": "fields:\n  due: {kind: datetime}\ncreated: 2026-12-16\n" },
+          "log_files": { "trips": { "tz": "America/New_York", "rollover": "04:00" } },
+          "logs": { "trips": { "2026-12-16": ["23:30 due=2026-12-17T05:30+01:00"] } }
+        }
+      },
+      "query": {
+        "call": "evaluate",
+        "tracker": "trips",
+        "level": "entry",
+        "entry": "2026-12-16#1",
+        "formulas": { "due_hour": "hour(due)", "due_date": "date(due)", "when_hour": "hour(entry.when)", "when_date": "date(entry.when)" }
+      },
+      "expected": { "values": { "due_hour": 5, "due_date": { "date": "2026-12-17" }, "when_hour": 23, "when_date": { "date": "2026-12-16" } } }
+    },
+    {
+      "name": "now-metric-sees-up-to-the-instant",
+      "covers": "evaluation.md, scopes: a now metric reads the lifetime up to the current instant, or its declared period up to now; later entries are never seen (UST A11)",
+      "input": {
+        "json": {
+          "clock": { "now": "2026-12-17T12:00:00+01:00", "zone": "Europe/Belgrade" },
+          "trackers": { "planned": "value: {kind: count}\naggregate: sum\nplan: true\ncreated: 2026-11-20\n" },
+          "logs": {
+            "planned": {
+              "2026-11-20": ["09:00 5"],
+              "2026-12-10": ["09:00 3"],
+              "2026-12-17": ["08:00 2", { "line": "20:00 4", "recorded": "2026-12-17T11:00:00+01:00" }],
+              "2026-12-24": [{ "line": "09:00 7", "recorded": "2026-12-17T11:00:00+01:00" }]
+            }
+          }
+        }
+      },
+      "query": { "call": "evaluate", "tracker": "planned", "level": "now", "formulas": { "total": "sum(value)", "entries": "count(each(entries))" } },
+      "expected": { "values": { "total": 10, "entries": 3 } },
+      "variants": [
+        {
+          "name": "declared-period",
+          "query": { "call": "evaluate", "tracker": "planned", "level": "now", "period": "month", "formulas": { "total": "sum(value)" } },
+          "expected": { "values": { "total": 5 } }
+        }
+      ]
+    },
+    {
+      "name": "future-dated-entries-count-in-their-bucket",
+      "covers": "evaluation.md, scopes: a future-dated entry counts in the bucket of its date; a future day's bucket is future (UST A14)",
+      "input": {
+        "json": {
+          "clock": { "now": "2026-12-17T12:00:00+01:00", "zone": "Europe/Belgrade" },
+          "trackers": { "planned": "value: {kind: count}\naggregate: sum\nplan: true\ncreated: 2026-11-20\n" },
+          "logs": {
+            "planned": {
+              "2026-11-20": ["09:00 5"],
+              "2026-12-10": ["09:00 3"],
+              "2026-12-17": ["08:00 2", { "line": "20:00 4", "recorded": "2026-12-17T11:00:00+01:00" }],
+              "2026-12-24": [{ "line": "09:00 7", "recorded": "2026-12-17T11:00:00+01:00" }]
+            }
+          }
+        }
+      },
+      "query": { "call": "series", "tracker": "planned", "path": "value", "period": "month", "range": ["2026-12-01", "2026-12-31"] },
+      "expected": { "buckets": [{ "start": "2026-12-01", "end": "2026-12-31", "state": "open", "value": 16 }] },
+      "variants": [
+        {
+          "name": "future-day",
+          "query": { "call": "series", "tracker": "planned", "path": "value", "period": "day", "range": ["2026-12-24", "2026-12-24"] },
+          "expected": { "buckets": [{ "start": "2026-12-24", "end": "2026-12-24", "state": "future", "value": 7 }] }
+        }
+      ]
+    },
+    {
+      "name": "prev-chain-and-backfill",
+      "covers": "evaluation.md, evaluation order: a prev() chain on a field's own value runs in one pass in (instant, ID) order; a backfill invalidates every later entry (UST A02)",
+      "input": {
+        "json": {
+          "clock": { "now": "2026-12-18T09:00:00+01:00", "zone": "Europe/Belgrade" },
+          "trackers": {
+            "run": "value: {kind: count}\ncomputed:\n  streak_run: \"if(value >= 5, coalesce(prev(streak_run), 0) + 1, 0)\"\ncreated: 2026-12-14\n"
+          },
+          "logs": { "run": { "2026-12-14": ["09:00 6"], "2026-12-15": ["09:00 7"], "2026-12-16": ["09:00 5"], "2026-12-17": ["09:00 8"] } }
+        }
+      },
+      "query": { "call": "evaluate", "tracker": "run", "level": "entry", "formulas": { "run": "streak_run" } },
+      "expected": { "values": { "run": [1, 2, 3, 4] } },
+      "variants": [
+        {
+          "name": "backfill-invalidates-the-suffix",
+          "logs": {
+            "run": {
+              "2026-12-14": ["09:00 6"],
+              "2026-12-15": ["09:00 7", { "line": "20:00 2", "recorded": "2026-12-17T21:00:00+01:00" }],
+              "2026-12-16": ["09:00 5"],
+              "2026-12-17": ["09:00 8"]
+            }
+          },
+          "expected": { "values": { "run": [1, 2, 0, 1, 2] } }
+        }
+      ]
+    },
+    {
+      "name": "next-reads-the-following-entry",
+      "covers": "evaluation.md, evaluation order: next() reads the following entry by (instant, ID) and is null on the last one",
+      "input": {
+        "json": {
+          "clock": { "now": "2026-12-16T09:00:00+01:00", "zone": "Europe/Belgrade" },
+          "trackers": { "gaps": "computed:\n  gap: \"next(entry.when) - entry.when\"\ncreated: 2026-12-14\n" },
+          "logs": { "gaps": { "2026-12-14": ["08:00", "20:00"], "2026-12-15": ["08:00"] } }
+        }
+      },
+      "query": { "call": "evaluate", "tracker": "gaps", "level": "entry", "formulas": { "gap": "gap" } },
+      "expected": { "values": { "gap": [{ "q": 12, "unit": "h" }, { "q": 12, "unit": "h" }, null] } }
+    },
+    {
+      "name": "scan-carries-state-per-day",
+      "covers": "evaluation.md, evaluation order: scan over a day series in a day metric is the running state on each day",
+      "input": {
+        "json": {
+          "clock": { "now": "2026-12-17T09:00:00+01:00", "zone": "Europe/Belgrade" },
+          "trackers": {
+            "balance": "value: {kind: quantity, dimension: dimensionless}\naggregate: sum\nmetrics:\n  floored: {level: day, formula: \"scan(value, 0, max(0, acc + x))\"}\ncreated: 2026-12-14\n"
+          },
+          "logs": { "balance": { "2026-12-14": ["09:00 5"], "2026-12-15": ["09:00 -8"], "2026-12-16": ["09:00 3"] } }
+        }
+      },
+      "query": { "call": "series", "tracker": "balance", "path": "floored", "period": "day", "range": ["2026-12-14", "2026-12-16"] },
+      "expected": { "days": { "2026-12-14": 5, "2026-12-15": 0, "2026-12-16": 3 } }
+    },
+    {
+      "name": "days-since-the-last-matching-day",
+      "covers": "evaluation.md, functions computed here: days_since counts logical days from the last day at or before the scope's on which the predicate holds; @self counts from the last day with an entry; a predicate that never held is null",
+      "input": {
+        "json": {
+          "clock": { "now": "2026-12-18T09:00:00+01:00", "zone": "Europe/Belgrade" },
+          "trackers": {
+            "slips": "value: {kind: count}\npolarity: limit\nmetrics:\n  free: {level: now, formula: \"days_since(value > 0)\"}\ncreated: 2026-12-10\n"
+          },
+          "logs": { "slips": { "2026-12-12": ["10:00 1"], "2026-12-15": ["21:00 0"] } }
+        }
+      },
+      "query": {
+        "call": "evaluate",
+        "tracker": "slips",
+        "level": "now",
+        "formulas": {
+          "days": "days_since(value > 0)",
+          "metric": "free",
+          "entry": "days_since(@self)",
+          "never": "days_since(value > 5)"
+        }
+      },
+      "expected": { "values": { "days": 6, "metric": 6, "entry": 3, "never": null } },
+      "variants": [
+        {
+          "name": "on-a-day",
+          "query": {
+            "call": "evaluate",
+            "tracker": "slips",
+            "level": "day",
+            "date": "2026-12-14",
+            "formulas": { "day": "days_since(value > 0) + 1" }
+          },
+          "expected": { "values": { "day": 3 } }
+        }
+      ]
+    },
+    {
+      "name": "since-the-last-matching-entry",
+      "covers": "evaluation.md, functions computed here: since is the duration from the last matching entry to now, or to the day's last instant; last_entry is that entry's instant; an entry the predicate does not hold for is passed over",
+      "input": {
+        "json": {
+          "clock": { "now": "2026-12-18T09:00:00+01:00", "zone": "Europe/Belgrade" },
+          "trackers": { "doses": "value: {kind: check}\ncreated: 2026-12-16\n" },
+          "logs": { "doses": { "2026-12-17": ["08:05 done", "21:10 done"], "2026-12-18": ["07:30 skipped"] } }
+        }
+      },
+      "query": {
+        "call": "evaluate",
+        "tracker": "doses",
+        "level": "now",
+        "formulas": {
+          "since": "since(value == true)",
+          "last": "last_entry(@self)",
+          "matching": "last_entry(@self, value == true)"
+        }
+      },
+      "expected": {
+        "values": {
+          "since": { "q": 42600, "unit": "s" },
+          "last": { "datetime": "2026-12-18T06:30:00Z" },
+          "matching": { "datetime": "2026-12-17T20:10:00Z" }
+        }
+      },
+      "variants": [
+        {
+          "name": "to-the-end-of-a-day",
+          "query": {
+            "call": "evaluate",
+            "tracker": "doses",
+            "level": "day",
+            "date": "2026-12-17",
+            "formulas": { "since": "since(value == true)" }
+          },
+          "precision": 6,
+          "expected": { "values": { "since": { "q": 24600, "unit": "s" } } }
+        }
+      ]
+    },
+    {
+      "name": "time-of-day-of-the-last-match",
+      "covers": "evaluation.md, functions computed here: clock of an instant is its time of day in the log's zone; in a day metric last_entry sees up to the day's end, so a day without a match guards with if to stay null",
+      "input": {
+        "json": {
+          "clock": { "now": "2026-12-18T09:00:00+01:00", "zone": "Europe/Belgrade" },
+          "trackers": {
+            "drinks": "value: {kind: count}\nfields:\n  caffeine: {kind: quantity, unit: mg}\nmetrics:\n  last_caffeine: {level: day, formula: \"if(caffeine > 0 mg, clock(last_entry(@self, caffeine > 0 mg)), null)\"}\ncreated: 2026-12-16\n"
+          },
+          "logs": {
+            "drinks": {
+              "2026-12-16": ["08:10 1 caffeine=\"95 mg\"", "15:40 1 caffeine=\"63 mg\"", "20:00 1"],
+              "2026-12-17": ["09:00 1"]
+            }
+          }
+        }
+      },
+      "query": {
+        "call": "evaluate",
+        "tracker": "drinks",
+        "level": "day",
+        "date": "2026-12-16",
+        "formulas": {
+          "last": "last_caffeine",
+          "inline": "clock(last_entry(@self, caffeine > 0 mg))",
+          "hour": "hour(last_entry(@self))"
+        }
+      },
+      "expected": { "values": { "last": { "clock": "15:40" }, "inline": { "clock": "15:40" }, "hour": 20 } },
+      "variants": [
+        {
+          "name": "a-day-without-a-match",
+          "query": {
+            "call": "evaluate",
+            "tracker": "drinks",
+            "level": "day",
+            "date": "2026-12-17",
+            "formulas": { "last": "last_caffeine", "inline": "clock(last_entry(@self, caffeine > 0 mg))" }
+          },
+          "expected": { "values": { "last": null, "inline": { "clock": "15:40" } } }
+        }
+      ]
+    },
+    {
+      "name": "ema-breaks-at-gaps",
+      "covers": "evaluation.md, functions computed here: under fill 'skip', the default, ema on a day without its own value is null, so a trend drawn from it breaks at the gap; 'hold' observes the last value that day",
+      "input": {
+        "json": {
+          "clock": { "now": "2026-12-18T09:00:00+01:00", "zone": "Europe/Belgrade" },
+          "trackers": {
+            "level": "value: {kind: quantity, dimension: dimensionless}\naggregate: last\nmetrics:\n  trend: {level: day, formula: \"ema(value, alpha: 0.5)\"}\ncreated: 2026-12-14\n"
+          },
+          "logs": { "level": { "2026-12-14": ["09:00 10"], "2026-12-15": ["09:00 20"], "2026-12-17": ["09:00 30"] } }
+        }
+      },
+      "query": {
+        "call": "evaluate",
+        "tracker": "level",
+        "level": "day",
+        "date": "2026-12-16",
+        "formulas": {
+          "default": "ema(value, alpha: 0.5)",
+          "metric": "trend",
+          "hold": "ema(value, alpha: 0.5, fill: 'hold')"
+        }
+      },
+      "expected": { "values": { "default": null, "metric": null, "hold": 17.5 } },
+      "variants": [
+        {
+          "name": "the-next-observation",
+          "query": {
+            "call": "evaluate",
+            "tracker": "level",
+            "level": "day",
+            "date": "2026-12-17",
+            "formulas": { "metric": "trend" }
+          },
+          "expected": { "values": { "metric": 22.5 } }
+        }
+      ]
+    },
+    {
+      "name": "date-and-days-between",
+      "covers": "evaluation.md, functions computed here: date reads the date a text spells and the date of an instant in its zone; days_between counts the logical days from a to b, negative when b is earlier; a text that spells no date is null",
+      "input": {
+        "json": {
+          "clock": { "now": "2026-12-18T09:00:00+01:00", "zone": "Europe/Belgrade" }
+        }
+      },
+      "query": {
+        "call": "evaluate",
+        "level": "now",
+        "formulas": {
+          "since": "days_between(date('2026-12-01'), today())",
+          "back": "days_between(today(), date('2026-12-15'))",
+          "instant": "date(now())",
+          "none": "days_between(date('soon'), today())"
+        }
+      },
+      "expected": { "values": { "since": 17, "back": -3, "instant": { "date": "2026-12-18" }, "none": null } }
+    },
+    {
+      "name": "sample-deviation-over-a-window",
+      "covers": "evaluation.md, functions computed here: sd over a window reads each entry's value of the last n days through the bucket's last day that has begun, and without one every entry of the bucket; computed fields read entry.start, entry.end and entry.dur, and one that is null for an entry, such as a nap, leaves it out; the end and start in the log's zone; a name in a bucket is the bucket's value; fewer than two values are null",
+      "input": {
+        "json": {
+          "clock": { "now": "2026-12-18T09:00:00+01:00", "zone": "Europe/Belgrade" },
+          "trackers": {
+            "rest": "timing: session\nday: {attribute_to: end}\nprimary: dur\nfields:\n  nap: {kind: check, default: false}\ncomputed:\n  bed: {formula: \"if(nap, null, mod(hour(entry.start) * 60 + minute(entry.start) - 1080, 1440) * 1 min)\"}\n  up: {formula: \"if(nap, null, hour(entry.end) * 1 h)\"}\n  len: {formula: \"entry.dur\"}\nmetrics:\n  spread: {formula: \"sd(bed, days: 4)\"}\ncreated: 2026-12-13\n"
+          },
+          "logs": {
+            "rest": {
+              "2026-12-14": ["23:00..07:00"],
+              "2026-12-15": ["23:30..07:00"],
+              "2026-12-16": ["00:30..07:00", "13:00..14:00 nap=true"],
+              "2026-12-17": ["22:30..06:00"]
+            }
+          }
+        }
+      },
+      "query": {
+        "call": "evaluate",
+        "tracker": "rest",
+        "level": "period",
+        "period": "week",
+        "date": "2026-12-17",
+        "formulas": {
+          "window": "sd(bed, days: 4)",
+          "metric": "spread",
+          "bucket": "sd(bed)",
+          "one": "sd(bed, days: 1)",
+          "wake": "sd(up, days: 4)",
+          "length": "sd(len, days: 4)",
+          "total": "dur"
+        }
+      },
+      "precision": 6,
+      "expected": { "values": { "window": { "q": 60, "unit": "min" }, "metric": { "q": 60, "unit": "min" }, "bucket": { "q": 51.234754, "unit": "min" }, "one": null, "wake": { "q": 0.57735, "unit": "h" }, "length": { "q": 11228.98036, "unit": "s" }, "total": { "q": 109800, "unit": "s" } } }
+    },
+    {
+      "name": "rate-of-a-day-series",
+      "covers": "evaluation.md, functions computed here: rate is the least-squares slope per day of the day values over the last n days through the bucket's last day that has begun, a day without a value left out; fewer than two days with a value are null",
+      "input": {
+        "json": {
+          "clock": { "now": "2026-12-18T09:00:00+01:00", "zone": "Europe/Belgrade" },
+          "trackers": {
+            "level": "value: {kind: quantity, dimension: dimensionless}\naggregate: last\nmetrics:\n  weekly: {formula: \"rate(value, 5) * 7\"}\ncreated: 2026-12-14\n"
+          },
+          "logs": {
+            "level": {
+              "2026-12-14": ["09:00 10"],
+              "2026-12-15": ["09:00 12"],
+              "2026-12-17": ["09:00 16"]
+            }
+          }
+        }
+      },
+      "query": {
+        "call": "evaluate",
+        "tracker": "level",
+        "level": "period",
+        "period": "week",
+        "date": "2026-12-17",
+        "formulas": { "rate": "rate(value, 5)", "metric": "weekly", "short": "rate(value, 1)" }
+      },
+      "expected": { "values": { "rate": 2, "metric": 14, "short": null } }
+    },
+    {
+      "name": "time-between-matching-days",
+      "covers": "evaluation.md, functions computed here: time_between is the median of the days between each of the last n days on which the predicate holds, through the bucket's last day that has begun, as a duration; fewer than two such days are null",
+      "input": {
+        "json": {
+          "clock": { "now": "2026-12-18T09:00:00+01:00", "zone": "Europe/Belgrade" },
+          "trackers": {
+            "marks": "value: {kind: count}\nfields:\n  first: {kind: check, default: false}\ncreated: 2026-09-01\n"
+          },
+          "logs": {
+            "marks": {
+              "2026-09-20": ["1 first=true"],
+              "2026-10-20": ["1 first=true"],
+              "2026-11-17": ["1 first=true"],
+              "2026-12-16": ["1 first=true"],
+              "2026-12-17": ["1"]
+            }
+          }
+        }
+      },
+      "query": {
+        "call": "evaluate",
+        "tracker": "marks",
+        "level": "period",
+        "period": "month",
+        "date": "2026-12-17",
+        "formulas": { "three": "time_between(first, 3)", "six": "time_between(first, 6)", "one": "time_between(first, 1)" }
+      },
+      "expected": { "values": { "three": { "q": 2462400, "unit": "s" }, "six": { "q": 2505600, "unit": "s" }, "one": null } }
+    }
+  ]
+}

@@ -1,0 +1,30 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Unicord function catalogue, format version 1",
+  "description": "Every function a formula may call. Names are unique; expressions.md states the families' shared forms.",
+  "type": "object",
+  "required": ["formatVersion", "description", "functions"],
+  "additionalProperties": false,
+  "properties": {
+    "$schema": {"type": "string"},
+    "formatVersion": {"const": 1},
+    "description": {"type": "string", "minLength": 1},
+    "functions": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["name", "family", "signature", "meaning"],
+        "additionalProperties": false,
+        "properties": {
+          "name": {"type": "string", "pattern": "^[a-z][a-z0-9_]*$"},
+          "family": {"enum": ["math", "logic", "units", "text", "maps", "dates", "reducers", "grouping", "collections", "series", "previous", "lookups", "engine"]},
+          "signature": {"description": "The call forms, | between alternatives, [ ] around optional parts.", "type": "string", "minLength": 3},
+          "meaning": {"description": "One sentence.", "type": "string", "minLength": 1},
+          "notIn": {"description": "Formula levels that refuse the call with now_not_allowed.", "type": "array", "minItems": 1, "items": {"enum": ["row", "entry", "item"]}},
+          "readsData": {"description": "The call names a tracker or a collection, so a define may not make it (define_reads_data).", "const": true}
+        }
+      }
+    }
+  }
+}

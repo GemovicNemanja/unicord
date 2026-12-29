@@ -1,0 +1,78 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Unicord data folder layout, format version 1",
+  "description": "The paths a reader classifies, in order, with the role of the files each pattern matches. How patterns match is in layout.md.",
+  "type": "object",
+  "required": ["formatVersion", "description", "placeholders", "paths"],
+  "additionalProperties": false,
+  "properties": {
+    "$schema": { "type": "string" },
+    "formatVersion": { "const": 1 },
+    "description": { "type": "string", "minLength": 1 },
+    "placeholders": {
+      "description": "Each placeholder a pattern may hold, and the regular expression a path segment's part must match in full for it.",
+      "type": "object",
+      "propertyNames": { "pattern": "^[a-z]+$" },
+      "additionalProperties": { "type": "string", "minLength": 1 }
+    },
+    "paths": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/$defs/path" }
+    }
+  },
+  "$defs": {
+    "path": {
+      "type": "object",
+      "required": ["pattern", "role", "meaning"],
+      "additionalProperties": false,
+      "properties": {
+        "pattern": {
+          "description": "Segments joined by a slash. A segment is **, or literal characters with * and <placeholder> parts.",
+          "type": "string",
+          "pattern": "^(\\*\\*|[A-Za-z0-9._*<>-]+)(/(\\*\\*|[A-Za-z0-9._*<>-]+))*$"
+        },
+        "role": {
+          "description": "What a reader does with a file the pattern matches (layout.md, Roles).",
+          "enum": [
+            "settings",
+            "registry",
+            "tracker",
+            "log",
+            "collection",
+            "item",
+            "template",
+            "dashboard",
+            "device",
+            "attachment",
+            "ignored",
+            "reserved",
+            "refused"
+          ]
+        },
+        "type": {
+          "description": "For a parsed file: the type its frontmatter must name.",
+          "enum": ["registry", "tracker", "log", "collection", "library", "template", "dashboard", "device"]
+        },
+        "code": {
+          "description": "For a refused path: the diagnostic code it is reported with.",
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9]*(_[a-z0-9]+)*$"
+        },
+        "meaning": { "description": "What the files are, for a person reading the layout.", "type": "string", "minLength": 1 }
+      },
+      "allOf": [
+        {
+          "if": { "properties": { "role": { "enum": ["registry", "tracker", "log", "collection", "item", "template", "dashboard", "device"] } } },
+          "then": { "required": ["type"] },
+          "else": { "not": { "required": ["type"] } }
+        },
+        {
+          "if": { "properties": { "role": { "const": "refused" } } },
+          "then": { "required": ["code"] },
+          "else": { "not": { "required": ["code"] } }
+        }
+      ]
+    }
+  }
+}

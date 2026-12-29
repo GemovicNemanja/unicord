@@ -1,0 +1,29 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Unicord item, format version 1",
+  "description": "The keys every item of library/<collection>/<name>.md has, with the shared and identity members of header.schema.json. Every other key is a field of its collection, checked against that field's spec; collection.md states how.",
+  "type": "object",
+  "required": ["unicord", "type", "collection", "id", "name"],
+  "properties": {
+    "unicord": {"$ref": "header.schema.json#/$defs/version"},
+    "type": {"const": "library"},
+    "aliases": {"$ref": "header.schema.json#/$defs/strings"},
+    "cssclasses": {"$ref": "header.schema.json#/$defs/strings"},
+    "tags": {"$ref": "header.schema.json#/$defs/strings"},
+    "metadata": {"type": "object"},
+    "collection": {"description": "The collection the item belongs to, by name.", "$ref": "header.schema.json#/$defs/slug"},
+    "id": {"$ref": "header.schema.json#/$defs/id"},
+    "name": {"$ref": "header.schema.json#/$defs/slug"},
+    "former_names": {"type": "array", "items": {"$ref": "header.schema.json#/$defs/slug"}},
+    "title": {"$ref": "tracker.schema.json#/$defs/text"},
+    "archived": {"description": "true, or the date the item was archived.", "oneOf": [{"const": true}, {"$ref": "tracker.schema.json#/$defs/date"}]},
+    "parent": {"description": "Another item, by name.", "$ref": "header.schema.json#/$defs/slug"},
+    "revision": {"type": "integer", "minimum": 1},
+    "sensitivity": {"$ref": "tracker.schema.json#/$defs/sensitivity"},
+    "source": {"description": "A source word, optionally : and the source's own id, as the src token takes.", "type": "string", "pattern": "^[a-z][a-z0-9_-]*(:[^\\s]+)?$"},
+    "conf": {"enum": ["high", "medium", "low"]},
+    "units": {"$ref": "tracker.schema.json#/$defs/units"},
+    "convert": {"$ref": "tracker.schema.json#/$defs/convert"},
+    "was": {"description": "Earlier values of fields, each until a date.", "type": "array", "items": {"type": "object", "required": ["until"], "minProperties": 2, "properties": {"until": {"$ref": "tracker.schema.json#/$defs/date"}}}}
+  }
+}

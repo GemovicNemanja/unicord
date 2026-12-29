@@ -1,0 +1,21 @@
+{
+  "formatVersion": 1,
+  "description": "The closed schema in two tiers: how a key is classified against the keys allowed at its place and the names reserved there (conventions.md, The closed schema in two tiers).",
+  "cases": [
+    {"name": "known-key", "covers": "closed-schema", "input": {"json": {"known": ["unicord", "type", "aliases", "cssclasses", "tags", "metadata", "id", "name", "former_names", "title", "created"], "reserved": ["hw"], "key": "title"}}, "expected": {"known": true}},
+    {"name": "shared-key", "covers": "closed-schema", "input": {"json": {"known": ["unicord", "type", "aliases", "cssclasses", "tags", "metadata", "id", "name", "former_names", "title", "created"], "reserved": ["hw"], "key": "cssclasses"}}, "expected": {"known": true}},
+    {"name": "one-letter-swapped", "covers": "field_unknown", "input": {"json": {"known": ["unicord", "type", "aliases", "cssclasses", "tags", "metadata", "id", "name", "former_names", "title", "created"], "reserved": ["hw"], "key": "titel"}}, "expected": {"diagnostic": {"code": "field_unknown", "suggestion": "title"}}},
+    {"name": "letters-transposed", "covers": "field_unknown", "input": {"json": {"known": ["unicord", "type", "aliases", "cssclasses", "tags", "metadata", "id", "name", "former_names", "title", "created"], "reserved": ["hw"], "key": "tilte"}}, "expected": {"diagnostic": {"code": "field_unknown", "suggestion": "title"}}},
+    {"name": "wrong-case", "covers": "field_unknown", "input": {"json": {"known": ["unicord", "type", "aliases", "cssclasses", "tags", "metadata", "id", "name", "former_names", "title", "created"], "reserved": ["hw"], "key": "Title"}}, "expected": {"diagnostic": {"code": "field_unknown", "suggestion": "title"}}},
+    {"name": "two-edits-away", "covers": "field_unknown", "input": {"json": {"known": ["unicord", "type", "aliases", "cssclasses", "tags", "metadata", "id", "name", "former_names", "title", "created"], "reserved": ["hw"], "key": "creatd_"}}, "expected": {"diagnostic": {"code": "field_unknown", "suggestion": "created"}}},
+    {"name": "three-edits-away", "covers": "field_unknown_newer", "input": {"json": {"known": ["unicord", "type", "aliases", "cssclasses", "tags", "metadata", "id", "name", "former_names", "title", "created"], "reserved": ["hw"], "key": "crea"}}, "expected": {"diagnostic": {"code": "field_unknown_newer"}}},
+    {"name": "far-from-every-key", "covers": "field_unknown_newer", "input": {"json": {"known": ["unicord", "type", "aliases", "cssclasses", "tags", "metadata", "id", "name", "former_names", "title", "created"], "reserved": ["hw"], "key": "added_by_a_newer_version"}}, "expected": {"diagnostic": {"code": "field_unknown_newer"}}},
+    {"name": "reserved-key", "covers": "field_reserved_newer", "input": {"json": {"known": ["unicord", "type", "aliases", "cssclasses", "tags", "metadata", "id", "name", "former_names", "title", "created"], "reserved": ["hw"], "key": "hw"}}, "expected": {"diagnostic": {"code": "field_reserved_newer"}}},
+    {"name": "reserved-before-distance", "covers": "field_reserved_newer", "input": {"json": {"known": ["id", "name"], "reserved": ["hw"], "key": "hw"}}, "expected": {"diagnostic": {"code": "field_reserved_newer"}}},
+    {"name": "near-a-reserved-key-only", "covers": "field_unknown_newer", "input": {"json": {"known": ["title"], "reserved": ["hw"], "key": "hws"}}, "expected": {"diagnostic": {"code": "field_unknown_newer"}}},
+    {"name": "tie-goes-to-byte-order", "covers": "field_unknown", "input": {"json": {"known": ["cat", "bat"], "reserved": [], "key": "hat"}}, "expected": {"diagnostic": {"code": "field_unknown", "suggestion": "bat"}}},
+    {"name": "closest-wins", "covers": "field_unknown", "input": {"json": {"known": ["name", "note"], "reserved": [], "key": "nme"}}, "expected": {"diagnostic": {"code": "field_unknown", "suggestion": "name"}}},
+    {"name": "short-keys-are-close", "covers": "field_unknown", "input": {"json": {"known": ["id"], "reserved": [], "key": "ab"}}, "expected": {"diagnostic": {"code": "field_unknown", "suggestion": "id"}}},
+    {"name": "distance-counts-characters", "covers": "field_unknown", "input": {"json": {"known": ["name"], "reserved": [], "key": "näme"}}, "expected": {"diagnostic": {"code": "field_unknown", "suggestion": "name"}}}
+  ]
+}

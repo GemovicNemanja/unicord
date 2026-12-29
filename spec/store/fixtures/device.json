@@ -1,0 +1,86 @@
+{
+  "formatVersion": 1,
+  "description": "Samples of this Mac's device identity.",
+  "schema": "../device.schema.json",
+  "cases": [
+    {
+      "name": "minted",
+      "covers": "an identity with its high-water mark",
+      "input": {
+        "json": {
+          "format_version": 1,
+          "device": "mac-7f3a",
+          "created": "2026-12-16T21:40:00.000Z",
+          "high_water_ms": 1797457212000
+        }
+      },
+      "expected": {
+        "valid": true
+      }
+    },
+    {
+      "name": "nothing-minted-yet",
+      "covers": "a high-water mark of zero before the first identifier",
+      "input": {
+        "json": {
+          "format_version": 1,
+          "device": "mac-7f3a",
+          "created": "2026-12-16T21:40:00.000Z",
+          "high_water_ms": 0
+        }
+      },
+      "expected": {
+        "valid": true
+      }
+    },
+    {
+      "name": "slug-without-hex",
+      "covers": "a slug is a kind and 4 lowercase hexadecimal characters",
+      "input": {
+        "json": {
+          "format_version": 1,
+          "device": "mac-7F3A",
+          "created": "2026-12-16T21:40:00.000Z",
+          "high_water_ms": 1797457212000
+        }
+      },
+      "expected": {
+        "valid": false,
+        "pointer": "/device"
+      }
+    },
+    {
+      "name": "negative-high-water",
+      "covers": "the high-water mark is a time in milliseconds",
+      "input": {
+        "json": {
+          "format_version": 1,
+          "device": "mac-7f3a",
+          "created": "2026-12-16T21:40:00.000Z",
+          "high_water_ms": -1
+        }
+      },
+      "expected": {
+        "valid": false,
+        "pointer": "/high_water_ms"
+      }
+    },
+    {
+      "name": "unknown-member",
+      "covers": "no member outside the schema",
+      "input": {
+        "json": {
+          "format_version": 1,
+          "device": "mac-7f3a",
+          "created": "2026-12-16T21:40:00.000Z",
+          "high_water_ms": 1797457212000,
+          "hw": "sha256:00"
+        }
+      },
+      "expected": {
+        "valid": false,
+        "pointer": "/hw"
+      }
+    }
+  ]
+}

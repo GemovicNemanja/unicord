@@ -1,0 +1,248 @@
+{
+  "formatVersion": 1,
+  "description": "Samples of journal lines: changes and the markers that settle them.",
+  "schema": "../journal.schema.json",
+  "cases": [
+    {
+      "name": "agent-creates-entry",
+      "covers": "an agent's change with its client, retry key and texts",
+      "input": {
+        "json": {
+          "v": 1,
+          "op": "01m9yxx8a0a1q8w3n2p6v7z9kc",
+          "at": "2026-12-16T08:01:12.000Z",
+          "by": "claude-code",
+          "client": "claude-code/2.1.4",
+          "device": "mac-7f3a",
+          "batch": "01m9yxx8a0a1q8w3n2p6v7z9kc",
+          "action": "create",
+          "tracker": "4d069fe5-ce08-4c12-81d7-57842d202439",
+          "entry": "01m9yxx8a0qct9y9msevcq2aae",
+          "key": "cc-2c81f0",
+          "path": "trackers/focus-blocks/2026-12.mac-7f3a.md",
+          "to": null,
+          "before": null,
+          "after": "- 09:00 1 by=claude-code // first block ^01m9yxx8a0qct9y9msevcq2aae",
+          "file_sha_before": "sha256:0d4e0d4e0d4e0d4e0d4e0d4e0d4e0d4e0d4e0d4e0d4e0d4e0d4e0d4e0d4e0d4e",
+          "file_sha_after": "sha256:77b277b277b277b277b277b277b277b277b277b277b277b277b277b277b277b2",
+          "undoes": null,
+          "request": null,
+          "requested_by": null,
+          "note": null
+        }
+      },
+      "expected": {
+        "valid": true
+      }
+    },
+    {
+      "name": "observed-hand-edit",
+      "covers": "a hand edit the watcher observed, with no client or key",
+      "input": {
+        "json": {
+          "v": 1,
+          "op": "01m9yz0y3q6qpj0knn0erqxzxh",
+          "at": "2026-12-16T08:01:12.000Z",
+          "by": "hand",
+          "client": null,
+          "device": "mac-7f3a",
+          "batch": "01m9yz0y3q6qpj0knn0erqxzxh",
+          "action": "external",
+          "tracker": "4d069fe5-ce08-4c12-81d7-57842d202439",
+          "entry": "01m9yxx8a0qct9y9msevcq2aae",
+          "key": null,
+          "path": "trackers/focus-blocks/2026-12.mac-7f3a.md",
+          "to": null,
+          "before": "- 09:00 1 by=claude-code // first block ^01m9yxx8a0qct9y9msevcq2aae",
+          "after": "- 09:00 2 by=claude-code updated=2026-12-16T08:20:41.207Z ed=hand // first block ^01m9yxx8a0qct9y9msevcq2aae",
+          "file_sha_before": "sha256:77b277b277b277b277b277b277b277b277b277b277b277b277b277b277b277b2",
+          "file_sha_after": "sha256:c019c019c019c019c019c019c019c019c019c019c019c019c019c019c019c019",
+          "undoes": null,
+          "request": null,
+          "requested_by": null,
+          "note": null
+        }
+      },
+      "expected": {
+        "valid": true
+      }
+    },
+    {
+      "name": "allowed-request-moves-to-trash",
+      "covers": "a move into the trash applying an allowed request, naming the request and its agent",
+      "input": {
+        "json": {
+          "v": 1,
+          "op": "01m9zcrcd8t8hbwzgpgcq924af",
+          "at": "2026-12-16T08:01:12.000Z",
+          "by": "window",
+          "client": null,
+          "device": "mac-7f3a",
+          "batch": "01m9zcrcd8t8hbwzgpgcq924af",
+          "action": "trash",
+          "tracker": "4d069fe5-ce08-4c12-81d7-57842d202439",
+          "entry": null,
+          "key": null,
+          "path": "trackers/focus-blocks.md",
+          "to": ".unicord/trash/2026-12-16/01m9zcrcd8t8hbwzgpgcq924af/trackers/focus-blocks.md",
+          "before": null,
+          "after": null,
+          "file_sha_before": "sha256:a41ca41ca41ca41ca41ca41ca41ca41ca41ca41ca41ca41ca41ca41ca41ca41c",
+          "file_sha_after": "sha256:a41ca41ca41ca41ca41ca41ca41ca41ca41ca41ca41ca41ca41ca41ca41ca41c",
+          "undoes": null,
+          "request": "01m9zbbq0n7w5d1y3k8r2t6v4c",
+          "requested_by": "claude-code",
+          "note": null
+        }
+      },
+      "expected": {
+        "valid": true
+      }
+    },
+    {
+      "name": "done-marker",
+      "covers": "a marker that settles intents as done",
+      "input": {
+        "json": {
+          "v": 1,
+          "at": "2026-12-16T08:01:12.004Z",
+          "done": [
+            "01m9yxx8a0a1q8w3n2p6v7z9kc"
+          ]
+        }
+      },
+      "expected": {
+        "valid": true
+      }
+    },
+    {
+      "name": "void-marker",
+      "covers": "a marker that settles intents as void",
+      "input": {
+        "json": {
+          "v": 1,
+          "at": "2026-12-16T08:01:13.000Z",
+          "void": [
+            "01m9yxx8a0a1q8w3n2p6v7z9kc"
+          ]
+        }
+      },
+      "expected": {
+        "valid": true
+      }
+    },
+    {
+      "name": "change-without-to",
+      "covers": "every change line carries every member, null where empty",
+      "input": {
+        "json": {
+          "v": 1,
+          "op": "01m9yxx8a0a1q8w3n2p6v7z9kc",
+          "at": "2026-12-16T08:01:12.000Z",
+          "by": "claude-code",
+          "client": "claude-code/2.1.4",
+          "device": "mac-7f3a",
+          "batch": "01m9yxx8a0a1q8w3n2p6v7z9kc",
+          "action": "create",
+          "tracker": "4d069fe5-ce08-4c12-81d7-57842d202439",
+          "entry": "01m9yxx8a0qct9y9msevcq2aae",
+          "key": "cc-2c81f0",
+          "path": "trackers/focus-blocks/2026-12.mac-7f3a.md",
+          "before": null,
+          "after": "- 09:00 1 by=claude-code // first block ^01m9yxx8a0qct9y9msevcq2aae",
+          "file_sha_before": "sha256:0d4e0d4e0d4e0d4e0d4e0d4e0d4e0d4e0d4e0d4e0d4e0d4e0d4e0d4e0d4e0d4e",
+          "file_sha_after": "sha256:77b277b277b277b277b277b277b277b277b277b277b277b277b277b277b277b2",
+          "undoes": null,
+          "request": null,
+          "requested_by": null,
+          "note": null
+        }
+      },
+      "expected": {
+        "valid": false,
+        "pointer": ""
+      }
+    },
+    {
+      "name": "request-without-agent",
+      "covers": "a change naming a request names its agent",
+      "input": {
+        "json": {
+          "v": 1,
+          "op": "01m9zcrcd8t8hbwzgpgcq924af",
+          "at": "2026-12-16T08:01:12.000Z",
+          "by": "window",
+          "client": null,
+          "device": "mac-7f3a",
+          "batch": "01m9zcrcd8t8hbwzgpgcq924af",
+          "action": "trash",
+          "tracker": "4d069fe5-ce08-4c12-81d7-57842d202439",
+          "entry": null,
+          "key": null,
+          "path": "trackers/focus-blocks.md",
+          "to": ".unicord/trash/2026-12-16/01m9zcrcd8t8hbwzgpgcq924af/trackers/focus-blocks.md",
+          "before": null,
+          "after": null,
+          "file_sha_before": "sha256:a41ca41ca41ca41ca41ca41ca41ca41ca41ca41ca41ca41ca41ca41ca41ca41c",
+          "file_sha_after": "sha256:a41ca41ca41ca41ca41ca41ca41ca41ca41ca41ca41ca41ca41ca41ca41ca41c",
+          "undoes": null,
+          "request": "01m9zbbq0n7w5d1y3k8r2t6v4c",
+          "requested_by": null,
+          "note": null
+        }
+      },
+      "expected": {
+        "valid": false,
+        "pointer": ""
+      }
+    },
+    {
+      "name": "path-leaves-folder",
+      "covers": "a path never names . or .., so undo can never write outside the data folder",
+      "input": {
+        "json": {
+          "v": 1,
+          "op": "01m9yxx8a0a1q8w3n2p6v7z9kc",
+          "at": "2026-12-16T08:01:12.000Z",
+          "by": "claude-code",
+          "client": "claude-code/2.1.4",
+          "device": "mac-7f3a",
+          "batch": "01m9yxx8a0a1q8w3n2p6v7z9kc",
+          "action": "create",
+          "tracker": "4d069fe5-ce08-4c12-81d7-57842d202439",
+          "entry": "01m9yxx8a0qct9y9msevcq2aae",
+          "key": "cc-2c81f0",
+          "path": "trackers/../../outside.md",
+          "to": null,
+          "before": null,
+          "after": "- 09:00 1 by=claude-code // first block ^01m9yxx8a0qct9y9msevcq2aae",
+          "file_sha_before": "sha256:0d4e0d4e0d4e0d4e0d4e0d4e0d4e0d4e0d4e0d4e0d4e0d4e0d4e0d4e0d4e0d4e",
+          "file_sha_after": "sha256:77b277b277b277b277b277b277b277b277b277b277b277b277b277b277b277b2",
+          "undoes": null,
+          "request": null,
+          "requested_by": null,
+          "note": null
+        }
+      },
+      "expected": {
+        "valid": false,
+        "pointer": ""
+      }
+    },
+    {
+      "name": "empty-marker",
+      "covers": "a marker names at least one intent",
+      "input": {
+        "json": {
+          "v": 1,
+          "at": "2026-12-16T08:01:12.004Z",
+          "done": []
+        }
+      },
+      "expected": {
+        "valid": false,
+        "pointer": ""
+      }
+    }
+  ]
+}

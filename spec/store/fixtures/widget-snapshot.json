@@ -1,0 +1,654 @@
+{
+  "formatVersion": 1,
+  "description": "Samples of widget snapshots, each action carrying its one-tap check.",
+  "schema": "../widget-snapshot.schema.json",
+  "cases": [
+    {
+      "name": "tracker-with-actions",
+      "covers": "a ready tracker snapshot whose actions carry their one-tap check, one failing with its reason",
+      "input": {
+        "json": {
+          "format_version": 1,
+          "kind": "tracker",
+          "id": "tracker-4d069fe5-ce08-4c12-81d7-57842d202439",
+          "written_at": "2026-12-16T17:42:07.000Z",
+          "state": "ready",
+          "mode": "full",
+          "day": "2026-12-16",
+          "next_rollover": "2026-12-17T03:00:00.000Z",
+          "stale_after": "2026-12-16T18:42:07.000Z",
+          "after_rollover": "Nothing logged yet",
+          "tracker": {
+            "id": "4d069fe5-ce08-4c12-81d7-57842d202439",
+            "name": "focus-blocks",
+            "title": "Focus blocks",
+            "icon": "timer",
+            "color": "violet"
+          },
+          "headline": {
+            "text": "3 of 4 blocks",
+            "progress": 0.75,
+            "state": "on_track",
+            "state_text": "1 block left"
+          },
+          "series": {
+            "values": [
+              4,
+              2,
+              null,
+              4,
+              3,
+              5,
+              3
+            ],
+            "goal": 4
+          },
+          "narration": "Focus blocks today: 3 of 4, 1 left. Goal met on 3 of the last 6 days.",
+          "actions": [
+            {
+              "id": "one-block",
+              "label": "+1 block",
+              "control": "button",
+              "one_tap": true
+            },
+            {
+              "id": "session",
+              "label": "Start block",
+              "control": "timer",
+              "on": true,
+              "since": "2026-12-16T17:30:00.000Z",
+              "one_tap": true
+            },
+            {
+              "id": "rated-block",
+              "label": "Rated block",
+              "control": "button",
+              "one_tap": false,
+              "reason": "required_field_missing"
+            }
+          ],
+          "undo": {
+            "batch": "01m9zkk0kejhre3ty2ce8rqqjq",
+            "until": "2026-12-16T17:42:15.000Z"
+          }
+        }
+      },
+      "expected": {
+        "valid": true
+      }
+    },
+    {
+      "name": "tracker-trimmed-to-fit",
+      "covers": "a tracker snapshot that left out its series and narration to fit the size limit",
+      "input": {
+        "json": {
+          "format_version": 1,
+          "kind": "tracker",
+          "id": "tracker-4d069fe5-ce08-4c12-81d7-57842d202439",
+          "written_at": "2026-12-16T17:42:07.000Z",
+          "state": "ready",
+          "mode": "full",
+          "day": "2026-12-16",
+          "next_rollover": "2026-12-17T03:00:00.000Z",
+          "stale_after": "2026-12-16T18:42:07.000Z",
+          "after_rollover": "Nothing logged yet",
+          "tracker": {
+            "id": "4d069fe5-ce08-4c12-81d7-57842d202439",
+            "name": "focus-blocks",
+            "title": "Focus blocks",
+            "icon": "timer",
+            "color": "violet"
+          },
+          "headline": {
+            "text": "3 of 4 blocks",
+            "progress": 0.75,
+            "state": "on_track",
+            "state_text": "1 block left"
+          },
+          "actions": [
+            {
+              "id": "one-block",
+              "label": "+1 block",
+              "control": "button",
+              "one_tap": true
+            }
+          ]
+        }
+      },
+      "expected": {
+        "valid": true
+      }
+    },
+    {
+      "name": "data-free-tracker",
+      "covers": "a sensitive tracker's data-free snapshot: its id and its actions, drawn as buttons",
+      "input": {
+        "json": {
+          "format_version": 1,
+          "kind": "tracker",
+          "id": "tracker-7e7ba429-8140-4c57-b7cc-1408e1ce5914",
+          "written_at": "2026-12-16T17:42:07.000Z",
+          "state": "ready",
+          "mode": "data_free",
+          "next_rollover": "2026-12-17T03:00:00.000Z",
+          "stale_after": "2026-12-16T18:42:07.000Z",
+          "tracker": {
+            "id": "7e7ba429-8140-4c57-b7cc-1408e1ce5914"
+          },
+          "actions": [
+            {
+              "id": "done",
+              "label": "Done",
+              "control": "button",
+              "one_tap": true
+            }
+          ]
+        }
+      },
+      "expected": {
+        "valid": true
+      }
+    },
+    {
+      "name": "today-rows",
+      "covers": "a Today snapshot with one action per row",
+      "input": {
+        "json": {
+          "format_version": 1,
+          "kind": "today",
+          "id": "today",
+          "written_at": "2026-12-16T17:42:07.000Z",
+          "state": "ready",
+          "day": "2026-12-16",
+          "next_rollover": "2026-12-17T03:00:00.000Z",
+          "stale_after": "2026-12-16T18:42:07.000Z",
+          "after_rollover": "Nothing logged yet",
+          "rows": [
+            {
+              "tracker": {
+                "id": "4d069fe5-ce08-4c12-81d7-57842d202439",
+                "name": "focus-blocks",
+                "title": "Focus blocks"
+              },
+              "headline": {
+                "text": "3 of 4"
+              },
+              "action": {
+                "id": "one-block",
+                "label": "+1 block",
+                "control": "button",
+                "one_tap": true
+              }
+            }
+          ]
+        }
+      },
+      "expected": {
+        "valid": true
+      }
+    },
+    {
+      "name": "dashboard-panels",
+      "covers": "a dashboard snapshot's panels",
+      "input": {
+        "json": {
+          "format_version": 1,
+          "kind": "dashboard",
+          "id": "dashboard-0b8c2f4e-9d1a-4e3b-8c5d-6f7a8b9c0d1e",
+          "written_at": "2026-12-16T17:42:07.000Z",
+          "state": "ready",
+          "day": "2026-12-16",
+          "next_rollover": "2026-12-17T03:00:00.000Z",
+          "stale_after": "2026-12-16T18:42:07.000Z",
+          "dashboard": {
+            "id": "0b8c2f4e-9d1a-4e3b-8c5d-6f7a8b9c0d1e",
+            "name": "week",
+            "title": "Week"
+          },
+          "panels": [
+            {
+              "title": "Focus blocks",
+              "headline": {
+                "text": "18 this week"
+              },
+              "series": {
+                "values": [
+                  4,
+                  2,
+                  null,
+                  4,
+                  3,
+                  5
+                ]
+              },
+              "narration": "18 focus blocks this week, 2 more than last week."
+            }
+          ]
+        }
+      },
+      "expected": {
+        "valid": true
+      }
+    },
+    {
+      "name": "catalogue",
+      "covers": "the catalogue, listing a data-free tracker by its id and actions only",
+      "input": {
+        "json": {
+          "format_version": 1,
+          "kind": "catalogue",
+          "id": "catalogue",
+          "written_at": "2026-12-16T17:42:07.000Z",
+          "state": "ready",
+          "trackers": [
+            {
+              "id": "4d069fe5-ce08-4c12-81d7-57842d202439",
+              "name": "focus-blocks",
+              "title": "Focus blocks",
+              "actions": [
+                {
+                  "id": "one-block",
+                  "label": "+1 block"
+                }
+              ]
+            },
+            {
+              "id": "7e7ba429-8140-4c57-b7cc-1408e1ce5914",
+              "data_free": true,
+              "actions": [
+                {
+                  "id": "done",
+                  "label": "Done"
+                }
+              ]
+            }
+          ],
+          "dashboards": [
+            {
+              "id": "0b8c2f4e-9d1a-4e3b-8c5d-6f7a8b9c0d1e",
+              "name": "week",
+              "title": "Week"
+            }
+          ]
+        }
+      },
+      "expected": {
+        "valid": true
+      }
+    },
+    {
+      "name": "unavailable",
+      "covers": "a snapshot with nothing to draw",
+      "input": {
+        "json": {
+          "format_version": 1,
+          "kind": "tracker",
+          "id": "tracker-4d069fe5-ce08-4c12-81d7-57842d202439",
+          "written_at": "2026-12-16T17:42:07.000Z",
+          "state": "unavailable"
+        }
+      },
+      "expected": {
+        "valid": true
+      }
+    },
+    {
+      "name": "hidden",
+      "covers": "a sensitive tracker without data-free controls",
+      "input": {
+        "json": {
+          "format_version": 1,
+          "kind": "tracker",
+          "id": "tracker-4d069fe5-ce08-4c12-81d7-57842d202439",
+          "written_at": "2026-12-16T17:42:07.000Z",
+          "state": "hidden"
+        }
+      },
+      "expected": {
+        "valid": true
+      }
+    },
+    {
+      "name": "action-without-check",
+      "covers": "every action carries its one-tap check",
+      "input": {
+        "json": {
+          "format_version": 1,
+          "kind": "tracker",
+          "id": "tracker-4d069fe5-ce08-4c12-81d7-57842d202439",
+          "written_at": "2026-12-16T17:42:07.000Z",
+          "state": "ready",
+          "mode": "full",
+          "day": "2026-12-16",
+          "next_rollover": "2026-12-17T03:00:00.000Z",
+          "stale_after": "2026-12-16T18:42:07.000Z",
+          "after_rollover": "Nothing logged yet",
+          "tracker": {
+            "id": "4d069fe5-ce08-4c12-81d7-57842d202439",
+            "name": "focus-blocks",
+            "title": "Focus blocks",
+            "icon": "timer",
+            "color": "violet"
+          },
+          "headline": {
+            "text": "3 of 4 blocks",
+            "progress": 0.75,
+            "state": "on_track",
+            "state_text": "1 block left"
+          },
+          "series": {
+            "values": [
+              4,
+              2,
+              null,
+              4,
+              3,
+              5,
+              3
+            ],
+            "goal": 4
+          },
+          "narration": "Focus blocks today: 3 of 4, 1 left. Goal met on 3 of the last 6 days.",
+          "actions": [
+            {
+              "id": "one-block",
+              "label": "+1 block",
+              "control": "button"
+            },
+            {
+              "id": "session",
+              "label": "Start block",
+              "control": "timer",
+              "on": true,
+              "since": "2026-12-16T17:30:00.000Z",
+              "one_tap": true
+            },
+            {
+              "id": "rated-block",
+              "label": "Rated block",
+              "control": "button",
+              "one_tap": false,
+              "reason": "required_field_missing"
+            }
+          ],
+          "undo": {
+            "batch": "01m9zkk0kejhre3ty2ce8rqqjq",
+            "until": "2026-12-16T17:42:15.000Z"
+          }
+        }
+      },
+      "expected": {
+        "valid": false,
+        "pointer": ""
+      }
+    },
+    {
+      "name": "failed-check-without-reason",
+      "covers": "an action that does not log in one tap says why",
+      "input": {
+        "json": {
+          "format_version": 1,
+          "kind": "tracker",
+          "id": "tracker-4d069fe5-ce08-4c12-81d7-57842d202439",
+          "written_at": "2026-12-16T17:42:07.000Z",
+          "state": "ready",
+          "mode": "full",
+          "day": "2026-12-16",
+          "next_rollover": "2026-12-17T03:00:00.000Z",
+          "stale_after": "2026-12-16T18:42:07.000Z",
+          "after_rollover": "Nothing logged yet",
+          "tracker": {
+            "id": "4d069fe5-ce08-4c12-81d7-57842d202439",
+            "name": "focus-blocks",
+            "title": "Focus blocks",
+            "icon": "timer",
+            "color": "violet"
+          },
+          "headline": {
+            "text": "3 of 4 blocks",
+            "progress": 0.75,
+            "state": "on_track",
+            "state_text": "1 block left"
+          },
+          "series": {
+            "values": [
+              4,
+              2,
+              null,
+              4,
+              3,
+              5,
+              3
+            ],
+            "goal": 4
+          },
+          "narration": "Focus blocks today: 3 of 4, 1 left. Goal met on 3 of the last 6 days.",
+          "actions": [
+            {
+              "id": "one-block",
+              "label": "+1 block",
+              "control": "button",
+              "one_tap": true
+            },
+            {
+              "id": "session",
+              "label": "Start block",
+              "control": "timer",
+              "on": true,
+              "since": "2026-12-16T17:30:00.000Z",
+              "one_tap": true
+            },
+            {
+              "id": "rated-block",
+              "label": "Rated block",
+              "control": "button",
+              "one_tap": false
+            }
+          ],
+          "undo": {
+            "batch": "01m9zkk0kejhre3ty2ce8rqqjq",
+            "until": "2026-12-16T17:42:15.000Z"
+          }
+        }
+      },
+      "expected": {
+        "valid": false,
+        "pointer": ""
+      }
+    },
+    {
+      "name": "label-too-long",
+      "covers": "action labels are at most 16 characters",
+      "input": {
+        "json": {
+          "format_version": 1,
+          "kind": "tracker",
+          "id": "tracker-4d069fe5-ce08-4c12-81d7-57842d202439",
+          "written_at": "2026-12-16T17:42:07.000Z",
+          "state": "ready",
+          "mode": "full",
+          "day": "2026-12-16",
+          "next_rollover": "2026-12-17T03:00:00.000Z",
+          "stale_after": "2026-12-16T18:42:07.000Z",
+          "after_rollover": "Nothing logged yet",
+          "tracker": {
+            "id": "4d069fe5-ce08-4c12-81d7-57842d202439",
+            "name": "focus-blocks",
+            "title": "Focus blocks",
+            "icon": "timer",
+            "color": "violet"
+          },
+          "headline": {
+            "text": "3 of 4 blocks",
+            "progress": 0.75,
+            "state": "on_track",
+            "state_text": "1 block left"
+          },
+          "series": {
+            "values": [
+              4,
+              2,
+              null,
+              4,
+              3,
+              5,
+              3
+            ],
+            "goal": 4
+          },
+          "narration": "Focus blocks today: 3 of 4, 1 left. Goal met on 3 of the last 6 days.",
+          "actions": [
+            {
+              "id": "one-block",
+              "label": "+1 focus block now",
+              "control": "button",
+              "one_tap": true
+            },
+            {
+              "id": "session",
+              "label": "Start block",
+              "control": "timer",
+              "on": true,
+              "since": "2026-12-16T17:30:00.000Z",
+              "one_tap": true
+            },
+            {
+              "id": "rated-block",
+              "label": "Rated block",
+              "control": "button",
+              "one_tap": false,
+              "reason": "required_field_missing"
+            }
+          ],
+          "undo": {
+            "batch": "01m9zkk0kejhre3ty2ce8rqqjq",
+            "until": "2026-12-16T17:42:15.000Z"
+          }
+        }
+      },
+      "expected": {
+        "valid": false,
+        "pointer": ""
+      }
+    },
+    {
+      "name": "data-free-with-headline",
+      "covers": "a data-free snapshot carries nothing computed",
+      "input": {
+        "json": {
+          "format_version": 1,
+          "kind": "tracker",
+          "id": "tracker-7e7ba429-8140-4c57-b7cc-1408e1ce5914",
+          "written_at": "2026-12-16T17:42:07.000Z",
+          "state": "ready",
+          "mode": "data_free",
+          "next_rollover": "2026-12-17T03:00:00.000Z",
+          "stale_after": "2026-12-16T18:42:07.000Z",
+          "tracker": {
+            "id": "7e7ba429-8140-4c57-b7cc-1408e1ce5914"
+          },
+          "actions": [
+            {
+              "id": "done",
+              "label": "Done",
+              "control": "toggle",
+              "on": false,
+              "one_tap": true
+            }
+          ],
+          "headline": {
+            "text": "3 of 4"
+          }
+        }
+      },
+      "expected": {
+        "valid": false,
+        "pointer": ""
+      }
+    },
+    {
+      "name": "data-free-with-state",
+      "covers": "a data-free action never carries a toggle's state, which is data",
+      "input": {
+        "json": {
+          "format_version": 1,
+          "kind": "tracker",
+          "id": "tracker-7e7ba429-8140-4c57-b7cc-1408e1ce5914",
+          "written_at": "2026-12-16T17:42:07.000Z",
+          "state": "ready",
+          "mode": "data_free",
+          "next_rollover": "2026-12-17T03:00:00.000Z",
+          "stale_after": "2026-12-16T18:42:07.000Z",
+          "tracker": {
+            "id": "7e7ba429-8140-4c57-b7cc-1408e1ce5914"
+          },
+          "actions": [
+            {
+              "id": "done",
+              "label": "Done",
+              "control": "toggle",
+              "on": true,
+              "one_tap": true
+            }
+          ]
+        }
+      },
+      "expected": {
+        "valid": false,
+        "pointer": ""
+      }
+    },
+    {
+      "name": "ready-without-actions",
+      "covers": "a ready tracker snapshot lists its actions",
+      "input": {
+        "json": {
+          "format_version": 1,
+          "kind": "tracker",
+          "id": "tracker-4d069fe5-ce08-4c12-81d7-57842d202439",
+          "written_at": "2026-12-16T17:42:07.000Z",
+          "state": "ready",
+          "mode": "full",
+          "day": "2026-12-16",
+          "next_rollover": "2026-12-17T03:00:00.000Z",
+          "stale_after": "2026-12-16T18:42:07.000Z",
+          "after_rollover": "Nothing logged yet",
+          "tracker": {
+            "id": "4d069fe5-ce08-4c12-81d7-57842d202439",
+            "name": "focus-blocks",
+            "title": "Focus blocks",
+            "icon": "timer",
+            "color": "violet"
+          },
+          "headline": {
+            "text": "3 of 4 blocks",
+            "progress": 0.75,
+            "state": "on_track",
+            "state_text": "1 block left"
+          },
+          "series": {
+            "values": [
+              4,
+              2,
+              null,
+              4,
+              3,
+              5,
+              3
+            ],
+            "goal": 4
+          },
+          "narration": "Focus blocks today: 3 of 4, 1 left. Goal met on 3 of the last 6 days.",
+          "undo": {
+            "batch": "01m9zkk0kejhre3ty2ce8rqqjq",
+            "until": "2026-12-16T17:42:15.000Z"
+          }
+        }
+      },
+      "expected": {
+        "valid": false,
+        "pointer": ""
+      }
+    }
+  ]
+}

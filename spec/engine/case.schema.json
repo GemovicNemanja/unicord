@@ -1,0 +1,319 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Unicord engine case",
+  "description": "One case of an engine fixture manifest: a scenario, one engine call and the members of its result the case checks. What each member means, how the harness builds the scenario's files and how results compare are in fixtures.md.",
+  "type": "object",
+  "required": ["name", "covers", "input", "query", "expected"],
+  "additionalProperties": false,
+  "properties": {
+    "name": { "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$", "maxLength": 80 },
+    "covers": { "type": "string", "minLength": 1 },
+    "input": {
+      "type": "object",
+      "required": ["json"],
+      "additionalProperties": false,
+      "properties": { "json": { "$ref": "#/$defs/scenario" } }
+    },
+    "query": { "$ref": "#/$defs/query" },
+    "expected": { "$ref": "#/$defs/result" },
+    "precision": { "$ref": "#/$defs/precision" },
+    "variants": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/$defs/variant" }
+    }
+  },
+  "$defs": {
+    "precision": { "description": "Significant digits numbers compare at.", "type": "integer", "minimum": 1, "maximum": 15 },
+    "slug": { "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$" },
+    "date": { "type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$" },
+    "instant": {
+      "description": "An RFC 3339 date-time with seconds and an offset.",
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]+)?(Z|[+-][0-9]{2}:[0-9]{2})$"
+    },
+    "zone": { "description": "An IANA time zone name.", "type": "string", "pattern": "^[A-Za-z_]+(/[A-Za-z0-9_+-]+)*$" },
+    "clock": {
+      "type": "object",
+      "required": ["now", "zone"],
+      "additionalProperties": false,
+      "properties": { "now": { "$ref": "#/$defs/instant" }, "zone": { "$ref": "#/$defs/zone" } }
+    },
+    "entry-ref": { "description": "The n-th line under a heading of the query's tracker.", "type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}#[1-9][0-9]*$" },
+    "settings": {
+      "type": "object",
+      "propertyNames": { "pattern": "^[a-z_]+(\\.[a-z_]+)+$" },
+      "additionalProperties": { "type": ["string", "number", "boolean", "array", "null"] }
+    },
+    "definitions": {
+      "description": "Slugs mapped to frontmatter YAML without identity keys; in a variant, null removes the slug.",
+      "type": "object",
+      "propertyNames": { "$ref": "#/$defs/slug" },
+      "additionalProperties": { "type": ["string", "null"] }
+    },
+    "collections": {
+      "type": "object",
+      "propertyNames": { "$ref": "#/$defs/slug" },
+      "additionalProperties": {
+        "anyOf": [
+          { "type": "null" },
+          {
+            "type": "object",
+            "required": ["definition", "items"],
+            "additionalProperties": false,
+            "properties": {
+              "definition": { "type": "string" },
+              "items": { "type": "object", "propertyNames": { "$ref": "#/$defs/slug" }, "additionalProperties": { "type": "string" } }
+            }
+          }
+        ]
+      }
+    },
+    "line": {
+      "anyOf": [
+        { "type": "string", "minLength": 1 },
+        {
+          "type": "object",
+          "required": ["line", "recorded"],
+          "additionalProperties": false,
+          "properties": { "line": { "type": "string", "minLength": 1 }, "recorded": { "$ref": "#/$defs/instant" } }
+        }
+      ]
+    },
+    "logs": {
+      "type": "object",
+      "propertyNames": { "$ref": "#/$defs/slug" },
+      "additionalProperties": {
+        "anyOf": [
+          { "type": "null" },
+          {
+            "type": "object",
+            "propertyNames": { "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}(\\.\\.[0-9]{4}-[0-9]{2}-[0-9]{2})?$" },
+            "additionalProperties": { "type": "array", "items": { "$ref": "#/$defs/line" } }
+          }
+        ]
+      }
+    },
+    "log-files": {
+      "type": "object",
+      "propertyNames": { "$ref": "#/$defs/slug" },
+      "additionalProperties": {
+        "anyOf": [
+          { "type": "null" },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "tz": { "$ref": "#/$defs/zone" },
+              "rollover": { "type": "string", "pattern": "^[0-9]{2}:[0-9]{2}$" }
+            }
+          }
+        ]
+      }
+    },
+    "scenario": {
+      "type": "object",
+      "required": ["clock"],
+      "additionalProperties": false,
+      "properties": {
+        "clock": { "$ref": "#/$defs/clock" },
+        "settings": { "$ref": "#/$defs/settings" },
+        "trackers": { "$ref": "#/$defs/definitions" },
+        "collections": { "$ref": "#/$defs/collections" },
+        "logs": { "$ref": "#/$defs/logs" },
+        "log_files": { "$ref": "#/$defs/log-files" }
+      }
+    },
+    "instance": {
+      "description": "One rule instance: the rule, and its partition value and for_each value when it has them.",
+      "type": "object",
+      "required": ["rule"],
+      "additionalProperties": false,
+      "properties": {
+        "rule": { "$ref": "#/$defs/slug" },
+        "partition": { "type": "string" },
+        "instance": { "type": ["string", "number"] }
+      }
+    },
+    "point": {
+      "type": "object",
+      "required": ["on"],
+      "additionalProperties": false,
+      "properties": {
+        "on": { "enum": ["entry", "day", "now"] },
+        "entry": { "$ref": "#/$defs/entry-ref" },
+        "date": { "$ref": "#/$defs/date" },
+        "at": { "$ref": "#/$defs/instant" }
+      },
+      "allOf": [
+        { "if": { "properties": { "on": { "const": "entry" } } }, "then": { "required": ["entry"] } },
+        { "if": { "properties": { "on": { "const": "day" } } }, "then": { "required": ["date"] } },
+        { "if": { "properties": { "on": { "const": "now" } } }, "then": { "required": ["at"] } }
+      ]
+    },
+    "query": {
+      "type": "object",
+      "required": ["call"],
+      "additionalProperties": false,
+      "properties": {
+        "call": { "enum": ["evaluate", "series", "goal", "streak", "consistency", "today", "rules"] },
+        "tracker": { "$ref": "#/$defs/slug" },
+        "partition": { "type": "string" },
+        "level": { "enum": ["entry", "day", "period", "now"] },
+        "date": { "$ref": "#/$defs/date" },
+        "period": { "enum": ["day", "week", "month", "quarter", "year", "lifetime"] },
+        "entry": { "$ref": "#/$defs/entry-ref" },
+        "formulas": {
+          "type": "object",
+          "minProperties": 1,
+          "propertyNames": { "pattern": "^[a-z][a-z0-9_]*$" },
+          "additionalProperties": { "type": "string", "minLength": 1 }
+        },
+        "path": { "type": "string", "minLength": 1 },
+        "stat": { "type": "string", "minLength": 1 },
+        "range": { "type": "array", "minItems": 2, "maxItems": 2, "items": { "$ref": "#/$defs/date" } },
+        "goal": { "$ref": "../format/tracker.schema.json#/$defs/id-word" },
+        "points": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/point" } },
+        "edge": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["rule", "state"],
+            "additionalProperties": false,
+            "properties": {
+              "rule": { "$ref": "#/$defs/slug" },
+              "partition": { "type": "string" },
+              "instance": { "type": ["string", "number"] },
+              "state": { "type": ["boolean", "null"] }
+            }
+          }
+        }
+      },
+      "allOf": [
+        { "if": { "properties": { "call": { "const": "evaluate" } } }, "then": { "required": ["level", "formulas"] } },
+        { "if": { "properties": { "call": { "const": "series" } } }, "then": { "required": ["tracker", "path", "period", "range"] } },
+        { "if": { "properties": { "call": { "const": "goal" } } }, "then": { "required": ["tracker", "goal", "range"] } },
+        { "if": { "properties": { "call": { "enum": ["streak", "consistency"] } } }, "then": { "required": ["tracker"] } },
+        { "if": { "properties": { "call": { "const": "rules" } } }, "then": { "required": ["tracker", "points"] } }
+      ]
+    },
+    "value": {
+      "description": "An expected value: a number, text, a boolean, null, a quantity, a date, an instant, a time of day, or a list of these.",
+      "anyOf": [
+        { "type": ["number", "string", "boolean", "null"] },
+        {
+          "type": "object",
+          "required": ["q", "unit"],
+          "additionalProperties": false,
+          "properties": { "q": { "type": "number" }, "unit": { "type": "string", "minLength": 1 } }
+        },
+        { "type": "object", "required": ["date"], "additionalProperties": false, "properties": { "date": { "$ref": "#/$defs/date" } } },
+        { "type": "object", "required": ["datetime"], "additionalProperties": false, "properties": { "datetime": { "$ref": "#/$defs/instant" } } },
+        { "type": "object", "required": ["clock"], "additionalProperties": false, "properties": { "clock": { "type": "string", "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$" } } },
+        { "type": "array", "items": { "$ref": "#/$defs/value" } }
+      ]
+    },
+    "state": { "type": "string", "pattern": "^[a-z]+([A-Z][a-z]*)*$" },
+    "pair": { "type": "array", "minItems": 2, "maxItems": 2, "items": { "type": "integer", "minimum": 0 } },
+    "said": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": { "rule": { "$ref": "#/$defs/slug" }, "say": { "type": "string" } }
+    },
+    "result": {
+      "type": "object",
+      "minProperties": 1,
+      "additionalProperties": false,
+      "properties": {
+        "values": { "type": "object", "propertyNames": { "pattern": "^[a-z][a-z0-9_]*$" }, "additionalProperties": { "$ref": "#/$defs/value" } },
+        "buckets": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "start": { "$ref": "#/$defs/date" },
+              "end": { "$ref": "#/$defs/date" },
+              "state": { "enum": ["closed", "open", "future"] },
+              "value": { "$ref": "#/$defs/value" },
+              "coverage": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": { "days": { "$ref": "#/$defs/pair" }, "partitions": { "$ref": "#/$defs/pair" } }
+              }
+            }
+          }
+        },
+        "days": { "type": "object", "propertyNames": { "$ref": "#/$defs/date" }, "additionalProperties": { "$ref": "#/$defs/value" } },
+        "periods": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "start": { "$ref": "#/$defs/date" },
+              "end": { "$ref": "#/$defs/date" },
+              "state": { "$ref": "#/$defs/state" },
+              "value": { "$ref": "#/$defs/value" },
+              "target": { "$ref": "#/$defs/value" },
+              "credit": { "type": "number", "minimum": 0, "maximum": 1 },
+              "remaining": { "$ref": "#/$defs/value" },
+              "of": { "type": "integer", "minimum": 0 }
+            }
+          }
+        },
+        "current": { "type": "integer", "minimum": 0 },
+        "longest": { "type": "integer", "minimum": 0 },
+        "units": { "type": "object", "propertyNames": { "$ref": "#/$defs/date" }, "additionalProperties": { "$ref": "#/$defs/state" } },
+        "added_later": { "type": "array", "items": { "$ref": "#/$defs/date" } },
+        "score": { "type": "number", "minimum": 0, "maximum": 1 },
+        "half_life_days": { "type": "number", "exclusiveMinimum": 0 },
+        "today": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "tracker": { "$ref": "#/$defs/slug" },
+              "partition": { "type": "string" },
+              "slot": { "type": "string", "pattern": "^[0-9]{2}:[0-9]{2}$" },
+              "unit": { "$ref": "#/$defs/date" },
+              "entry": { "$ref": "#/$defs/entry-ref" },
+              "state": { "$ref": "#/$defs/state" },
+              "goals_met": { "type": "boolean" }
+            }
+          }
+        },
+        "points": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "fired": { "type": "array", "items": { "$ref": "#/$defs/instance" } },
+              "warnings": { "type": "array", "items": { "$ref": "#/$defs/said" } },
+              "refused": { "type": "array", "items": { "$ref": "#/$defs/said" } }
+            }
+          }
+        }
+      }
+    },
+    "variant": {
+      "type": "object",
+      "required": ["name", "expected"],
+      "additionalProperties": false,
+      "properties": {
+        "name": { "$ref": "#/$defs/slug" },
+        "clock": { "$ref": "#/$defs/clock" },
+        "settings": { "$ref": "#/$defs/settings" },
+        "trackers": { "$ref": "#/$defs/definitions" },
+        "collections": { "$ref": "#/$defs/collections" },
+        "logs": { "$ref": "#/$defs/logs" },
+        "log_files": { "$ref": "#/$defs/log-files" },
+        "query": { "$ref": "#/$defs/query" },
+        "precision": { "$ref": "#/$defs/precision" },
+        "expected": { "$ref": "#/$defs/result" }
+      }
+    }
+  }
+}

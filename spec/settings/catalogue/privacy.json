@@ -1,0 +1,36 @@
+{
+  "formatVersion": 1,
+  "description": "How trackers marked sensitive appear on each surface.",
+  "keys": [
+    {
+      "key": "privacy.blur_sensitive",
+      "class": "protected",
+      "combine": "strictest",
+      "type": {"kind": "enum", "values": ["always", "never"]},
+      "default": "always",
+      "stricter": ["always", "never"],
+      "scopes": ["global", "tracker"],
+      "comment": {
+        "what": "Whether the values of trackers marked sensitive are blurred in the menu and the window until you reveal them.",
+        "example": "never, on a Mac whose screen only you ever see.",
+        "why": "a glance over your shoulder should not show what you marked sensitive."
+      },
+      "test": "privacyBlurSensitiveIsHonoured"
+    },
+    {
+      "key": "privacy.sensitive_in_widgets",
+      "class": "protected",
+      "combine": "strictest",
+      "type": {"kind": "enum", "values": ["left_out", "blurred", "shown"]},
+      "default": "left_out",
+      "stricter": ["left_out", "blurred", "shown"],
+      "scopes": ["global", "tracker"],
+      "comment": {
+        "what": "How trackers marked sensitive appear in widgets and controls: left_out keeps their data out of widgets entirely, blurred shows them blurred, and shown shows them.",
+        "example": "blurred, to keep a sensitive tracker's widget in place without showing its values.",
+        "why": "widgets sit on the desktop, where anyone passing can read them."
+      },
+      "test": "privacySensitiveInWidgetsIsHonoured"
+    }
+  ]
+}

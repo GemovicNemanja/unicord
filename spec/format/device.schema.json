@@ -1,0 +1,24 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Unicord device file, format version 1",
+  "description": "The frontmatter of devices/<device>.md with the shared members of header.schema.json. device.md states what a schema cannot.",
+  "type": "object",
+  "required": ["unicord", "type", "device", "writes_format", "created"],
+  "additionalProperties": false,
+  "properties": {
+    "unicord": {"$ref": "header.schema.json#/$defs/version"},
+    "type": {"const": "device"},
+    "aliases": {"$ref": "header.schema.json#/$defs/strings"},
+    "cssclasses": {"$ref": "header.schema.json#/$defs/strings"},
+    "tags": {"$ref": "header.schema.json#/$defs/strings"},
+    "metadata": {"type": "object"},
+    "device": {"description": "The device's slug, equal to the file name's.", "$ref": "log.schema.json#/properties/device"},
+    "title": {"$ref": "tracker.schema.json#/$defs/text"},
+    "platform": {"description": "The system the device runs, as one lowercase word.", "type": "string", "pattern": "^[a-z][a-z0-9]*$"},
+    "app_version": {"description": "The version of Unicord that last wrote the file.", "type": "string", "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$"},
+    "writes_format": {"type": "integer", "minimum": 1},
+    "created": {"$ref": "#/$defs/instant"},
+    "last_seen": {"$ref": "#/$defs/instant"}
+  },
+  "$defs": {"instant": {"description": "An instant in UTC with milliseconds (conventions.md, Written forms).", "type": "string", "pattern": "^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])T([01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9]\\.[0-9]{3}Z$"}}
+}

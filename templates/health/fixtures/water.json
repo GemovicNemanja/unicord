@@ -1,0 +1,40 @@
+{
+  "formatVersion": 1,
+  "description": "What the water template's examples give: template cases (spec/engine/fixtures.md, Template cases).",
+  "cases": [
+    {
+      "name": "short-of-the-goal",
+      "covers": "PLAN.md 6.5, goals: a closed day of 750 mL against 2000 mL is missed with credit 0.375",
+      "input": { "json": { "clock": { "now": "2026-12-17T09:00:00+01:00", "zone": "Europe/Belgrade" }, "examples": { "2026-12-16": [1, 2] } } },
+      "query": { "call": "goal", "tracker": "water", "goal": "daily", "range": ["2026-12-16", "2026-12-16"] },
+      "expected": {
+        "periods": [
+          { "start": "2026-12-16", "end": "2026-12-16", "state": "missed", "value": { "q": 750, "unit": "mL" }, "target": { "q": 2000, "unit": "mL" }, "credit": 0.375 }
+        ]
+      },
+      "variants": [
+        {
+          "name": "still-open-today",
+          "clock": { "now": "2026-12-16T18:00:00+01:00", "zone": "Europe/Belgrade" },
+          "expected": { "periods": [{ "start": "2026-12-16", "end": "2026-12-16", "state": "open", "value": { "q": 750, "unit": "mL" } }] }
+        },
+        {
+          "name": "goal-given-on-use",
+          "params": { "daily_goal": 750 },
+          "expected": { "periods": [{ "state": "met", "target": { "q": 750, "unit": "mL" }, "credit": 1 }] }
+        },
+        {
+          "name": "a-missed-day-breaks-the-streak",
+          "query": { "call": "streak", "tracker": "water" },
+          "expected": { "current": 0, "longest": 0, "units": { "2026-12-16": "missed", "2026-12-17": "open" } }
+        },
+        {
+          "name": "a-met-day-starts-the-streak",
+          "params": { "daily_goal": 750 },
+          "query": { "call": "streak", "tracker": "water" },
+          "expected": { "current": 1, "longest": 1, "units": { "2026-12-16": "satisfied", "2026-12-17": "open" } }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,28 @@
+{
+  "formatVersion": 1,
+  "description": "What the sleep template's examples give: template cases (spec/engine/fixtures.md, Template cases).",
+  "cases": [
+    {
+      "name": "time-in-bed-each-night",
+      "covers": "entries.md, time: a session filed by its end starts the evening before, so 23:40..07:05 lasts 7h25m and 00:15..06:30 lasts 6h15m",
+      "input": { "json": { "clock": { "now": "2026-12-18T09:00:00+01:00", "zone": "Europe/Belgrade" }, "examples": { "2026-12-16": [1], "2026-12-17": [2] } } },
+      "query": { "call": "series", "tracker": "sleep", "path": "dur", "period": "day", "range": ["2026-12-16", "2026-12-18"] },
+      "expected": { "days": { "2026-12-16": { "q": 445, "unit": "min" }, "2026-12-17": { "q": 375, "unit": "min" }, "2026-12-18": null } }
+    },
+    {
+      "name": "short-of-the-nightly-goal",
+      "covers": "PLAN.md 6.5, goals: a closed night of 7h25m against 8h is missed with credit 445 / 480",
+      "input": { "json": { "clock": { "now": "2026-12-17T09:00:00+01:00", "zone": "Europe/Belgrade" }, "examples": { "2026-12-16": [1] } } },
+      "query": { "call": "goal", "tracker": "sleep", "goal": "nightly", "range": ["2026-12-16", "2026-12-16"] },
+      "precision": 6,
+      "expected": { "periods": [{ "start": "2026-12-16", "end": "2026-12-16", "state": "missed", "value": { "q": 445, "unit": "min" }, "target": { "q": 480, "unit": "min" }, "credit": 0.927083333333333 }] },
+      "variants": [
+        {
+          "name": "goal-given-on-use",
+          "params": { "nightly_goal": "7h" },
+          "expected": { "periods": [{ "state": "met", "target": { "q": 420, "unit": "min" }, "credit": 1 }] }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,2 @@
+# Fixture files are bytes, not text: no checkout converts their line endings (spec/README.md, fixtures).
+spec/*/fixtures/** -text

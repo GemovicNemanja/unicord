@@ -1,0 +1,25 @@
+#!/usr/bin/env bash
+# Checks the addresses the commit would carry, which nothing can take back once pushed, then hands
+# over to Keel's vendored pre-commit hook, which refuses a commit on main and runs `make check`
+# without git's variables for the commit in progress. Never bypass it with --no-verify.
+set -euo pipefail
+
+root="$(git rev-parse --show-toplevel)"
+ok=0
+# The message leaves the address out, since a refusal is often pasted into a report.
+for role in author committer; do
+  case "$role" in
+    author) ident="$(git var GIT_AUTHOR_IDENT)" ;;
+    committer) ident="$(git var GIT_COMMITTER_IDENT)" ;;
+  esac || { echo "pre-commit: git names no $role" >&2; exit 1; }
+  ident="${ident##*<}"
+  case "${ident%%>*}" in
+    *@users.noreply.github.com) ;;
+    *)
+      echo "pre-commit: the commit's $role: use your GitHub no-reply address, <id>+<login>@users.noreply.github.com; set it with git config user.email" >&2
+      ok=1
+      ;;
+  esac
+done
+[ "$ok" = 0 ] || exit 1
+exec "$root/scripts/keel/repo/hooks/pre-commit" "$@"

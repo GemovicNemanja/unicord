@@ -1,0 +1,19 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-settings.json",
+  "permissions": {
+    "deny": [
+      "Read(~/Unicord/**)",
+      "Edit(~/Unicord/**)",
+      "Read(~/Library/Group Containers/group.dev.unicord.app/**)",
+      "Edit(~/Library/Group Containers/group.dev.unicord.app/**)",
+      "Read(~/Library/Mobile Documents/iCloud~dev~unicord~app/**)",
+      "Edit(~/Library/Mobile Documents/iCloud~dev~unicord~app/**)",
+      "Bash(git commit --no-verify:*)",
+      "Bash(git push --force:*)",
+      "Bash(git push -f:*)",
+      "Bash(git push --force-with-lease:*)",
+      "Bash(make release:*)",
+      "Bash(make eval:*)"
+    ]
+  }
+}

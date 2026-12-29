@@ -1,0 +1,91 @@
+{
+  "formatVersion": 1,
+  "description": "The menu bar icon and the menu it opens.",
+  "keys": [
+    {
+      "key": "menu_bar.dashboard",
+      "class": "preference",
+      "combine": "most_specific",
+      "type": {"kind": "text", "maxLength": 63, "pattern": "^[a-z][a-z0-9-]{0,62}$"},
+      "default": "none",
+      "scopes": ["global"],
+      "comment": {
+        "what": "Which dashboard the menu shows, by its name in dashboards/, or none. Creating the first dashboard sets it; deleting the one shown moves it to the first remaining dashboard, or back to none.",
+        "example": "morning, to show the dashboard saved as dashboards/morning.md.",
+        "why": "the menu stays a plain menu until you have a dashboard; Unicord never makes one up."
+      },
+      "test": "menuBarDashboardIsHonoured",
+      "former": ["menu.dashboard"]
+    },
+    {
+      "key": "menu_bar.icon",
+      "class": "preference",
+      "combine": "most_specific",
+      "type": {"kind": "enum", "values": ["glyph", "progress"]},
+      "default": "glyph",
+      "scopes": ["global"],
+      "comment": {
+        "what": "The menu bar icon: glyph is the still Unicord horn, and progress fills its bands as today's due trackers are done. No number is ever drawn on it.",
+        "example": "progress, to see today's progress at a glance.",
+        "why": "a still icon sits quietly beside the others."
+      },
+      "test": "menuBarIconIsHonoured"
+    },
+    {
+      "key": "menu_bar.badge_for",
+      "class": "preference",
+      "combine": "most_specific",
+      "type": {"kind": "list", "items": {"kind": "enum", "values": ["needs_you", "due"]}, "maxItems": 2},
+      "default": ["needs_you"],
+      "scopes": ["global"],
+      "comment": {
+        "what": "What puts a dot on the menu bar icon: needs_you (pending entries, requests and problems) and due (a tracker due today and not yet done). An empty list shows no dot.",
+        "example": "[needs_you, due], to be nudged by trackers due today as well.",
+        "why": "the dot means something needs you; a tracker that is merely due waits in the menu."
+      },
+      "test": "menuBarBadgeForIsHonoured"
+    },
+    {
+      "key": "menu_bar.today_max_rows",
+      "class": "preference",
+      "combine": "most_specific",
+      "type": {"kind": "integer", "minimum": 0, "maximum": 20},
+      "default": 6,
+      "scopes": ["global"],
+      "comment": {
+        "what": "How many Today rows the menu shows before the rest fold into a count, while it shows a dashboard. 0 hides Today.",
+        "example": "10, when many trackers are due each day.",
+        "why": "six rows fit with the dashboard still in view."
+      },
+      "test": "menuBarTodayMaxRowsIsHonoured"
+    },
+    {
+      "key": "menu_bar.recent_entries",
+      "class": "preference",
+      "combine": "most_specific",
+      "type": {"kind": "integer", "minimum": 0, "maximum": 10},
+      "default": 3,
+      "scopes": ["global"],
+      "comment": {
+        "what": "How many recent entries the menu lists, each with its time and who wrote it, while it shows a dashboard. 0 hides the list.",
+        "example": "0, to keep the menu to Today and the dashboard.",
+        "why": "three are enough to see what you or an agent just logged."
+      },
+      "test": "menuBarRecentEntriesIsHonoured"
+    },
+    {
+      "key": "menu_bar.width_pt",
+      "class": "preference",
+      "combine": "most_specific",
+      "type": {"kind": "enum", "values": ["368", "440"]},
+      "default": "368",
+      "scopes": ["global"],
+      "comment": {
+        "what": "The menu's width in points: 368, or 440 for wider panels.",
+        "example": "440, on a large display.",
+        "why": "it fits two small panels side by side on every display."
+      },
+      "test": "menuBarWidthPtIsHonoured"
+    }
+  ]
+}
