@@ -1,6 +1,6 @@
 {
   "formatVersion": 1,
-  "description": "Formula evaluation: the number model, missing values, what functions return, time fields and zones, days and time since a match, trends that break at gaps, now scopes, future-dated entries, and the evaluation order of prev, next and scan (evaluation.md).",
+  "description": "Formula evaluation: the number model, missing values, what functions return, time fields and zones, days and time since a match, trends that break at gaps, reducers, eta and datetime at now and in a bucket, now scopes, future-dated entries, and the evaluation order of prev, next and scan (evaluation.md).",
   "cases": [
     {
       "name": "number-model-exact-decimals",
@@ -686,6 +686,241 @@
         "formulas": { "three": "time_between(first, 3)", "six": "time_between(first, 6)", "one": "time_between(first, 1)" }
       },
       "expected": { "values": { "three": { "q": 2462400, "unit": "s" }, "six": { "q": 2505600, "unit": "s" }, "one": null } }
+    },
+    {
+      "name": "reducers-at-now-and-in-a-bucket",
+      "covers": "evaluation.md, scopes: a reducer reads each entry the scope sees, or each day of a day metric; a now scope stops at the current instant, a bucket holds its future-dated entries, and count_since and sum_since run from their bound to the scope's end, never past now",
+      "input": {
+        "json": {
+          "clock": { "now": "2026-12-17T12:00:00+01:00", "zone": "Europe/Belgrade" },
+          "settings": { "time.week_starts_on": "mon" },
+          "trackers": {
+            "amount": "value: {kind: count}\naggregate: sum\nplan: true\nmetrics:\n  high: {level: day, formula: \"value >= 3\"}\n  this_week: {level: now, period: week, formula: \"sum(value)\"}\ncreated: 2026-12-01\n"
+          },
+          "logs": {
+            "amount": {
+              "2026-12-01": ["09:00 1"],
+              "2026-12-08": ["09:00 3", "18:00 5"],
+              "2026-12-15": ["09:00 2"],
+              "2026-12-17": ["08:00 4", { "line": "20:00 6", "recorded": "2026-12-17T11:00:00+01:00" }],
+              "2026-12-19": [{ "line": "09:00 7", "recorded": "2026-12-17T11:00:00+01:00" }]
+            }
+          }
+        }
+      },
+      "query": {
+        "call": "evaluate",
+        "tracker": "amount",
+        "level": "now",
+        "formulas": {
+          "count": "count(value)",
+          "entries": "count(each(entries))",
+          "sum": "sum(value)",
+          "share": "share(value >= 3)",
+          "last": "last(value)",
+          "median": "median(value)",
+          "days": "distinct_days(value)",
+          "high_days": "count(high)",
+          "count_since": "count_since(value, date('2026-12-08'))",
+          "sum_since": "sum_since(value, date('2026-12-08'))",
+          "since_noon": "sum_since(value, datetime(date('2026-12-08'), clock('12:00')))",
+          "this_week": "this_week"
+        }
+      },
+      "expected": {
+        "values": {
+          "count": 5,
+          "entries": 5,
+          "sum": 15,
+          "share": 0.6,
+          "last": 4,
+          "median": 3,
+          "days": 4,
+          "high_days": 2,
+          "count_since": 4,
+          "sum_since": 14,
+          "since_noon": 11,
+          "this_week": 6
+        }
+      },
+      "variants": [
+        {
+          "name": "open-bucket",
+          "query": {
+            "call": "evaluate",
+            "tracker": "amount",
+            "level": "period",
+            "period": "week",
+            "date": "2026-12-15",
+            "formulas": {
+              "count": "count(value)",
+              "sum": "sum(value)",
+              "share": "share(value >= 3)",
+              "last": "last(value)",
+              "median": "median(value)",
+              "days": "distinct_days(value)",
+              "high_days": "count(high)",
+              "count_since": "count_since(value, date('2026-12-08'))",
+              "sum_since": "sum_since(value, date('2026-12-08'))"
+            }
+          },
+          "expected": {
+            "values": {
+              "count": 4,
+              "sum": 19,
+              "share": 0.75,
+              "last": 7,
+              "median": 5,
+              "days": 3,
+              "high_days": 1,
+              "count_since": 4,
+              "sum_since": 14
+            }
+          }
+        },
+        {
+          "name": "closed-bucket",
+          "query": {
+            "call": "evaluate",
+            "tracker": "amount",
+            "level": "period",
+            "period": "week",
+            "date": "2026-12-08",
+            "formulas": {
+              "count": "count(value)",
+              "sum": "sum(value)",
+              "share": "share(value >= 3)",
+              "last": "last(value)",
+              "median": "median(value)",
+              "days": "distinct_days(value)",
+              "high_days": "count(high)",
+              "count_since": "count_since(value, date('2026-12-01'))",
+              "sum_since": "sum_since(value, date('2026-12-01'))"
+            }
+          },
+          "expected": {
+            "values": {
+              "count": 2,
+              "sum": 8,
+              "share": 1,
+              "last": 5,
+              "median": 4,
+              "days": 1,
+              "high_days": 1,
+              "count_since": 3,
+              "sum_since": 9
+            }
+          }
+        },
+        {
+          "name": "a-day-without-entries",
+          "query": {
+            "call": "evaluate",
+            "tracker": "amount",
+            "level": "day",
+            "date": "2026-12-10",
+            "formulas": {
+              "count": "count(value)",
+              "sum": "sum(value)",
+              "share": "share(value >= 3)",
+              "last": "last(value)",
+              "median": "median(value)",
+              "days": "distinct_days(value)"
+            }
+          },
+          "expected": { "values": { "count": 0, "sum": null, "share": null, "last": null, "median": null, "days": 0 } }
+        }
+      ]
+    },
+    {
+      "name": "eta-at-now-and-in-a-bucket",
+      "covers": "evaluation.md, what functions return: eta starts from the as-of value on the scope's last day, now's or the bucket's last day that has begun, and moves at the change over the window; a window that starts before the first value gives null",
+      "input": {
+        "json": {
+          "clock": { "now": "2026-12-17T20:00:00+01:00", "zone": "Europe/Belgrade" },
+          "settings": { "time.week_starts_on": "mon" },
+          "trackers": {
+            "stock": "value: {kind: quantity, dimension: dimensionless}\naggregate: last\ncreated: 2026-12-03\n"
+          },
+          "logs": {
+            "stock": {
+              "2026-12-03": ["09:00 50"],
+              "2026-12-10": ["09:00 53.5"],
+              "2026-12-17": ["09:00 57"]
+            }
+          }
+        }
+      },
+      "query": {
+        "call": "evaluate",
+        "tracker": "stock",
+        "level": "now",
+        "formulas": {
+          "ahead": "eta(value, 58.2, 7)",
+          "reached": "eta(value, 57, 7)",
+          "away": "eta(value, 50, 7)",
+          "too_long": "eta(value, 60, 30)"
+        }
+      },
+      "expected": {
+        "values": { "ahead": { "date": "2026-12-20" }, "reached": { "date": "2026-12-17" }, "away": null, "too_long": null }
+      },
+      "variants": [
+        {
+          "name": "closed-bucket",
+          "query": {
+            "call": "evaluate",
+            "tracker": "stock",
+            "level": "period",
+            "period": "week",
+            "date": "2026-12-08",
+            "formulas": { "ahead": "eta(value, 58.2, 7)", "reached": "eta(value, 53.5, 7)", "away": "eta(value, 50, 7)" }
+          },
+          "expected": { "values": { "ahead": { "date": "2026-12-23" }, "reached": { "date": "2026-12-13" }, "away": null } }
+        }
+      ]
+    },
+    {
+      "name": "datetime-on-a-logical-day",
+      "covers": "evaluation.md, what functions return: datetime is the instant a clock reads on a logical day, after the rollover, so a clock before it falls on the next calendar date; today() inside it is the scope's last day",
+      "input": {
+        "json": {
+          "clock": { "now": "2026-12-17T09:00:00+01:00", "zone": "Europe/Belgrade" },
+          "settings": { "time.day_starts_at": "04:00", "time.week_starts_on": "mon" },
+          "trackers": { "amount": "value: {kind: count}\ncreated: 2026-12-01\n" }
+        }
+      },
+      "query": {
+        "call": "evaluate",
+        "tracker": "amount",
+        "level": "now",
+        "formulas": {
+          "morning": "datetime(date('2026-12-15'), clock('09:00'))",
+          "late": "datetime(date('2026-12-15'), clock('02:30'))",
+          "today": "datetime(today(), clock('08:00'))"
+        }
+      },
+      "expected": {
+        "values": {
+          "morning": { "datetime": "2026-12-15T08:00:00Z" },
+          "late": { "datetime": "2026-12-16T01:30:00Z" },
+          "today": { "datetime": "2026-12-17T07:00:00Z" }
+        }
+      },
+      "variants": [
+        {
+          "name": "closed-bucket",
+          "query": {
+            "call": "evaluate",
+            "tracker": "amount",
+            "level": "period",
+            "period": "week",
+            "date": "2026-12-08",
+            "formulas": { "end": "datetime(today(), clock('08:00'))" }
+          },
+          "expected": { "values": { "end": { "datetime": "2026-12-13T07:00:00Z" } } }
+        }
+      ]
     }
   ]
 }

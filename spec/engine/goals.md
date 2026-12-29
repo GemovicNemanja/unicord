@@ -1,6 +1,6 @@
 # Goals
 
-How a goal judges its periods (`PLAN.md` §6.5): which version judges a period, what a period still open says, the credit, and targets written in a file's own units. Every case is in `fixtures/goals.json`, except the first partial period's, which is [`defaults.md`](defaults.md)'s, and `measure: days`, which is [`schedules.md`](schedules.md)'s.
+How a goal judges its periods (`PLAN.md` §6.5): which version judges a period, what a period still open says, the credit, targets written in a file's own units, and limits that taper. Every case is in `fixtures/goals.json`, except the first partial period's, which is [`defaults.md`](defaults.md)'s, and `measure: days`, which is [`schedules.md`](schedules.md)'s.
 
 ## Periods and versions
 
@@ -26,6 +26,16 @@ Credit is always in [0, 1]: `min(1, x / T)` for `at_least`; 1 or `T / x` for `at
 ## Targets in a file's own units
 
 A quoted target (`at_least: "8 glass"`) converts to the judged value's unit through the same scopes as values: the tracker's own `units`, then `registry.md`'s, then the built-in units. A target whose unit converts through none of them leaves the period `uncertain`. Case: `own-units-in-values-and-targets`.
+
+## Limits that taper
+
+An `at_most` goal with `by` and `start_value`, of any period but `lifetime`, judges each period by its pace line: the straight line from `start_value` on the version's `from` to the target on `by`, read on the period's last day, and the target from `by` on. A quoted start converts as a target does.
+
+- **Counts.** The limit on entries, days, values or a count field is the whole number at or below the line, which judges every whole count as the line does.
+- **What follows the limit.** `remaining`, the credit, a streak on the goal and a `days_meeting` count of it judge by the period's limit.
+- **What keeps its target.** A `lifetime` goal keeps its one target, and a goal without `start_value` is judged by its target. A start written as an expression leaves the period `uncertain`.
+
+Case: `a-limit-tapers-by-its-pace`.
 
 ## Days met in a week
 

@@ -15,9 +15,7 @@ let engineCasesAheadOfCode: Set<String> = [
   "due-window-fixed-day/awaiting-for-streaks",
   "due-window-fixed-day/closed-at-the-next-due-day",
   "due-window-fixed-day/met-on-a-day-not-due",
-  // Windowed counts, split sessions and the current zone.
-  "day-follows-current-zone",
-  "day-follows-current-zone/same-instant-at-home",
+  // Windowed counts and split sessions.
   "split-session/present-on-both-days",
   "windowed-count-counts-days",
   // Formulas: the standard defines.
@@ -32,15 +30,9 @@ let engineCasesAheadOfCode: Set<String> = [
   "standard-trigonometry",
   "standard-whole-months",
   // Formulas: functions, levels and scopes the evaluator does not compute.
-  "eta-rounds-up",
-  "inclusive-bounds",
   "inclusive-bounds/bucket-end",
-  "instants-and-days",
-  "long-sum-of-decimals",
   "lookup-outside-the-table",
   "next-reads-the-following-entry",
-  "now-metric-sees-up-to-the-instant",
-  "now-metric-sees-up-to-the-instant/declared-period",
   "percentile-and-sample-statistics",
   "prev-chain-and-backfill",
   "prev-chain-and-backfill/backfill-invalidates-the-suffix",
@@ -300,6 +292,9 @@ struct EngineRun {
       switch query["level"]?.string {
       case "day": level = .day(try Stamp.day(try need(query["date"]?.string)))
       case "now" where query["period"] == nil: level = .now
+      case "now":
+        let period = try need(Period(rawValue: try need(query["period"]?.string)))
+        level = .nowIn(try need(history.calendar(nil).span(of: period, containing: history.today)))
       case "period":
         let day = try Stamp.day(try need(query["date"]?.string))
         let period = try need(Period(rawValue: try need(query["period"]?.string)))
