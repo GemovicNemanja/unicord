@@ -282,6 +282,11 @@ public struct GoalVersion: Sendable, Equatable {
   public var daysMeeting: DaysMeeting?
   /// Whether the version uses keys or a predicate this reader does not compute.
   public var unsupported: Bool
+  /// The pace line's last day and its value on `from` (`by`, `start_value`), with the unit the
+  /// start is written in.
+  public var by: Day?
+  public var startValue: Double?
+  public var startUnit: String?
 
   /// The days `measure: days` counts (`spec/engine/schedules.md`, Goals that count days).
   public enum DaysMeeting: Sendable, Equatable {
@@ -348,6 +353,16 @@ public struct GoalVersion: Sendable, Equatable {
       comparator = .between(low, high)
     }
     targetUnit = unit
+    by = version["by"]?.string.flatMap { Day($0) }
+    if let written = version["start_value"] {
+      unit = nil
+      startValue = target(written)
+      startUnit = unit
+      // A limit's start written as an expression is not computed here.
+      if startValue == nil, case .atMost? = comparator, period != .calendar(.lifetime) {
+        unsupported = true
+      }
+    }
   }
 }
 
@@ -625,6 +640,8 @@ public struct Metric: Sendable, Equatable {
   /// Nil when the formula does not parse; its value is then uncertain.
   public var expression: Expression?
   public var level: Level
+  /// The bucket a `now` metric reads, as of now; nil for the lifetime.
+  public var period: Period?
   public var precision: Int?
   public var label: String?
 
@@ -633,6 +650,7 @@ public struct Metric: Sendable, Equatable {
     formula = value.string ?? value["formula"]?.string ?? ""
     expression = try? Expression.parse(formula, units: units.registry)
     level = value["level"]?.string.flatMap(Level.init(rawValue:)) ?? .period
+    period = value["period"]?.string.flatMap(Period.init(rawValue:))
     precision = value["precision"]?.integer
     label = value["label"]?.string
   }
