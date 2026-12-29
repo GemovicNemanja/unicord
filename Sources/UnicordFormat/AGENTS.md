@@ -36,6 +36,7 @@ Each public type and function is listed here, with the spec section it implement
   `resolve(_:)` reads an ID, an alias, a prefixed unit or a unit expression; `convert(_:from:to:)` within one dimension. Declared conversions across dimensions are the entry bind's, from a field's `convert`; item units and rates beyond `@rate` are not read.
 - **Expressions** (`expressions.md`, Grammar): `Expression.parse(_:units:)` reads a formula into an `Expression` (with `Partition`, `Member`, `Argument` and `Operator`), a quantity's unit resolving through the registry given, or throws an `ExpressionError` with its `code` (`formula_invalid`, `tsel_invalid`) and `offset`; `bracketed` prints it fully bracketed.
   Names in scope, functions, dimensions and the safety caps are not checked here.
+- **The YAML profile and key names** (`yaml.md`; `conventions.md`, The closed schema in two tiers): `FormatYAML.reader`, the reader every YAML document of a data folder is read with, the settings file included; `KeyClass.of(_:allowed:reserved:)`, which classifies a key and finds the allowed key within edit distance 2.
 - **Diagnostics** (`README.md`, Diagnostics): `Diagnostic` (`code`, `severity`, `message`, `file`, `span`, `line`, `column`, `fix`, `pointer`), `Severity`, `Fix` with `Fix.Safety` and `Fix.Edit`, and `DiagnosticCode`, which holds the codes the module reports.
 
 ## Internal patterns

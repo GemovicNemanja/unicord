@@ -115,7 +115,7 @@ extension FolderLibrary {
       return Self.refusal([EntryProblem("log_not_allowed")])
     }
     let rules = tracker.rules
-    let day = today(rules, now: now)
+    let day = today(tracker, now: now)
     let binding = EntryBind.bind(
       given, tracker: tracker.frontmatter, registry: view.registry, day: day.description)
     if binding.problems.contains(where: Self.refuses) { return Self.refusal(binding.problems) }
@@ -128,7 +128,7 @@ extension FolderLibrary {
     let year = Digits.year(day)
     let period = tracker.frontmatter["log_period"]?.string == "year" ? year : month
     let folder = String(tracker.path.dropLast(3))
-    let rollover = (rules.rollover ?? Self.defaultRollover).seconds
+    let rollover = tracker.rollover.seconds
     let written: EntryLine
     do {
       written = try batch { (write) throws(StoreError) -> EntryLine in
@@ -156,7 +156,7 @@ extension FolderLibrary {
         }
         try write.replace(path) { (current) throws(StoreError) -> [UInt8] in
           // A missing or empty log takes the new-file form; any other log must be this tracker's.
-          let fresh = Array(newLog(trackerID, period, identity.device, rules).utf8)
+          let fresh = Array(newLog(trackerID, period, identity.device, tracker.rollover).utf8)
           let bytes = current.flatMap { $0.isEmpty ? nil : $0 } ?? fresh
           let read = FileReader.read(bytes, file: path)
           guard let node = read.frontmatter, Value(node)["tracker"]?.string == trackerID else {
@@ -197,22 +197,21 @@ extension FolderLibrary {
   }
 
   /// The frontmatter of a new log (`spec/format/log.md`): the zone and rollover copied once.
-  func newLog(_ tracker: String, _ period: String, _ device: String, _ rules: TrackerRules)
+  func newLog(_ tracker: String, _ period: String, _ device: String, _ rollover: ClockTime)
     -> String
   {
-    let rollover = rules.rollover ?? Self.defaultRollover
-    return """
-      ---
-      unicord: 1
-      type: log
-      tracker: "\(tracker)"
-      period: "\(period)"
-      device: \(device)
-      tz: \(zone.identifier)
-      rollover: "\(Digits.clock(rollover.seconds))"
-      ---
+    """
+    ---
+    unicord: 1
+    type: log
+    tracker: "\(tracker)"
+    period: "\(period)"
+    device: \(device)
+    tz: \(zone.identifier)
+    rollover: "\(Digits.clock(rollover.seconds))"
+    ---
 
-      """
+    """
   }
 }
 

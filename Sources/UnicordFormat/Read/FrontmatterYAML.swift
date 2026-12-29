@@ -2,7 +2,7 @@ import KeelYAML
 
 /// Stage 3, reading a YAML document through Keel's strict reader under the format's profile
 /// (`spec/format/yaml.md`), each refusal mapped to the format's code with Keel's span.
-enum FormatYAML {
+public enum FormatYAML {
   /// Keel's `one-line-with-dates` profile, which `spec/format/yaml.md` names. The tests prove it
   /// equals Keel's profile file.
   static let profile = YAMLProfile(
@@ -12,7 +12,7 @@ enum FormatYAML {
 
   /// The reader every document of a data folder is read with: the format's profile, nested at
   /// most `yaml_depth` levels (`spec/format/limits.json`).
-  static var reader: YAMLReader {
+  public static var reader: YAMLReader {
     YAMLReader(profile: profile, maxDepth: FormatLimits.yamlDepth)
   }
 

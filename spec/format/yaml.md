@@ -8,7 +8,7 @@ Unicord reads under Keel's [`one-line-with-dates`](https://github.com/GemovicNem
 
 - Every construct sits on one line and every value is explicit. Missing is not zero, so there is no null and no empty value: a key that has no value is left out.
 - Plain dates and date-times are read as strings. The schema that expects a date checks that it is one ([conventions.md](conventions.md#written-forms)).
-- A plain scalar that starts like a number and is no number, such as a clock time or `20m`, is quoted. A clock written `04:00` unquoted is refused instead of read as anything.
+- A plain scalar that starts like a number and is no number, such as a clock time or `20m`, is quoted. A clock written `04:00` unquoted is refused instead of read as anything, except in the settings file, which reads it as if quoted ([`spec/settings`](../settings/README.md)).
 - A byte-order mark is skipped by the reader. The bytes stage has already reported it once, for the whole file ([conventions.md](conventions.md#bytes)).
 
 A change to the subset is a change to Keel's contract first. Reading under another profile changes which files are valid, so it is a change to the format under [versioning.md](versioning.md)'s rules.

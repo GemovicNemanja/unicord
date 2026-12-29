@@ -173,7 +173,7 @@ extension FolderLibrary {
     let order = { (s: TemplateSummary) in
       (packs[s.pack]??["order"]?.integer ?? .max, s.pack, s.name.lowercased())
     }
-    let today = DayBoundary(zone: zone, rollover: Self.defaultRollover)
+    let today = DayBoundary(zone: zone, rollover: settings().dayStartsAt)
       .day(containing: Instant(milliseconds: clock())).description
     let sorted = all.map { template in
       var summary = template.summary(pack: packs[template.pack] ?? nil)
@@ -234,7 +234,7 @@ extension FolderLibrary {
     }) {
       throw .invalidArguments(unknown)
     }
-    let today = DayBoundary(zone: zone, rollover: Self.defaultRollover)
+    let today = DayBoundary(zone: zone, rollover: settings().dayStartsAt)
       .day(containing: Instant(milliseconds: clock())).description
     let values = try found.values(params, preset: preset, today: today)
     let template = try found.settled(values)
