@@ -16,9 +16,6 @@ let engineCasesAheadOfCode: Set<String> = [
   "slots-matched-by-window",
   "slots-matched-by-window/entry-in-no-window",
   "slots-matched-by-window/nearer-of-two-windows",
-  // A pipeline's `weight: entry`, which the tracker schema reads as both of its branches, so the
-  // tracker does not load.
-  "entry-weighting",
   // Windowed counts and split sessions.
   "split-session/present-on-both-days",
   "windowed-count-counts-days",
