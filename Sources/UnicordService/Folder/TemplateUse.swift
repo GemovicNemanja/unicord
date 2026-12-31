@@ -288,12 +288,10 @@ extension FolderLibrary {
       }
       let merged = BuiltIn.merged(registry, into: try write.read("registry.md"))
       let titled = BuiltIn.retitled(definition, taking: try trackerTitles())
-      let file =
-        header("tracker", slug) + "created: \(today)\ntemplate: \(template.id)\n" + titled
-        + "\n---\n" + template.body
+      let head = header("tracker", slug) + "created: \(today)\ntemplate: \(template.id)\n"
       let trackerPath = "trackers/\(slug).md"
       var adding = Dictionary(created.map { ($0.path, $0.bytes) }) { a, _ in a }
-      adding[trackerPath] = Array(file.utf8)
+      adding[trackerPath] = Array((head + titled + "\n---\n" + template.body).utf8)
       if let merged { adding["registry.md"] = merged }
       let items =
         panels == .none
@@ -302,6 +300,18 @@ extension FolderLibrary {
           of: template, slug: slug, adding: adding, to: panels,
           taken: taken.union([slug] + created.map { Self.name(of: $0.path) }), among: all,
           today: today)
+      // A colour the person gave through a param is theirs; any other is only a starting point.
+      let written = template.frontmatter.at(["tracker", "color"])?.string
+      let given = written.map { text in params.keys.contains { text.contains("{{\($0)}}") } }
+      let hue =
+        given == true
+        ? nil
+        : FreeHue.chosen(
+          own: FreeHue.written(in: titled),
+          used: huesBeside(panels, writing: items, in: try definitionFiles()))
+      let file =
+        head + (hue.map { FreeHue.recoloured(titled, to: $0) } ?? titled) + "\n---\n"
+        + template.body
       for (path, bytes) in created { try write.create(path, bytes) }
       if merged != nil {
         try write.replace("registry.md") { (current) throws(StoreError) -> [UInt8] in
