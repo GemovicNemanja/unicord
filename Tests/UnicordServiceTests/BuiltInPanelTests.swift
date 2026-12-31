@@ -35,7 +35,7 @@ import UnicordFormat
     let all = BuiltIn.all(in: FolderLibraryTests.templates)
     let found = try #require(BuiltIn.resolve(template, among: all))
     let values = try found.values(params, preset: nil, today: BuiltInTodayTests.today.description)
-    return try found.settled(values).panelItems(tracker: tracker).map(\.item)
+    return try found.settled(values).panelItems(tracker: tracker, values: values).map(\.item)
   }
 
   @Test(arguments: BuiltInTodayTests.uses)

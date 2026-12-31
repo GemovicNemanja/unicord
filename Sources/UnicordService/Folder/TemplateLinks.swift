@@ -37,7 +37,9 @@ struct Links {
         let values = try? other.values([:], preset: nil, today: today, requiring: false),
         let settled = try? other.settled(values)
       else { return [] }
-      return settled.panelItems(tracker: theirs, naming: used) { resolve($0, from: reference) }
+      return settled.panelItems(tracker: theirs, values: values, naming: used) {
+        resolve($0, from: reference)
+      }
     }
   }
 
@@ -76,17 +78,20 @@ extension FolderLibrary {
   /// `adding` the files the use writes before them (`spec/format/template.md`, Links to other
   /// templates): its own, each link resolved, then the linked panels other templates offer. A
   /// linked panel the folder would not keep against the trackers it then names, under the target
-  /// dashboard's `period`, is left out. `taken` holds every name a new file may not take.
+  /// dashboard's `period`, is left out. `taken` holds every name a new file may not take, and
+  /// `values` are the use's, which the template's own panels bind.
   func panels(
-    of template: BuiltIn, slug: String, adding: [String: [UInt8]], to target: PanelsTarget,
-    taken: Set<String>, among all: [BuiltIn], today: String
+    of template: BuiltIn, slug: String, values: [String: String], adding: [String: [UInt8]],
+    to target: PanelsTarget, taken: Set<String>, among all: [BuiltIn], today: String
   ) throws(StoreError) -> [String] {
     var files = try definitionFiles()
     let links = Links(
       all: all, folder: FolderLoader.load(files), used: template.reference, slug: slug,
       today: today)
     let items =
-      template.panelItems(tracker: slug) { links.resolve($0, from: template.reference) }
+      template.panelItems(tracker: slug, values: values) {
+        links.resolve($0, from: template.reference)
+      }
       + links.offered()
     files.merge(adding) { _, new in new }
     var period: String?

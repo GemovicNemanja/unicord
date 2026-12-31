@@ -299,7 +299,7 @@ extension FolderLibrary {
         panels == .none
         ? []
         : try self.panels(
-          of: template, slug: slug, adding: adding, to: panels,
+          of: template, slug: slug, values: values, adding: adding, to: panels,
           taken: taken.union([slug] + created.map { Self.name(of: $0.path) }), among: all,
           today: today)
       for (path, bytes) in created { try write.create(path, bytes) }

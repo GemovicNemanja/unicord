@@ -18,9 +18,12 @@ extension BuiltIn {
   /// with `trackers` takes it as the first of them instead. Each link to another template in
   /// `trackers` is written as the tracker `resolve` gives for it, and a panel with a link it gives
   /// none for is left out (`spec/format/template.md`, Links to other templates). With `naming`,
-  /// only the panels with a link to that template are given.
+  /// only the panels with a link to that template are given. Every `{{param}}` is bound from
+  /// `values` as in the definition; settling has already left out each panel that refers to an
+  /// empty param, and one that still refers to a param without a value is left out.
   func panelItems(
-    tracker: String, naming: String? = nil, resolve: (String) -> String? = { _ in nil }
+    tracker: String, values: [String: String], naming: String? = nil,
+    resolve: (String) -> String? = { _ in nil }
   ) -> [(item: String, linked: Bool)] {
     (frontmatter["panels"]?.items ?? []).compactMap { panel in
       let span = panel.span
@@ -48,8 +51,10 @@ extension BuiltIn {
           (edit.range.lowerBound - span.lowerBound)..<(edit.range.upperBound - span.lowerBound)
         written.replaceSubrange(range, with: Array(edit.text.utf8))
       }
-      let text = String(decoding: written, as: UTF8.self)
-        .trimmingCharacters(in: .whitespacesAndNewlines)
+      guard
+        let text = try? bind(String(decoding: written, as: UTF8.self), values: values)
+          .trimmingCharacters(in: .whitespacesAndNewlines)
+      else { return nil }
       let lead = listed == nil ? "tracker: \(tracker)" : nil
       if text.hasPrefix("{") {
         let rest = text.dropFirst().trimmingCharacters(in: .whitespaces)

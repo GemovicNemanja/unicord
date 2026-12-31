@@ -99,6 +99,23 @@ import UnicordEngine
     #expect(await library.dashboards().isEmpty)
   }
 
+  /// The panels a use writes bind its params as its definition does (`spec/format/template.md`,
+  /// Params): a reference inside a longer string writes the value given, or its default.
+  @Test func aUseBindsItsParamsInThePanelsItWrites() async throws {
+    let folders = try Folders()
+    defer { folders.remove() }
+    let library = try Built.library(folders, at: Built.instant(Built.today, 9, 0))
+    _ = try await library.useTemplate(
+      "health/steps", params: [:], panels: .create(title: "My trackers"))
+    _ = try await library.useTemplate(
+      "health/steps", params: ["daily_goal": "10000"], panels: .dashboard("my-trackers"))
+    let text = try folders.text("dashboards/my-trackers.md")
+    #expect(text.contains("label: \"Days at 8000 steps or more in the last 30\"}"), "\(text)")
+    #expect(text.contains("label: \"Days at 10000 steps or more in the last 30\"}"), "\(text)")
+    #expect(!text.contains("{{"), "\(text)")
+    #expect(await library.snapshot().problems.isEmpty)
+  }
+
   /// Panels go after the last one in the list's own indent, or start a list; a flow list, a
   /// dashboard that does not read and a block mapping are each handled without loss.
   @Test func panelsAreAppendedAsWritten() throws {
@@ -126,6 +143,8 @@ import UnicordEngine
           "---\ntype: template\nname: t\nof: tracker\npanels:\n  - chart: bars\n    period: week\n---\n"
             .utf8)))
     #expect(
-      block.panelItems(tracker: "t").map(\.item) == ["- tracker: t\n  chart: bars\n  period: week"])
+      block.panelItems(tracker: "t", values: [:]).map(\.item) == [
+        "- tracker: t\n  chart: bars\n  period: week"
+      ])
   }
 }
