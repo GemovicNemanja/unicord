@@ -289,7 +289,7 @@ public struct GoalToday: Sendable, Equatable, Codable {
 /// A tracker's streak as it stands today (`PLAN.md` §6.7): the run alive today, the longest run,
 /// and the unit both count.
 public struct StreakToday: Sendable, Equatable, Codable {
-  /// Units in a row up to today, forgiven and paused units included but not counted.
+  /// Units in a row up to today, forgiven, frozen and paused units included but not counted.
   public var current: Int
   /// The longest run, earlier runs included.
   public var best: Int

@@ -150,6 +150,48 @@ import UnicordFormat
     #expect(result.whole.daysWithData == 2)
   }
 
+  @Test func aFilterOrdersANumberAgainstALiteral() throws {
+    let keys = """
+      value: {kind: count, unit: steps}
+      units:
+        steps: {dimension: count, label: steps}
+      fields:
+        distance: {kind: quantity, dimension: length, unit: km}
+        active: {kind: duration}
+      aggregate: max
+      """
+    let days = [
+      "2026-12-14": ["09:00 3000", "21:00 8000 distance=6.1 active=50m"],
+      "2026-12-15": ["21:00 7999 distance=\"4 mi\" active=20m"], "2026-12-16": ["21:00 9000"],
+    ]
+    func whole(_ predicate: String) throws -> Double? {
+      try Self.result(
+        keys, days,
+        panel:
+          "{tracker: t, chart: number, period: {rolling: \"7d\"}, stat: distinct_days, where: \"\(predicate)\"}"
+      ).whole.value
+    }
+    // The days with a reading at 8000 or more: the 14th's later one, and the 16th's.
+    #expect(try whole("value >= 8000") == 2)
+    #expect(try whole("value >= 8000 steps") == 2)
+    #expect(try whole("value > 8000") == 1)
+    #expect(try whole("value < 8000") == 2)
+    #expect(try whole("value <= 3000") == 1)
+    // A literal in another unit converts: 4 mi is 6.44 km. An entry without the field meets none.
+    #expect(try whole("distance >= 6 km") == 2)
+    #expect(try whole("distance < 6000 m") == nil)
+    #expect(try whole("active >= 30m") == 1)
+    // A unit that does not convert to the path's meets no comparison.
+    #expect(try whole("distance >= 6 kg") == nil)
+    // A path whose number this reader does not read leaves the panel uncomputed.
+    let rules = try TodayNumbersTests.rules(keys)
+    let (_, panels) = try Self.panels(
+      "  - {tracker: t, chart: number, where: \"other > 2\"}\n  - {tracker: t, chart: number, where: \"value > 2\"}"
+    )
+    #expect(Panel(panels[0], dashboardPeriod: nil, rules: rules).unsupported)
+    #expect(!Panel(panels[1], dashboardPeriod: nil, rules: rules).unsupported)
+  }
+
   @Test func groupsSplitBucketsLargestFirst() throws {
     let result = try Self.result(
       """
