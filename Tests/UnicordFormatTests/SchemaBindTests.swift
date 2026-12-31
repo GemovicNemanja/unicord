@@ -315,7 +315,11 @@ import Testing
         at: SchemaPlace(
           document: "tracker.schema.json", tokens: ["$defs", "field", "properties"]))?.object)
     let parameters = Definition.kindParameters.values.reduce(Set<String>()) { $0.union($1) }
-    #expect(Set(field.keys) == Definition.specKeys.union(parameters))
+    // `writes` belongs to a template's choice param alone, which the field schema also describes;
+    // a definition's field that holds it is `field_type`, as fields.md's choice section says.
+    let paramOnly: Set = ["writes"]
+    #expect(Self.section(page, "### choice").contains("`writes`"))
+    #expect(Set(field.keys) == Definition.specKeys.union(parameters).union(paramOnly))
   }
 
   // The reserved field names are fields.md's, word for word.

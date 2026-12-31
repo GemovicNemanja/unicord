@@ -119,7 +119,8 @@ public struct TrackerToday: Sendable, Equatable, Codable, Identifiable {
   public var slug: String
   public var name: String
   public var icon: String?
-  /// The colour its file names (`color`, one of the format's eight), nil for none.
+  /// The colour its file names (`color`: one of the ten hue families, or a retired name the
+  /// format reads as one), nil for none.
   public var color: String?
   public var sensitive: Bool
   public var kind: Kind
@@ -288,7 +289,7 @@ public struct GoalToday: Sendable, Equatable, Codable {
 /// A tracker's streak as it stands today (`PLAN.md` §6.7): the run alive today, the longest run,
 /// and the unit both count.
 public struct StreakToday: Sendable, Equatable, Codable {
-  /// Units in a row up to today, forgiven and paused units included but not counted.
+  /// Units in a row up to today, forgiven, frozen and paused units included but not counted.
   public var current: Int
   /// The longest run, earlier runs included.
   public var best: Int
@@ -365,7 +366,8 @@ public struct TemplateSummary: Sendable, Equatable, Codable, Identifiable {
   /// label, with its value when that is an amount, or else its value's presets), up to two of
   /// its example lines without the leading `- `, and its pack's title, summary and icon.
   public var icon: String?
-  /// The colour its tracker takes (`color`, one of the format's eight).
+  /// The colour its template writes for its tracker (`color`: one of the ten hue families, or a
+  /// retired name the format reads as one); a use writes a family free on the dashboard first.
   public var color: String?
   public var presets: [String] = []
   public var examples: [String] = []

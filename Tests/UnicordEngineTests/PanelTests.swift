@@ -150,6 +150,48 @@ import UnicordFormat
     #expect(result.whole.daysWithData == 2)
   }
 
+  @Test func aFilterOrdersANumberAgainstALiteral() throws {
+    let keys = """
+      value: {kind: count, unit: steps}
+      units:
+        steps: {dimension: count, label: steps}
+      fields:
+        distance: {kind: quantity, dimension: length, unit: km}
+        active: {kind: duration}
+      aggregate: max
+      """
+    let days = [
+      "2026-12-14": ["09:00 3000", "21:00 8000 distance=6.1 active=50m"],
+      "2026-12-15": ["21:00 7999 distance=\"4 mi\" active=20m"], "2026-12-16": ["21:00 9000"],
+    ]
+    func whole(_ predicate: String) throws -> Double? {
+      try Self.result(
+        keys, days,
+        panel:
+          "{tracker: t, chart: number, period: {rolling: \"7d\"}, stat: distinct_days, where: \"\(predicate)\"}"
+      ).whole.value
+    }
+    // The days with a reading at 8000 or more: the 14th's later one, and the 16th's.
+    #expect(try whole("value >= 8000") == 2)
+    #expect(try whole("value >= 8000 steps") == 2)
+    #expect(try whole("value > 8000") == 1)
+    #expect(try whole("value < 8000") == 2)
+    #expect(try whole("value <= 3000") == 1)
+    // A literal in another unit converts: 4 mi is 6.44 km. An entry without the field meets none.
+    #expect(try whole("distance >= 6 km") == 2)
+    #expect(try whole("distance < 6000 m") == nil)
+    #expect(try whole("active >= 30m") == 1)
+    // A unit that does not convert to the path's meets no comparison.
+    #expect(try whole("distance >= 6 kg") == nil)
+    // A path whose number this reader does not read leaves the panel uncomputed.
+    let rules = try TodayNumbersTests.rules(keys)
+    let (_, panels) = try Self.panels(
+      "  - {tracker: t, chart: number, where: \"other > 2\"}\n  - {tracker: t, chart: number, where: \"value > 2\"}"
+    )
+    #expect(Panel(panels[0], dashboardPeriod: nil, rules: rules).unsupported)
+    #expect(!Panel(panels[1], dashboardPeriod: nil, rules: rules).unsupported)
+  }
+
   @Test func groupsSplitBucketsLargestFirst() throws {
     let result = try Self.result(
       """
@@ -242,6 +284,7 @@ import UnicordFormat
       fields:
         kind: {kind: choice, options: [a, b]}
         late: {kind: check, default: false}
+        size: {kind: count}
       goals:
         daily: [{from: 2026-12-01, period: day, at_least: 3}]
       """,
@@ -264,6 +307,8 @@ import UnicordFormat
           series: [{where: "not late", trend: "ema:2"}, {tracker: o, chart: line}]
         - {trackers: [t, o], chart: strip}
         - {tracker: t, series: [value, {tracker: o}], stat: streak}
+        - {tracker: t, series: [{where: "kind > 1"}, value]}
+        - {tracker: t, where: "size > 1", series: [value, {tracker: o}]}
       """)
     let trackers = ["t": main.history.rules, "o": other.history.rules]
     let panel = Panel(
@@ -281,11 +326,30 @@ import UnicordFormat
     #expect(second.duration && second.cells.map(\.bucket.value) == [1800, nil, 2700])
     #expect(second.cells.allSatisfy { $0.goal == nil } && second.series.trend == nil)
     #expect(result.whole == first.whole)
-    // Trackers draw series only on a line or bars, and a series shows no streak.
+    // Trackers draw series only on a line or bars, a series shows no streak, and a `where`,
+    // its own or the panel's, must compare a number each series' tracker reads.
     for written in panels.dropFirst() {
       let unsupported = Panel(
         written, dashboardPeriod: nil, rules: main.history.rules, trackers: trackers)
       #expect(!unsupported.drawn && unsupported.problems.isEmpty)
+    }
+  }
+
+  // A period whose days combine by a mean does not add up, so it has no pace.
+  @Test func aPeriodOfMeanDaysHasNoPace() throws {
+    let keys = """
+      value: {kind: count}
+      aggregate:
+        value: {day: sum, period: PERIOD}
+      goals:
+        weekly: [{from: 2026-12-01, period: week, at_least: 7}]
+      """
+    let (_, panels) = try Self.panels("  - {tracker: t, chart: ring, goal: weekly, show: [pace]}")
+    for (period, paced) in [("sum", true), ("mean", false)] {
+      let formulas = try Self.formulas(
+        keys.replacingOccurrences(of: "PERIOD", with: period), ["2026-12-16": ["09:00 2"]])
+      let panel = Panel(panels[0], dashboardPeriod: nil, rules: formulas.history.rules)
+      #expect((formulas.panel(panel).pace != nil) == paced)
     }
   }
 

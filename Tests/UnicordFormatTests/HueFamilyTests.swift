@@ -55,15 +55,7 @@ import Testing
     #expect(names.count == 15)
   }
 
-  /// Built-in templates that still write a retired colour name. Each must still write one, so the
-  /// list stays exact and shrinks as each template moves to its family.
-  static let templatesWritingRetiredNames: Set<String> = [
-    "body/period", "body/symptoms", "habits/quit-or-cut-down", "health/exercise",
-    "health/medication", "health/mood", "health/sleep", "health/weight",
-  ]
-
-  // Every colour a built-in template writes reads as a family, and none but the set-aside
-  // templates writes a retired name.
+  // Every colour a built-in template writes is a family by its own name, never a retired one.
   @Test func builtInTemplatesWriteOnlyFamilies() throws {
     let root = try Self.spec().url.deletingLastPathComponent().appending(path: "templates")
     let manager = FileManager.default
@@ -79,15 +71,9 @@ import Testing
     }
     #expect(colours.count >= 8)
     #expect(colours.values.contains { !$0.isEmpty })
-    var writingRetired: Set<String> = []
     for (template, names) in colours {
-      for name in names { #expect(HueFamily.of(name) != nil, "\(template): \(name)") }
-      if names.contains(where: { HueFamily(rawValue: $0) == nil }) {
-        writingRetired.insert(template)
-      }
+      for name in names { #expect(HueFamily(rawValue: name) != nil, "\(template): \(name)") }
     }
-    #expect(Self.templatesWritingRetiredNames.isSubset(of: colours.keys))
-    #expect(writingRetired == Self.templatesWritingRetiredNames)
   }
 
   /// Every colour name a frontmatter writes: each `color` and each value of a `colors` mapping.

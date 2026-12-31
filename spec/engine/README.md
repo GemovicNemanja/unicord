@@ -17,6 +17,7 @@ Changes here are not gated (`AGENTS.md` §7): fixtures merge on green, and a pul
 | [`defaults.md`](defaults.md) | The five default rules that are settings, and the defaults a tracker file takes when it writes no key |
 | [`evaluation.md`](evaluation.md) | Formula evaluation: the number model, missing values, function readings, time readings, scopes and the evaluation order |
 | [`aggregation.md`](aggregation.md) | Values up the levels: roll-ups, weighting, sessions across the rollover, empty days, partitions and universes |
+| [`checklists.md`](checklists.md) | A `multiple` choice's options as the union of a day's entries, `share_of_options`, goals on a day metric and partial credit |
 | [`goals.md`](goals.md) | Goals period by period: the version that judges a period, what is left inside an open one, credit, and targets in a file's own units |
 | [`schedules.md`](schedules.md) | Slots, due windows and the overdue state, goal days, streak units and runs, and the all-goals-met reading |
 | [`rules.md`](rules.md) | Rule evaluation: evaluation points, partitions, edge state and effects |
@@ -40,8 +41,9 @@ Every manifest is a Keel fixture manifest whose cases are engine cases ([`fixtur
 | `fixtures/defaults.json` | The five default rules, each with its default and, where the setting's other value is settled, that value ([`defaults.md`](defaults.md)) |
 | `fixtures/evaluation.json` | The number model, missing values, function and time readings, days and time since a match, trends that break at gaps, `now` scopes, future-dated entries and the evaluation order ([`evaluation.md`](evaluation.md)) |
 | `fixtures/aggregation.json` | Empty-day defaults, entry weighting, windowed counts, split sessions, partitions and universes ([`aggregation.md`](aggregation.md)) |
+| `fixtures/checklists.json` | A day logged in two entries, its options' share, words outside the list, former and retired options, and a day partly done ([`checklists.md`](checklists.md)) |
 | `fixtures/goals.json` | What is left of an `at_most` and an `at_least` target inside an open period, credit, values and targets in a file's own units, and days met in a week ([`goals.md`](goals.md)) |
-| `fixtures/schedules.json` | Streak defaults, slot matching, due windows on fixed-day and quota versions, `measure: days`, streak units on fixed-day, quota and unscheduled trackers with skips, pauses and forgiveness, and all goals met ([`schedules.md`](schedules.md)) |
+| `fixtures/schedules.json` | Streak defaults, slot matching, due windows on fixed-day and quota versions, `measure: days`, streak units on fixed-day, quota and unscheduled trackers with skips, pauses, forgiveness, freezes and grace days, and all goals met ([`schedules.md`](schedules.md)) |
 | `fixtures/rules.json` | Entry rules with `warn`, `refuse` and `valid`, edge-triggered day rules, and rules per partition ([`rules.md`](rules.md)) |
 | `fixtures/panels.json` | The series of a chart of several on their scales, one per tracker of `trackers`, a day missing from one series only, and the pace of today's goal period ([`panels.md`](panels.md)) |
 | `fixtures/defines.json` | Every body of the standard define pack, `spec/format/defines/standard.md`, evaluated on values that show its rule |

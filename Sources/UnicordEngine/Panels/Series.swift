@@ -88,7 +88,7 @@ extension Formulas {
       }
     // Before the tracker measures there is nothing to read, not even a limit's zero.
     let values = days.map {
-      $0 < start ? (value: Reduced(number: nil), entries: 0) : day(selection, $0)
+      $0 < start ? (value: Reduced(number: nil), entries: 0, values: 0) : day(selection, $0)
     }
     let begun = zip(days, values).filter { $0.0 <= today }
     let withData = begun.count { $0.0 >= start && $0.1.entries > 0 }
@@ -112,7 +112,7 @@ extension Formulas {
       result.uncertain = true
       return result
     }
-    result.value = rollup(selection, values.map(\.value), entries: values.map(\.entries))
+    result.value = rollup(selection, values.map(\.value), values: values.map(\.values))
     return result
   }
 
@@ -120,20 +120,21 @@ extension Formulas {
   /// its first entry's day, whichever is earlier, else today.
   var start: Day { origin ?? history.today }
 
-  /// One logical day's value of a selection, with the entries it keeps.
-  func day(_ selection: Selection, _ day: Day) -> (value: Reduced, entries: Int) {
+  /// One logical day's value of a selection, with the entries it keeps and how many of them hold
+  /// a value.
+  func day(_ selection: Selection, _ day: Day) -> (value: Reduced, entries: Int, values: Int) {
     let rules = history.rules
     let closed = day < history.today
     if let path = selection.path, rules.metrics.contains(where: { $0.name == path }) {
       let kept = (history.readings[day] ?? []).count(where: { keeps(selection, $0) })
       if rules.metrics.contains(where: { $0.name == path && $0.level == .period }) {
-        return (Reduced(number: nil), kept)
+        return (Reduced(number: nil), kept, 0)
       }
       // A time, date or text has no number to chart; the metric's own value shows it.
       switch metric(path, on: day) {
-      case .number(let value, _): return (Reduced(number: value), kept)
-      case .uncertain: return (Reduced(number: nil, uncertain: true), kept)
-      default: return (Reduced(number: nil), kept)
+      case .number(let value, _): return (Reduced(number: value), kept, 1)
+      case .uncertain: return (Reduced(number: nil, uncertain: true), kept, 0)
+      default: return (Reduced(number: nil), kept, 0)
       }
     }
     var read = rules.judged(by: selection.path)
@@ -144,12 +145,15 @@ extension Formulas {
     let kept = (history.readings[day] ?? []).filter { keeps(selection, $0) }.map {
       reread.map($0.reading(by:)) ?? $0
     }
+    let values = kept.count { $0.number != nil }
     if selection.stat == .distinctDays {
       let done = kept.contains { !$0.failed }
-      return (Reduced(number: kept.isEmpty ? nil : done ? 1 : 0), kept.count)
+      return (Reduced(number: kept.isEmpty ? nil : done ? 1 : 0), kept.count, values)
     }
-    if selection.stat == .unsupported { return (Reduced(number: nil, uncertain: true), kept.count) }
-    return (TodayNumbers.reduce(kept, rules: read, closed: closed), kept.count)
+    if selection.stat == .unsupported {
+      return (Reduced(number: nil, uncertain: true), kept.count, values)
+    }
+    return (TodayNumbers.reduce(kept, rules: read, closed: closed), kept.count, values)
   }
 
   /// Whether an entry is one the selection keeps: it meets the filters and holds the group's value.
@@ -169,22 +173,28 @@ extension Formulas {
 
   /// A bucket's day values rolled up as their reducer rolls up across days (`PLAN.md` §6.4): sums
   /// and counts add, a mean is day-weighted, `last` and a stock take the latest, `any` counts the
-  /// days done, and `distinct_days` counts the days with an entry. Nil when no day has a value.
-  func rollup(_ selection: Selection, _ values: [Reduced], entries: [Int]) -> Double? {
+  /// days done, and `distinct_days` counts the days with an entry; a pipeline combines them by its
+  /// period level, each day weighing its `values` under `weight: entry`. Nil when no day has a
+  /// value.
+  func rollup(_ selection: Selection, _ values: [Reduced], values counts: [Int]) -> Double? {
     let numbers = values.compactMap(\.number)
     guard !numbers.isEmpty else { return nil }
     if let path = selection.path, history.rules.metrics.contains(where: { $0.name == path }) {
       return numbers.last
     }
-    var reducer = history.rules.judged(by: selection.path).reducer
+    let judged = history.rules.judged(by: selection.path)
+    var reducer = judged.reducer
     switch selection.stat {
     case .distinctDays?: return Double(numbers.count { $0 > 0 })
     case .reducer(let written)?: reducer = written
     case .unsupported?: return nil
     case nil: break
     }
-    if history.rules.judged(by: selection.path).stock, selection.stat == nil {
+    if judged.stock, selection.stat == nil {
       return numbers.last
+    }
+    if judged.periodReducer != nil, selection.stat == nil {
+      return judged.combine(zip(values, counts).map { ($0.number, $1) })
     }
     switch reducer {
     case .sum?, .count?, .unionDuration?: return numbers.reduce(0, +)

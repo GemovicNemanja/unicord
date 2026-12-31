@@ -5,7 +5,7 @@ name: water
 title: Water
 summary: Each glass or bottle you drink, against a daily goal.
 icon: droplet
-version: 3
+version: 4
 pack: health
 of: tracker
 params:
@@ -17,7 +17,7 @@ params:
 tracker:
   title: Water
   icon: droplet
-  color: blue
+  color: sky
   value: {kind: quantity, dimension: volume, unit: mL}
   fields:
     drink: {kind: choice, options: [water, tea, juice, milk, other], open: true, label: Drink, only_if: "{{other_drinks}}"}

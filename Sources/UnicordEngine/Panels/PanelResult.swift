@@ -226,7 +226,8 @@ extension Formulas {
     case .entries, .days, .distinct: break
     case .value:
       let read = rules.judged(by: version.field)
-      guard !read.stock, [.sum, .count, .unionDuration].contains(read.reducer) else { return nil }
+      let reducer = read.periodReducer ?? read.reducer
+      guard !read.stock, [.sum, .count, .unionDuration].contains(reducer) else { return nil }
     case .slope, .minGap: return nil
     }
     let days = current.first.days(to: current.last) + 1
@@ -287,7 +288,7 @@ extension Formulas {
       closed: closed.count, withData: numbers.count,
       mean: numbers.isEmpty ? nil : numbers.reduce(0, +) / Double(numbers.count),
       met: closed.count { $0.goal == .met },
-      judged: closed.count { $0.goal == .met || $0.goal == .missed },
+      judged: closed.count { [.met, .partial, .missed].contains($0.goal) },
       highest: numbers.max(), first: values.compactMap { $0 }.first,
       last: values.compactMap { $0 }.last)
   }

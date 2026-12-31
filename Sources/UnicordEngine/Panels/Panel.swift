@@ -134,7 +134,7 @@ public struct Panel: Sendable, Equatable {
     var selection = Selection(path: written["field"]?.string)
     if let filter = written["where"] {
       selection.filter = filter.string.flatMap(Predicate.init)
-      if selection.filter == nil { unsupported = true }
+      if selection.filter?.computable(rules) != true { unsupported = true }
     }
     streak = statWord == "streak"
     if let statWord, !streak, !records {
@@ -226,8 +226,10 @@ public struct Panel: Sendable, Equatable {
       if let word = item.stat { selection.stat = Selection.stat(word) }
       if let filter = item.filter {
         selection.seriesFilter = filter.string.flatMap(Predicate.init)
-        if selection.seriesFilter == nil { unsupported = true }
+        if selection.seriesFilter?.computable(own) != true { unsupported = true }
       }
+      // The panel's `where` reads each series' own tracker's entries too.
+      if let filter = selection.filter, !filter.computable(own) { unsupported = true }
       if selection.stat == .unsupported { unsupported = true }
       if let path = selection.path, !Self.holds(path, own) {
         if path.contains(".") { unsupported = true } else { problems.append("panel_invalid") }
@@ -314,7 +316,7 @@ public struct Panel: Sendable, Equatable {
     case .check: .strip
     case .scale: .line
     case .other: .number
-    default: rules.stock || rules.reducer == .mean ? .line : .bars
+    default: rules.stock || (rules.periodReducer ?? rules.reducer) == .mean ? .line : .bars
     }
   }
 
