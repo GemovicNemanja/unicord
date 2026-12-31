@@ -104,8 +104,8 @@ extension Formulas {
 
   /// `share_of_options(x)`: the share of the choice's declared options, those not retired by the
   /// scope's first day, that the union of `x` over the entries the scope sees holds. With no
-  /// option in the scope it is a reducer of nothing, as `sum` is; uncertain on one entry, for an
-  /// option set and for anything but a choice.
+  /// option in the scope it is a reducer of nothing, as `sum` is; uncertain on one entry, for a set
+  /// only `registry.md` holds and for anything but a choice.
   func shareOfOptions(_ argument: Expression, _ scope: Scope) -> FormulaValue {
     guard scope.entry == nil, case .name(let name) = argument,
       let choice = ChoiceOptions(name, in: rules.definition)
