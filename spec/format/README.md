@@ -23,7 +23,8 @@ Version 1 is the first data file version, so a reader accepts it as is and no ea
 | [yaml.md](yaml.md) | The strict YAML subset: the Keel profile Unicord reads with, its nesting limit and the code each refusal maps to |
 | [identity.md](identity.md) | Identifiers and names, the checks across files, and how a reference resolves |
 | [versioning.md](versioning.md) | The format version, compatible and incompatible changes, and reserved names |
-| [tracker.md](tracker.md) | A tracker definition's keys, its schema keys, roles, day and period keys, behaviour, and how a line binds to the schema |
+| [CHANGELOG.md](CHANGELOG.md) | The compatible revisions of each format version |
+| [tracker.md](tracker.md) | A tracker definition's keys, its schema keys, roles, day and period keys, behaviour, colours, and how a line binds to the schema |
 | [fields.md](fields.md) | Field names, the field spec, the field kinds with their written forms, and subfields |
 | [rows.md](rows.md) | Children and their rows: the child spec, validation, unit keys, row provenance, aggregation up the levels, paths, filters and grouping |
 | [expressions.md](expressions.md) | Where formulas live, the expression grammar, names in scope, calls, result kinds, defines, snapshots, and the static checks and bounds |

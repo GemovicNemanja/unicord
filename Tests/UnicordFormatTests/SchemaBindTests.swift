@@ -29,6 +29,28 @@ import Testing
     #expect(loaded.frontmatter?["goals"]?["daily"]?.items?.count == 1)
   }
 
+  // A retired colour name reads with nothing reported and is kept as written, never rewritten to
+  // its family (tracker.md, Colours).
+  @Test func retiredColoursAreKeptAsWritten() throws {
+    let loaded = Self.load(
+      Self.tracker(
+        """
+        color: purple
+        fields:
+          x:
+            kind: choice
+            options: [a, b]
+            colors: {a: red, b: gray}
+
+        """))
+    #expect(loaded.diagnostics.isEmpty)
+    #expect(loaded.status == .kept)
+    let kept = try #require(loaded.frontmatter)
+    #expect(kept["color"]?.string == "purple")
+    #expect(kept["fields"]?["x"]?["colors"]?["a"]?.string == "red")
+    #expect(kept["fields"]?["x"]?["colors"]?["b"]?.string == "gray")
+  }
+
   @Test func eachProblemLeavesOutItsSmallestUnit() throws {
     let text = Self.tracker(
       """

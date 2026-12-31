@@ -65,6 +65,22 @@ Every surface reads a tracker through its roles. A role a file does not write ta
 - **`plan: true`**: entries dated after today are expected, so no warning is raised for them.
 - **`view`**: the default chart, period, tile, display unit and trend line, which presentation reads and judging never does.
 
+## Colours
+
+`color`, and each value of a field's `colors`, names one of ten hue families: `sky`, `blue`, `indigo`, `violet`, `pink`, `fuchsia`, `teal`, `cyan`, `green` and `lime` ([tracker.schema.json](tracker.schema.json), `$defs/hue`). Templates, the app and agents write only these.
+
+A reader also accepts five retired names and reads each as one family. A retired name reports no diagnostic: the file keeps it as written, and nothing rewrites it.
+
+| Retired name | Read as |
+|---|---|
+| `red` | `pink` |
+| `orange` | `fuchsia` |
+| `yellow` | `lime` |
+| `purple` | `violet` |
+| `gray` | `blue` |
+
+`green`, `teal` and `blue` are both earlier names and families, and each reads as the family of its name. A colour is presentation, so changing one never changes what the tracker means ([evolution.md](evolution.md#changes)).
+
 ## Binding a line to the schema
 
 How an entry line splits into parts is [entries.md](entries.md#the-line)'s. What each part binds to is this tracker's schema:

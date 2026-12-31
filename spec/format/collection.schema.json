@@ -17,7 +17,7 @@
     "former_names": {"type": "array", "items": {"$ref": "header.schema.json#/$defs/slug"}},
     "title": {"$ref": "tracker.schema.json#/$defs/text"},
     "icon": {"$ref": "tracker.schema.json#/$defs/text"},
-    "color": {"$ref": "tracker.schema.json#/properties/color"},
+    "color": {"$ref": "tracker.schema.json#/$defs/hue"},
     "archived": {"$ref": "tracker.schema.json#/properties/archived"},
     "template": {"$ref": "tracker.schema.json#/properties/template"},
     "item_title": {"$ref": "tracker.schema.json#/$defs/text"},
