@@ -298,3 +298,40 @@ extension TemplateUseTests {
     }
   }
 }
+
+extension TemplateUseTests {
+  /// A choice param's `writes` on use (`spec/format/template.md`, Params), over the case
+  /// `choice-writes-its-text` of `spec/format/fixtures/templates.json`: the option is given and
+  /// compared, and its text is written.
+  @Test(arguments: [
+    ([:], "mg/dL", false), (["unit": "mg_dl"], "mg/dL", false),
+    (["unit": "mmol_l"], "mmol/L", true),
+  ])
+  func aChoiceWritesTheTextItNames(
+    _ params: [String: String], _ unit: String, _ precise: Bool
+  ) async throws {
+    let folders = try Folders()
+    defer { folders.remove() }
+    let library = try TemplateLinkTests().library(folders, case: "choice-writes-its-text")
+    let slug = try await library.useTemplate("custom/level", params: params)
+    let text = try folders.text("trackers/\(slug).md")
+    #expect(text.contains("unit: \"\(unit)\"") && text.contains("help: \"In \(unit).\""), "\(text)")
+    #expect(!text.contains("mg_dl") && !text.contains("mmol_l") && !text.contains("{{"), "\(text)")
+    #expect(text.contains("display: {precision: 1}") == precise, "\(text)")
+    let errors = await library.snapshot().problems.filter { $0.severity == .error }
+    #expect(errors.isEmpty, "\(errors.map(\.code))")
+  }
+
+  @Test func aChoiceIsGivenItsOptionAndShowsItsText() async throws {
+    let folders = try Folders()
+    defer { folders.remove() }
+    let library = try TemplateLinkTests().library(folders, case: "choice-writes-its-text")
+    await #expect(throws: LibraryError.invalidArguments("unit")) {
+      try await library.useTemplate("custom/level", params: ["unit": "mg/dL"])
+    }
+    let summary = try #require(await library.templates().first { $0.id == "custom/level@1" })
+    let unit = try #require(summary.params.first { $0.name == "unit" })
+    #expect(unit.options == ["mg_dl", "mmol_l"] && unit.defaultValue == "mg_dl")
+    #expect(unit.optionLabels == ["mg/dL", "mmol/L"])
+  }
+}
