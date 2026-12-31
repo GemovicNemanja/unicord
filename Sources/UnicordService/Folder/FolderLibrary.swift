@@ -130,6 +130,10 @@ struct TrackerFile {
   var logs: [LogFile] = []
   /// Every entry read, before one id is counted once.
   var lines: [(id: String?, rank: Int, path: String, line: Int, reading: Reading)] = []
+  /// The sessions still running, of the entries counted.
+  var open: [OpenSession] = []
+  /// After how many hours a running timer is stale: `timers.max_open_hours` in force for it.
+  var maxOpenHours = OpenSession.defaultMaxOpenHours
 
   var id: String? { frontmatter["id"]?.string }
 
@@ -186,6 +190,9 @@ extension TrackerFile {
     let counted = lines.filter { entry in
       entry.id.map { kept[$0]?.path == entry.path && kept[$0]?.line == entry.line } ?? true
     }
+    open = open.filter { session in
+      kept[session.id].map { $0.path == session.path && $0.line == session.line } ?? false
+    }
     for entry in counted.sorted(by: { ($0.path, $0.line) < ($1.path, $1.line) }) {
       readings[entry.reading.day, default: []].append(entry.reading)
     }
@@ -237,7 +244,8 @@ extension FolderLibrary {
           TrackerFile(
             path: file.path, slug: slug, frontmatter: frontmatter, rules: rules,
             rollover: rules.rollover ?? settings.dayStartsAt,
-            judgement: settings.judgement(for: slug)))
+            judgement: settings.judgement(for: slug),
+            maxOpenHours: settings.maxOpenHours(for: slug)))
       } else {
         leftOut[file.path] = view.leftOut.count
         if let id = file.read.frontmatter.flatMap({ Value($0)["id"]?.string }) {
@@ -376,6 +384,15 @@ extension FolderLibrary {
           line.field("updated").flatMap(Self.milliseconds)
           ?? line.id.flatMap { ULID.milliseconds(of: $0) } ?? 0
         tracker.lines.append((line.id, rank, path, entry.line, reading))
+        // A timer started this very second has no span yet, and runs all the same.
+        if case .span(let start?, nil) = line.when, let id = line.id,
+          let started = Self.instant(start, under: date, boundary)
+        {
+          tracker.open.append(
+            OpenSession(
+              id: id, path: path, line: entry.line, day: date, entry: line, started: started,
+              boundary: boundary))
+        }
       }
     }
   }
@@ -398,12 +415,14 @@ extension FolderLibrary {
   public func snapshot() async -> LibrarySnapshot {
     let now = clock()
     let view = read(now: now)
+    let device = Self.device(in: local)
     return LibrarySnapshot(
-      folder: data.path, trackers: view.trackers.map { summary($0, now: now) } + view.leftOut,
+      folder: data.path,
+      trackers: view.trackers.map { summary($0, now: now, device: device) } + view.leftOut,
       problems: view.problems)
   }
 
-  func summary(_ tracker: TrackerFile, now: Int) -> TrackerToday {
+  func summary(_ tracker: TrackerFile, now: Int, device: String? = nil) -> TrackerToday {
     let rules = tracker.rules
     let day = today(tracker, now: now)
     let reduced = TodayNumbers.today(rules: rules, readings: tracker.readings, today: day)
@@ -435,6 +454,10 @@ extension FolderLibrary {
       (goals[index].daysMet, goals[index].daysJudged) = days
     }
     let frontmatter = tracker.frontmatter
+    let running = tracker.running(on: device).map { session in
+      RunningTimer(
+        id: session.id, started: session.started, staleAfter: tracker.maxOpenHours * 3600)
+    }
     var summary = TrackerToday(
       slug: tracker.slug, name: frontmatter["title"]?.string ?? tracker.slug,
       icon: frontmatter["icon"]?.string, color: frontmatter["color"]?.string,
@@ -447,8 +470,10 @@ extension FolderLibrary {
         StreakToday(
           current: $0.current, best: $0.longest, unit: $0.unit.rawValue, runs: $0.runs.count)
       },
-      actions: Action.list(frontmatter, rules).map(\.summary), problemCount: tracker.problems,
+      actions: Action.list(frontmatter, rules, running: running != nil).map(\.summary),
+      problemCount: tracker.problems,
       schema: TrackerSchema(frontmatter, examples: examples(frontmatter["template"]?.string)))
+    summary.running = running
     summary.metrics = rules.metrics.filter { $0.level != .period }.map { metric in
       // A day metric without a value today shows the latest day of the last 30 that has one.
       let days = metric.level == .day ? (0..<30).map { day.adding(days: -$0) } : [day]

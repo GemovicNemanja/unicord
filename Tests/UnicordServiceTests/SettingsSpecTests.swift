@@ -43,7 +43,6 @@ let settingsKeysAheadOfCode: Set<String> = [
   "review.pending_counts_toward_goals",
   "shortcuts.quick_log",
   "time.clock",
-  "timers.max_open_hours",
   "units.energy",
   "units.length",
   "units.mass",

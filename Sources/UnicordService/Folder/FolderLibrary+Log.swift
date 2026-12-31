@@ -30,15 +30,24 @@ extension FolderLibrary {
 
   public func perform(action: String, tracker: String) async throws(LibraryError) -> LoggedEntry {
     let now = clock()
-    guard let file = read(now: now, logsOf: "").tracker(named: tracker) else {
+    // This device's logs say whether a timer of its runs, which trades Start for Stop.
+    let device = Self.device(in: local)
+    guard let file = read(now: now, logsOf: device ?? "").tracker(named: tracker) else {
       throw .notFound(tracker)
     }
+    let running = file.running(on: device) != nil
     guard
-      let found = Action.list(file.frontmatter, file.rules).first(where: {
+      let found = Action.list(file.frontmatter, file.rules, running: running).first(where: {
         $0.summary.id == action
       })
     else { throw .notFound(action) }
-    guard let content = found.content else { throw .invalidArguments(action) }
+    let content: String
+    switch found.write {
+    case .line(let line): content = line
+    case .start(let line): content = line
+    case .stop: return try stop(tracker: tracker)
+    case nil: throw .invalidArguments(action)
+    }
     var entry = EntryLine()
     if !content.isEmpty {
       do {
@@ -47,7 +56,9 @@ extension FolderLibrary {
         throw .validationFailed(error.code)
       }
     }
-    switch write(entry, to: tracker) {
+    var starting = false
+    if case .start = found.write { starting = true }
+    switch write(entry, to: tracker, starting: starting) {
     case .written(let written): return written
     case .refused(let error, _): throw error
     }
@@ -92,8 +103,12 @@ extension FolderLibrary {
     return try? JSONDecoder().decode(DeviceIdentity.self, from: data).device
   }
 
-  func write(_ given: EntryLine, to name: String) -> LogOutcome {
+  /// With `starting`, the entry is a session timer started now: its time is the open span from
+  /// this minute, written in the clock of the log it goes to.
+  func write(_ given: EntryLine, to name: String, starting: Bool = false) -> LogOutcome {
     let now = clock()
+    var given = given
+    let minute = now - ((now % 60_000) + 60_000) % 60_000
     // Only this device's logs can take the line; a device not yet minted has none.
     let device = Self.device(in: local)
     let view = read(now: now, logsOf: device ?? "")
@@ -116,6 +131,10 @@ extension FolderLibrary {
     }
     let rules = tracker.rules
     let day = today(tracker, now: now)
+    if starting {
+      let boundary = DayBoundary(zone: zone, rollover: tracker.rollover)
+      given.when = .span(Self.stamp(minute, under: day, boundary), nil)
+    }
     let binding = EntryBind.bind(
       given, tracker: tracker.frontmatter, registry: view.registry, day: day.description)
     if binding.problems.contains(where: Self.refuses) { return Self.refusal(binding.problems) }
@@ -162,8 +181,15 @@ extension FolderLibrary {
           guard let node = read.frontmatter, Value(node)["tracker"]?.string == trackerID else {
             throw .invalid(path, ["the log does not name this tracker's id, so nothing is written"])
           }
-          guard let zone = Value(node)["tz"]?.string, Zone(identifier: zone) != nil else {
+          guard let zone = Value(node)["tz"]?.string, let fileZone = Zone(identifier: zone) else {
             throw .invalid(path, ["log_header_invalid"])
+          }
+          if starting {
+            // The start is written in the clock of the log, whose zone may not be this Mac's.
+            let fileRollover =
+              Value(node)["rollover"]?.string.flatMap { ClockTime($0) } ?? tracker.rollover
+            let boundary = DayBoundary(zone: fileZone, rollover: fileRollover)
+            entry.when = .span(Self.stamp(minute, under: day, boundary), nil)
           }
           let body = read.body ?? bytes.count..<bytes.count
           let newest =

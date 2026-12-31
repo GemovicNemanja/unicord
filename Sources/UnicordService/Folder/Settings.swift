@@ -28,6 +28,13 @@ extension SettingsRead {
     word("time.day_starts_at").flatMap { ClockTime($0) } ?? TrackerRules.defaultRollover
   }
 
+  /// `timers.max_open_hours` in force for one tracker: after how many hours its running timer is
+  /// stale.
+  func maxOpenHours(for tracker: String) -> Int {
+    if case .integer(let hours)? = value("timers.max_open_hours", tracker: tracker) { return hours }
+    return OpenSession.defaultMaxOpenHours
+  }
+
   /// The `judgement.*` rules in force for one tracker; its own file's keys beat each.
   func judgement(for tracker: String) -> JudgementSettings {
     let rule = { (name: String) in word("judgement." + name, tracker: tracker) ?? "" }

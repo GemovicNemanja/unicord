@@ -80,18 +80,18 @@ public struct LogBody: Sendable {
   /// already there stays where it was; only the new line, and the heading and line ends it needs,
   /// are added.
   public static func appending(
-    _ content: String, date: String, weekday: String, to bytes: [UInt8], body: Range<Int>
+    _ content: String, date: String, weekday: String, to bytes: [UInt8], body: Range<Int>,
+    block: [UInt8] = []
   ) -> [UInt8] {
     let all = lines(bytes, in: body)
-    // A file whose every line ends in CRLF gets CRLF (`conventions.md`, Bytes).
-    let ends = bytes.indices.filter { bytes[$0] == UInt8(ascii: "\n") }
-    let crlf = !ends.isEmpty && ends.allSatisfy { $0 > 0 && bytes[$0 - 1] == UInt8(ascii: "\r") }
-    let eol: [UInt8] = crlf ? [0x0D, 0x0A] : [0x0A]
-    let entry = Array(("- " + content).utf8) + eol
+    let eol = lineEnd(bytes)
+    let entry = Array(("- " + content).utf8) + eol + held(block, eol)
     guard let start = all.firstIndex(where: { heading($0.text) == date }) else {
       var added: [UInt8] = []
       if let last = bytes.last, last != UInt8(ascii: "\n") { added += eol }
-      if all.contains(where: { !$0.text.allSatisfy { $0 == " " } }) { added += eol }
+      // One blank line before the new heading, unless the body already ends in one.
+      let blank = { (line: Line) in line.text.allSatisfy { $0 == " " } }
+      if all.contains(where: { !blank($0) }), let last = all.last, !blank(last) { added += eol }
       added += Array("## \(date) \(weekday)".utf8) + eol + eol + entry
       return bytes + added
     }
@@ -115,17 +115,16 @@ public struct LogBody: Sendable {
   /// The bytes of the log with `entry` filed under the heading of `date` as a writer files it
   /// (`log.md`, The written layout; `edits.md`): after the last entry of the day whose time is not
   /// later than its own, an untimed entry before every timed one, and a new heading in date order.
-  /// Clocks order from `rollover`, in seconds after midnight, the start of the log's days. Every
-  /// byte already there stays where it was.
+  /// Clocks order from `rollover`, in seconds after midnight, the start of the log's days. A
+  /// moved entry brings `block`, the row block and indented lines it had, which go under it as
+  /// they were. Every byte already there stays where it was.
   public static func inserting(
     _ entry: EntryLine, date: String, weekday: String, rollover: Int, to bytes: [UInt8],
-    body: Range<Int>
+    body: Range<Int>, block: [UInt8] = []
   ) -> [UInt8] {
     let all = lines(bytes, in: body)
-    let ends = bytes.indices.filter { bytes[$0] == UInt8(ascii: "\n") }
-    let crlf = !ends.isEmpty && ends.allSatisfy { $0 > 0 && bytes[$0 - 1] == UInt8(ascii: "\r") }
-    let eol: [UInt8] = crlf ? [0x0D, 0x0A] : [0x0A]
-    let line = Array(("- " + entry.text).utf8) + eol
+    let eol = lineEnd(bytes)
+    let line = Array(("- " + entry.text).utf8) + eol + held(block, eol)
     guard let start = all.firstIndex(where: { heading($0.text) == date }) else {
       // A new day goes before the first heading of a later date, else at the end.
       if let later = all.first(where: { heading($0.text).map { $0 > date } ?? false }) {
@@ -133,7 +132,8 @@ public struct LogBody: Sendable {
         return Array(bytes[..<later.span.lowerBound]) + added
           + Array(bytes[later.span.lowerBound...])
       }
-      return appending(entry.text, date: date, weekday: weekday, to: bytes, body: body)
+      return appending(
+        entry.text, date: date, weekday: weekday, to: bytes, body: body, block: block)
     }
     let section = Array(all[(start + 1)...].prefix { !$0.text.hasPrefix("## ") })
     let own = order(entry.when, rollover: rollover)
@@ -158,7 +158,54 @@ public struct LogBody: Sendable {
       return Array(bytes[..<before.span.lowerBound]) + line
         + Array(bytes[before.span.lowerBound...])
     }
-    return appending(entry.text, date: date, weekday: weekday, to: bytes, body: body)
+    return appending(entry.text, date: date, weekday: weekday, to: bytes, body: body, block: block)
+  }
+
+  /// The bytes of the log with the entry line at line `number` written as `content`, its row
+  /// block and every other byte left as they were; nil when no entry line is there.
+  public static func replacing(
+    entryAt number: Int, with content: String, in bytes: [UInt8], body: Range<Int>
+  ) -> [UInt8]? {
+    guard let (line, _) = entry(at: number, in: bytes, body: body) else { return nil }
+    return Array(bytes[..<line.span.lowerBound]) + Array(("- " + content).utf8)
+      + Array(bytes[line.span.upperBound...])
+  }
+
+  /// The bytes of the log without the entry line at line `number` and the row block and indented
+  /// lines under it, with that block as it was, for the entry's new place; nil when no entry line
+  /// is there. The heading it sat under stays, even with nothing left under it (`edits.md`).
+  public static func removing(entryAt number: Int, from bytes: [UInt8], body: Range<Int>)
+    -> (bytes: [UInt8], block: [UInt8])?
+  {
+    guard let (line, end) = entry(at: number, in: bytes, body: body) else { return nil }
+    return (
+      Array(bytes[..<line.span.lowerBound]) + Array(bytes[end...]), Array(bytes[line.end..<end])
+    )
+  }
+
+  /// The entry line at line `number` and the offset after the last indented line held under it.
+  private static func entry(at number: Int, in bytes: [UInt8], body: Range<Int>) -> (Line, Int)? {
+    let all = lines(bytes, in: body)
+    guard let index = all.firstIndex(where: { $0.number == number }),
+      all[index].text.hasPrefix("- ")
+    else { return nil }
+    let held = all[(index + 1)...].prefix {
+      $0.text.hasPrefix(" ") && !$0.text.allSatisfy { $0 == " " }
+    }
+    return (all[index], (held.last ?? all[index]).end)
+  }
+
+  /// The line end a file uses: CRLF when every line ends in it (`conventions.md`, Bytes).
+  static func lineEnd(_ bytes: [UInt8]) -> [UInt8] {
+    let ends = bytes.indices.filter { bytes[$0] == UInt8(ascii: "\n") }
+    let crlf = !ends.isEmpty && ends.allSatisfy { $0 > 0 && bytes[$0 - 1] == UInt8(ascii: "\r") }
+    return crlf ? [0x0D, 0x0A] : [0x0A]
+  }
+
+  /// A moved block, ending in a line end.
+  private static func held(_ block: [UInt8], _ eol: [UInt8]) -> [UInt8] {
+    guard let last = block.last, last != UInt8(ascii: "\n") else { return block }
+    return block + eol
   }
 
   /// Where a time orders among a day's entries: untimed first, then by seconds after the rollover;

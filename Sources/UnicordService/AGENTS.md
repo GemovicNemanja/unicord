@@ -25,7 +25,9 @@ Each public type and operation is listed here, with the spec section it implemen
 - **Its values:** `LibrarySnapshot`, `TrackerToday` (with its `color`, `leftOut` for a definition listed only with its problems, its `TrackerSchema`,
   every goal in force in `goals` and its `StreakToday`: current, best, unit and runs; the menu and panels have no words for a streak of intervals, so both leave it out),
   `TodayValue`, `GoalToday` (with the period's value so far, target, `remaining`, last day, a day goal's days met this week, its `comparator`, `period` and `measure` as the format writes them, and `level` for a goal on a stock's reading),
-  `MetricToday` (each `day` and `now` metric as it stands today, a day metric from the latest of the last 30 days with a value), `ActionSummary`, `TemplateSummary`, `ProblemSummary`, `LoggedEntry` (with its `LoggedValue` and warnings), `EntryDiagnostic`; `LibraryError`, whose cases carry their codes from `spec/mcp/errors.json`.
+  `MetricToday` (each `day` and `now` metric as it stands today, a day metric from the latest of the last 30 days with a value),
+  `ActionSummary` (with `timer`: whether it starts a session timer or stops the one running), `RunningTimer` (`TrackerToday.running`: this device's running timer, its start and `timers.max_open_hours`),
+  `TemplateSummary`, `ProblemSummary`, `LoggedEntry` (with its `LoggedValue` and warnings), `EntryDiagnostic`; `LibraryError`, whose cases carry their codes from `spec/mcp/errors.json`.
 - **Dashboards** (`spec/format/dashboard.md`, `spec/engine/panels.md`): `dashboards()` gives each kept dashboard as a `DashboardToday`, in `order` then by name, with every panel the loader kept as a `PanelToday`.
   A `PanelToday` holds its tracker's title, icon, colour and sensitivity, the resolved chart and span, each `Bucket`, the `Goal`, trend, comparison, `Group`s, streak, the `Summary` its sentence states,
   whether its values count days (`countsDays`) or are marks (`marks`), whether its tracker logs sessions (`session`), the range of a scale it draws (`scale`), a query's `Table` (a row a group with its size and label), a records panel's `Record`s, and its problem codes; a panel whose tracker is left out is not drawn. Its default gives none.
@@ -40,6 +42,8 @@ Each public type and operation is listed here, with the spec section it implemen
 - **`FolderLibrary`:** the library over a data folder and a local folder, with the built-in templates folder, the device's zone, a clock and a random source injected.
   It writes through `UnicordStore`'s managed write, only a line that binds to its tracker with no error (`EntryBind`), and lists every tracker file, a left-out one with its problems.
   `FolderLibrary.open(data:templates:environment:home:)` opens it for a process, with `localFolder(environment:home:)` (`spec/store/local.md`, The local folder).
+- **Session timers** (`spec/format/actions.md`, Derived actions; `spec/format/edits.md`, Sessions): a session tracker's actions are Start, or Stop while a timer of this device's own logs runs, which every declared start gives way to; `start: true` starts with its parts, `start: {max}` and `{switch}` are not one-tap.
+  Start writes `HH:MM..`; Stop, in one batch, writes the end (to the minute, or to the second within the start's minute), `updated=` and `ed=` when the menu did not create it, and under `day.attribute_to: end` moves a line stopped on a later logical day, with its block, under the stop day's heading in that month's log, the new place first; the heading it left stays.
 - **`MemoryLibrary`:** an in-memory library for previews and tests that writes nothing to disk.
 
 ## Internal patterns

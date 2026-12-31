@@ -102,6 +102,8 @@ import Testing
     ("", "## 2026-12-15 Tue\n\n- new\n"),
     ("## 2026-12-14 Mon\n\n- a\n", "## 2026-12-14 Mon\n\n- a\n\n## 2026-12-15 Tue\n\n- new\n"),
     ("## 2026-12-14 Mon\n\n- a", "## 2026-12-14 Mon\n\n- a\n\n## 2026-12-15 Tue\n\n- new\n"),
+    // A day left empty by a moved entry keeps its one blank line.
+    ("## 2026-12-14 Mon\n\n", "## 2026-12-14 Mon\n\n## 2026-12-15 Tue\n\n- new\n"),
   ])
   func appendsOnlyTheBytesItAdds(body: String, expected: String) {
     let head = "---\nx: 1\n---\n"
@@ -124,6 +126,38 @@ import Testing
     let out = LogBody.appending(
       "new", date: "2026-12-15", weekday: "Tue", to: bytes, body: head.utf8.count..<bytes.count)
     #expect(out == Array((head + expected).utf8))
+  }
+
+  @Test func rewritesRemovesAndMovesOneEntryWithItsBlock() throws {
+    let head = "---\nx: 1\n---\n"
+    let body =
+      "## 2026-12-14 Mon\n\n- 21:00.. ^a\n  ```yaml\n  text: kept\n  ```\n- 22:00 1 ^b\n"
+    let bytes = Array((head + body).utf8)
+    let range = head.utf8.count..<bytes.count
+    let rewritten = try #require(
+      LogBody.replacing(entryAt: 6, with: "21:00..22:00 ^a", in: bytes, body: range))
+    #expect(
+      String(decoding: rewritten, as: UTF8.self)
+        == head + body.replacing("- 21:00.. ^a", with: "- 21:00..22:00 ^a"))
+    // Only an entry line is rewritten or removed.
+    #expect(LogBody.replacing(entryAt: 4, with: "x", in: bytes, body: range) == nil)
+    #expect(LogBody.removing(entryAt: 7, from: bytes, body: range) == nil)
+
+    let removed = try #require(LogBody.removing(entryAt: 6, from: bytes, body: range))
+    #expect(
+      String(decoding: removed.bytes, as: UTF8.self) == head + "## 2026-12-14 Mon\n\n- 22:00 1 ^b\n"
+    )
+    #expect(String(decoding: removed.block, as: UTF8.self) == "  ```yaml\n  text: kept\n  ```\n")
+    let moved = LogBody.inserting(
+      EntryLine(
+        when: .span(.init(date: "2026-12-14", hour: 21, minute: 0), .init(hour: 7, minute: 0)),
+        id: "a"), date: "2026-12-15", weekday: "Tue",
+      rollover: 4 * 3600, to: removed.bytes,
+      body: head.utf8.count..<removed.bytes.count, block: removed.block)
+    #expect(
+      String(decoding: moved, as: UTF8.self)
+        == head + "## 2026-12-14 Mon\n\n- 22:00 1 ^b\n\n## 2026-12-15 Tue\n\n"
+        + "- 2026-12-14T21:00..07:00 ^a\n  ```yaml\n  text: kept\n  ```\n")
   }
 }
 

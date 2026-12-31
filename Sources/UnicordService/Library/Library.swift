@@ -140,6 +140,8 @@ public struct TrackerToday: Sendable, Equatable, Codable, Identifiable {
   public var leftOut: Bool
   /// What its entries hold; nil for a tracker left out.
   public var schema: TrackerSchema?
+  /// The session timer this device's logs hold running for it, nil when none runs.
+  public var running: RunningTimer?
 
   public var id: String { slug }
 
@@ -147,8 +149,10 @@ public struct TrackerToday: Sendable, Equatable, Codable, Identifiable {
     slug: String, name: String, icon: String? = nil, color: String? = nil,
     sensitive: Bool = false, kind: Kind = .point, today: TodayValue? = nil, goal: GoalToday? = nil,
     goals: [GoalToday]? = nil, streak: StreakToday? = nil, actions: [ActionSummary] = [],
-    problemCount: Int = 0, leftOut: Bool = false, schema: TrackerSchema? = nil
+    problemCount: Int = 0, leftOut: Bool = false, schema: TrackerSchema? = nil,
+    running: RunningTimer? = nil
   ) {
+    self.running = running
     self.goals = goals ?? (goal.map { [$0] } ?? [])
     self.streak = streak
     self.leftOut = leftOut
@@ -164,6 +168,30 @@ public struct TrackerToday: Sendable, Equatable, Codable, Identifiable {
     self.actions = actions
     self.problemCount = problemCount
   }
+}
+
+/// A session timer still running (`spec/format/entries.md`, Time): when it started, and when it
+/// asks whether it is still running (`timers.max_open_hours`, `spec/format/log.md`).
+public struct RunningTimer: Sendable, Equatable, Codable {
+  /// The entry's id.
+  public var id: String
+  /// The start, in milliseconds since 1970.
+  public var started: Int
+  /// How long it runs before it is stale, in seconds: `timers.max_open_hours` in force for the
+  /// tracker.
+  public var staleAfter: Int
+
+  public init(id: String, started: Int, staleAfter: Int) {
+    self.id = id
+    self.started = started
+    self.staleAfter = staleAfter
+  }
+
+  /// How long it has run at `now`, in milliseconds since 1970, in whole seconds; never negative.
+  public func elapsed(at now: Int) -> Int { max(0, now - started) / 1000 }
+
+  /// Whether it has run longer than `staleAfter` at `now` (`timer_stale`).
+  public func stale(at now: Int) -> Bool { elapsed(at: now) > staleAfter }
 }
 
 /// What a tracker's entries hold, for an agent writing them: the positional value and every
@@ -311,11 +339,20 @@ public struct ActionSummary: Sendable, Equatable, Codable, Identifiable {
   public var label: String
   /// True when one tap logs it, with nothing to fill in.
   public var oneTap: Bool
+  /// What it does to a session timer: starts one, or stops the one running; nil for an entry.
+  public var timer: Timer?
 
-  public init(id: String, label: String, oneTap: Bool) {
+  /// What an action does to a session timer.
+  public enum Timer: String, Sendable, Equatable, Codable {
+    case start
+    case stop
+  }
+
+  public init(id: String, label: String, oneTap: Bool, timer: Timer? = nil) {
     self.id = id
     self.label = label
     self.oneTap = oneTap
+    self.timer = timer
   }
 }
 
