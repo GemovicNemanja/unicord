@@ -55,6 +55,13 @@ import UnicordStore
     Use(
       template: "vitals/a-reading-each-day",
       params: ["name": "First reading", "unit": "bpm", "note": "true"], daysBack: [0, 0, 1]),
+    Use(
+      template: "vitals/blood-sugar",
+      params: [
+        "carbs": "true", "insulin": "true", "activity": "true", "note": "true", "my_range": "true",
+        "range_low": "70", "range_high": "120",
+      ],
+      daysBack: [0, 0, 1]),
   ]
 
   /// Wednesday 16 December 2026, 22:30 in the test zone: the week opened on Monday.
@@ -190,6 +197,12 @@ import UnicordStore
     // A reading each day: today's first reading, in the unit given on use, with no goal.
     let reading = try #require(trackers["vitals/a-reading-each-day"])
     #expect(reading.today?.text == "58 bpm" && reading.goal == nil && reading.streak == nil)
+
+    // Blood sugar: today's two readings as their mean, judged only against the range the person
+    // chose, in the cyan family.
+    let sugar = try #require(trackers["vitals/blood-sugar"])
+    #expect(sugar.today?.text == "114 mg/dL" && sugar.streak == nil && !sugar.sensitive)
+    #expect(sugar.color == "cyan" && sugar.goals.map(\.name) == ["range"])
   }
 
   /// A metric's value as the glance writes it, or why there is none.

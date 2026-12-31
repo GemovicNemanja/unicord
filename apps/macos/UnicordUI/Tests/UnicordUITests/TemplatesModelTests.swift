@@ -246,17 +246,26 @@ import UnicordService
   @Test func presetsStartFromTheirTemplateAndAreNoCardsOfTheirOwn() async throws {
     let (model, root) = try await builtIn()
     defer { try? FileManager.default.removeItem(at: root) }
-    #expect(model.templates.count == 12 && model.countLine == "12 templates")
-    #expect(model.presets.map(\.title) == ["Meditation", "Reading", "Journal"])
+    #expect(model.templates.count == 17 && model.countLine == "17 templates")
     let habit = try #require(model.templates.first { $0.title == "Daily habit" })
-    #expect(model.presets.allSatisfy { $0.presetOf == habit.id && $0.place == habit.place })
+    let reading = try #require(model.templates.first { $0.title == "A reading each day" })
+    let habits = model.presets.filter { $0.presetOf == habit.id }
+    #expect(habits.map(\.title) == ["Meditation", "Reading", "Journal"])
+    #expect(
+      model.presets.filter { $0.presetOf == reading.id }.map(\.title) == [
+        "Resting heart rate", "Body temperature", "Blood oxygen", "HRV",
+      ])
+    #expect(
+      model.presets.allSatisfy { preset in
+        model.templates.contains { $0.id == preset.presetOf && $0.place == preset.place }
+      })
     model.open(habit.id)
     #expect(model.presets(of: habit).count == 3)
-    let meditation = try #require(model.presets.first)
+    let meditation = try #require(habits.first)
     model.open(meditation.id)
     #expect(model.sheet?.template.title == "Meditation")
     #expect(model.sheet?.values["measure"] == "true" && model.sheet?.values["name"] == "Meditation")
-    #expect(model.presets(of: meditation).map(\.id) == model.presets.map(\.id))
+    #expect(model.presets(of: meditation).map(\.id) == habits.map(\.id))
     // Its panels go to a new dashboard, the first in the folder.
     #expect(model.sheet?.addsPanels == true && model.panelsTitle == "My trackers")
     model.add()
