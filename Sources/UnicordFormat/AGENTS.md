@@ -37,6 +37,7 @@ Each public type and function is listed here, with the spec section it implement
 - **Expressions** (`expressions.md`, Grammar): `Expression.parse(_:units:)` reads a formula into an `Expression` (with `Partition`, `Member`, `Argument` and `Operator`), a quantity's unit resolving through the registry given, or throws an `ExpressionError` with its `code` (`formula_invalid`, `tsel_invalid`) and `offset`; `bracketed` prints it fully bracketed.
   Names in scope, functions, dimensions and the safety caps are not checked here.
 - **The YAML profile and key names** (`yaml.md`; `conventions.md`, The closed schema in two tiers): `FormatYAML.reader`, the reader every YAML document of a data folder is read with, the settings file included; `KeyClass.of(_:allowed:reserved:)`, which classifies a key and finds the allowed key within edit distance 2.
+- **Colours** (`tracker.md`, Colours): `HueFamily`, the ten hue families, and `HueFamily.of(_:)`, which reads a written colour name as its family, a retired name as the Colours table maps it, and gives nil for any other word.
 - **Diagnostics** (`README.md`, Diagnostics): `Diagnostic` (`code`, `severity`, `message`, `file`, `span`, `line`, `column`, `fix`, `pointer`), `Severity`, `Fix` with `Fix.Safety` and `Fix.Edit`, and `DiagnosticCode`, which holds the codes the module reports.
 
 ## Internal patterns
@@ -72,6 +73,7 @@ Each public type and function is listed here, with the spec section it implement
   Every `spec/engine` manifest: each scenario's definitions read under the strict profile without a diagnostic, and each goal a query names is a goal name (`EngineScenarioTests`).
   `expressions.json`, each formula parsed to its bracketed form or refused with its code (`ExpressionCaseTests`).
   The nine `universality-*.json` slices: every case graded, each round's counts, the cases without a folder exactly `casesToCome`, and each written case's files read without a diagnostic, its checks numbered and its probes naming the folder's trackers and entries (`UniversalityCorpusTests`).
+- `HueFamilyTests` reads `tracker.md`'s Colours section back, its families and its table, and the schema's `hue` enum, and proves `HueFamily` equals them; every colour a built-in template writes is a family, the templates still writing a retired name set aside only in `HueFamilyTests.templatesWritingRetiredNames`, each of which must still write one.
 - Keel's YAML corpus runs under Unicord's profile (`YAMLCorpusTests`, read through `SpecFolder.keel()`, values compared by `ExactJSON` so names that differ only in normalization stay apart); a case that fails is a bug here, never an edit to Keel's corpus.
 - `RegistryTests` proves the compiled-in registry and limits are the spec's and the YAML mapping is `yaml.md`'s table; `ReadTests` covers each stage's edges and I3 for files.
 - Round-trip property tests over generated trackers and entries (I2), with a seeded generator.
