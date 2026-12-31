@@ -5,7 +5,7 @@ name: exercise
 title: Exercise
 summary: Minutes of walking, running, the gym or anything else, against a weekly goal.
 icon: heart
-version: 3
+version: 4
 pack: health
 of: tracker
 params:
@@ -14,7 +14,7 @@ params:
 tracker:
   title: Exercise
   icon: heart
-  color: orange
+  color: lime
   value: {kind: duration, presets: ["15m", "30m", "1h"]}
   fields:
     activity: {kind: choice, options: [walk, run, cycle, swim, gym, yoga, other], open: true, label: Kind}

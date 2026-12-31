@@ -130,7 +130,7 @@ import UnicordStore
     #expect(water.value == mL(750) && water.target == mL(2000) && water.remaining == mL(1250))
     #expect(water.state == .open && water.ends == "2026-12-16")
     #expect(water.comparator == "at_least" && water.period == "day" && !water.level)
-    #expect(trackers["health/water"]?.color == "blue")
+    #expect(trackers["health/water"]?.color == "sky")
 
     // Sleep: last night only, 6h15m of 8h, 1h45m under the goal.
     let sleep = try #require(trackers["health/sleep"])
