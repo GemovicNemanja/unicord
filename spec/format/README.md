@@ -40,7 +40,7 @@ Version 1 is the first data file version, so a reader accepts it as is and no ea
 | [collection.md](collection.md) | A collection's keys, and how an item's keys and values are checked against it |
 | [registry.md](registry.md) | The registry's units, conversions, option sets and defines, its writers, and the standard pack's file |
 | [template.md](template.md) | A template's keys, the definition it wraps, typed params, using a template, and packs |
-| [dashboard.md](dashboard.md) | A dashboard's keys and its panels: their keys, query panels, checks and resolution, several series on one chart and its two axes, and segment periods |
+| [dashboard.md](dashboard.md) | A dashboard's keys and its panels: their keys, query panels, checks and resolution, several series on one chart and its two scales, and segment periods |
 | [device.md](device.md) | A device file's keys |
 
 Shapes are defined once, in these schemas and data files; the documents link to them and never restate them.

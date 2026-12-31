@@ -2,6 +2,10 @@
 
 The compatible revisions of the data file format, as [versioning.md](versioning.md#compatible-changes) records them. A revision keeps the version: every file that was valid stays valid, and no file is rewritten. Revisions are numbered from 1 within their version, the newest first.
 
+## Version 1, revision 2
+
+- **A chart's two scales are two stacked plots.** A series' `axis` still names which of a chart's two scales it takes, `left` or `right`, and series without it take one as before. The chart draws `left` above and `right` below it, sharing the days, each with its own scale and never a second y axis ([dashboard.md](dashboard.md#two-scales)). Every series takes the same scale as before, and `panel_axis_mismatch` is reported for the same panels.
+
 ## Version 1, revision 1
 
 - **Tracker colours are ten hue families.** A tracker's and a collection's `color`, and a field's `colors`, name one of `sky`, `blue`, `indigo`, `violet`, `pink`, `fuchsia`, `teal`, `cyan`, `green` and `lime`, which templates, the app and agents write ([tracker.md](tracker.md#colours)).
