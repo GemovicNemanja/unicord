@@ -101,7 +101,7 @@
       "type": "object",
       "minProperties": 1,
       "additionalProperties": false,
-      "properties": {"entry": {"$ref": "#/$defs/reducer"}, "day": {"$ref": "#/$defs/reducer"}, "period": {"$ref": "#/$defs/reducer"}, "weight": {"oneOf": [{"enum": ["entry", "day"]}, {"$ref": "#/$defs/expression"}]}}
+      "properties": {"entry": {"$ref": "#/$defs/reducer"}, "day": {"$ref": "#/$defs/reducer"}, "period": {"$ref": "#/$defs/reducer"}, "weight": {"oneOf": [{"enum": ["entry", "day"]}, {"$ref": "#/$defs/expression", "not": {"enum": ["entry", "day"]}}]}}
     },
     "aggregate": {"oneOf": [{"$ref": "#/$defs/reducer"}, {"$ref": "#/$defs/pipeline"}]},
     "aggregateMap": {"oneOf": [{"$ref": "#/$defs/reducer"}, {"type": "object", "minProperties": 1, "propertyNames": {"$ref": "#/$defs/path"}, "additionalProperties": {"$ref": "#/$defs/aggregate"}}]},
