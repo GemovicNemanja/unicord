@@ -1,6 +1,6 @@
 {
   "formatVersion": 1,
-  "description": "Empty-day defaults, entry weighting, windowed counts, sessions split across the rollover, partition binding and the all value, and universes with archived items and filtered firsts (aggregation.md).",
+  "description": "Empty-day defaults, entry weighting, split aggregates, windowed counts, sessions split across the rollover, partition binding and the all value, and universes with archived items and filtered firsts (aggregation.md).",
   "cases": [
     {
       "name": "empty-day-defaults",
@@ -59,6 +59,73 @@
             "reading": "value: {kind: quantity, dimension: dimensionless}\naggregate:\n  value: {day: mean, period: mean}\ncreated: 2026-12-14\n"
           },
           "expected": { "buckets": [{ "value": 4 }] }
+        }
+      ]
+    },
+    {
+      "name": "split-aggregate",
+      "covers": "aggregation.md, up the levels: a pipeline {day: max, period: sum} takes each day's highest value and sums the days over a longer period, in a series and in a goal; a day without an entry adds nothing and stays missing",
+      "input": {
+        "json": {
+          "clock": { "now": "2026-12-21T09:00:00+01:00", "zone": "Europe/Belgrade" },
+          "settings": { "time.week_starts_on": "mon" },
+          "trackers": { "steps": "value: {kind: count}\naggregate:\n  value: {day: max, period: sum}\ngoals:\n  weekly:\n    - {from: 2026-10-01, period: week, at_least: 20000}\n" },
+          "logs": { "steps": { "2026-12-14": ["08:00 3000", "20:00 9000"], "2026-12-15": ["21:00 6000"], "2026-12-17": ["12:00 4000", "18:00 2500"] } }
+        }
+      },
+      "query": { "call": "series", "tracker": "steps", "path": "value", "period": "week", "range": ["2026-12-14", "2026-12-20"] },
+      "expected": {
+        "buckets": [{ "start": "2026-12-14", "end": "2026-12-20", "state": "closed", "value": 19000, "coverage": { "days": [3, 7] } }],
+        "days": { "2026-12-14": 9000, "2026-12-15": 6000, "2026-12-16": null, "2026-12-17": 4000 }
+      },
+      "variants": [
+        {
+          "name": "a-week-goal-judges-the-sum-of-daily-highs",
+          "query": { "call": "goal", "tracker": "steps", "goal": "weekly", "range": ["2026-12-14", "2026-12-20"] },
+          "expected": { "periods": [{ "start": "2026-12-14", "end": "2026-12-20", "state": "missed", "value": 19000, "target": 20000, "credit": 0.95 }] }
+        },
+        {
+          "name": "the-open-week-so-far",
+          "clock": { "now": "2026-12-17T20:00:00+01:00", "zone": "Europe/Belgrade" },
+          "query": { "call": "goal", "tracker": "steps", "goal": "weekly", "range": ["2026-12-14", "2026-12-20"] },
+          "expected": { "periods": [{ "state": "open", "value": 19000, "remaining": 1000 }] }
+        },
+        {
+          "name": "today-takes-its-highest",
+          "clock": { "now": "2026-12-17T20:00:00+01:00", "zone": "Europe/Belgrade" },
+          "query": { "call": "series", "tracker": "steps", "path": "value", "period": "day", "range": ["2026-12-17", "2026-12-17"] },
+          "expected": { "days": { "2026-12-17": 4000 } }
+        },
+        {
+          "name": "one-reading-a-day",
+          "logs": { "steps": { "2026-12-14": ["20:00 9000"], "2026-12-15": ["21:00 6000"], "2026-12-16": ["21:00 7000"] } },
+          "expected": { "buckets": [{ "value": 22000, "coverage": { "days": [3, 7] } }] }
+        },
+        {
+          "name": "a-week-across-two-months",
+          "clock": { "now": "2026-12-09T09:00:00+01:00", "zone": "Europe/Belgrade" },
+          "logs": { "steps": { "2026-11-30": ["08:00 1000", "21:00 5000"], "2026-12-01": ["21:00 7000"], "2026-12-06": ["10:00 2000", "20:00 3000"] } },
+          "query": { "call": "series", "tracker": "steps", "path": "value", "period": "week", "range": ["2026-11-30", "2026-12-06"] },
+          "expected": { "buckets": [{ "start": "2026-11-30", "end": "2026-12-06", "state": "closed", "value": 15000 }] }
+        },
+        {
+          "name": "a-month-sums-only-its-own-days",
+          "clock": { "now": "2026-12-09T09:00:00+01:00", "zone": "Europe/Belgrade" },
+          "logs": { "steps": { "2026-11-30": ["08:00 1000", "21:00 5000"], "2026-12-01": ["21:00 7000"], "2026-12-06": ["10:00 2000", "20:00 3000"] } },
+          "query": { "call": "series", "tracker": "steps", "path": "value", "period": "month", "range": ["2026-12-01", "2026-12-31"] },
+          "expected": { "buckets": [{ "start": "2026-12-01", "end": "2026-12-31", "state": "open", "value": 10000 }] }
+        },
+        {
+          "name": "a-week-with-the-daylight-saving-change",
+          "clock": { "now": "2026-10-28T09:00:00+01:00", "zone": "Europe/Belgrade" },
+          "logs": { "steps": { "2026-10-19": ["20:00 5000"], "2026-10-24": ["08:00 4000", "23:00 6500", "03:30 7000"], "2026-10-25": ["10:00 3000"] } },
+          "query": { "call": "goal", "tracker": "steps", "goal": "weekly", "range": ["2026-10-19", "2026-10-25"] },
+          "expected": { "periods": [{ "start": "2026-10-19", "end": "2026-10-25", "state": "missed", "value": 15000, "credit": 0.75 }] }
+        },
+        {
+          "name": "a-plain-max-takes-the-weeks-highest",
+          "trackers": { "steps": "value: {kind: count}\naggregate: max\n" },
+          "expected": { "buckets": [{ "value": 9000 }] }
         }
       ]
     },
