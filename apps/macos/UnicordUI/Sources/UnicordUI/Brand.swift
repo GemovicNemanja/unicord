@@ -1,6 +1,7 @@
 import AppKit
 import KeelDesign
 import KeelDesignConfig
+import Observation
 import SwiftUI
 
 /// The Progress Horn, Unicord's mark: five bands rising up a horn on a 24 point grid, each a
@@ -44,9 +45,15 @@ public enum ProgressHorn {
       parts: bands[range].map { .stroke(data($0), lineWidth: Double(lineWidth)) })
   }
 
+  /// The timer state's still frame, as the "Menu Bar Timer Running" artboard draws it: the band
+  /// second from the mouth lit.
+  public static let stillBand = 3
+
   /// The menu bar's icon: every band in black at full strength, 18 points square, marked as a
-  /// template so the menu bar tints it for its own appearance.
-  public static func menuBarImage() -> NSImage {
+  /// template so the menu bar tints it for its own appearance. With `lit`, a session timer runs:
+  /// that band at full strength and the others dimmed, as the "Menu Bar Timer Running" artboard
+  /// draws it, at the dimming of Keel's status icon.
+  public static func menuBarImage(lit: Int? = nil) -> NSImage {
     let side = menuBarSize
     let image = NSImage(size: NSSize(width: side, height: side), flipped: true) { _ in
       guard let context = NSGraphicsContext.current?.cgContext else { return false }
@@ -54,16 +61,85 @@ public enum ProgressHorn {
       context.setLineCap(.round)
       context.setLineJoin(.round)
       context.setLineWidth(menuBarStroke)
-      context.setStrokeColor(NSColor.black.cgColor)
-      for band in bands {
+      for (index, band) in bands.enumerated() {
+        let strength = lit.map { $0 == index ? 1 : timerDim } ?? 1
+        context.setStrokeColor(NSColor.black.withAlphaComponent(strength).cgColor)
         context.move(to: band.0)
         context.addLine(to: band.1)
+        context.strokePath()
       }
-      context.strokePath()
       return true
     }
     image.isTemplate = true
     return image
+  }
+}
+
+extension ProgressHorn {
+  /// Keel's status icon over the horn's bands, whose dimming and loop the timer state takes.
+  static let statusIcon = KeelStatusIcon(
+    drawing: drawing(0..<bands.count, lineWidth: menuBarStroke), side: Double(menuBarSize))
+  /// How strongly the bands that are not lit draw while a timer runs.
+  static let timerDim = statusIcon.dim
+}
+
+/// The menu bar icon's timer state (`PLAN.md` §9.2): while a session timer runs, one band moves
+/// up the spiral, from the mouth to the back, one band a step over Keel's status icon loop; under
+/// Reduce Motion the still frame shows and nothing turns. It turns only while a timer runs, so an
+/// idle app does no work.
+@MainActor @Observable public final class HornTimer {
+  /// The band lit, nil while no timer runs.
+  public private(set) var lit: Int?
+  @ObservationIgnored private let reducesMotion: @MainActor () -> Bool
+  @ObservationIgnored private var turning: Task<Void, Never>?
+
+  /// A timer state asking `reducesMotion` at every step.
+  public init(
+    reducesMotion: @escaping @MainActor () -> Bool = {
+      NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
+    }
+  ) {
+    self.reducesMotion = reducesMotion
+  }
+
+  /// How long each band stays lit: one loop of Keel's status icon over the five bands.
+  static let step = Duration.seconds(
+    ProgressHorn.statusIcon.loop / Double(ProgressHorn.bands.count))
+
+  /// The menu bar's image now.
+  public var image: NSImage { ProgressHorn.menuBarImage(lit: lit) }
+
+  /// What VoiceOver hears for the icon.
+  public var label: String { lit == nil ? "Unicord" : tr("Unicord, a timer is running") }
+
+  /// Follows whether any timer runs: starts turning, or stops and shows the horn whole.
+  public func follow(running: Bool) {
+    guard running else {
+      turning?.cancel()
+      turning = nil
+      lit = nil
+      return
+    }
+    guard turning == nil else { return }
+    advance()
+    turning = Task { [weak self] in
+      while !Task.isCancelled {
+        try? await Task.sleep(for: Self.step)
+        guard let self, !Task.isCancelled else { return }
+        self.advance()
+      }
+    }
+  }
+
+  /// One step: the next band up the spiral, back to the mouth after the last; the still frame
+  /// under Reduce Motion.
+  func advance() {
+    guard !reducesMotion() else {
+      lit = ProgressHorn.stillBand
+      return
+    }
+    let last = ProgressHorn.bands.count - 1
+    lit = lit.map { $0 == 0 ? last : $0 - 1 } ?? last
   }
 }
 

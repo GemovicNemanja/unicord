@@ -29,8 +29,10 @@ import UnicordService
 
   /// A folder of trackers like the "Menu Busy" artboard's Today section: one with a session, one
   /// with presets and a goal, one weekly, two done today and a sensitive one.
-  static func busy(folder: String = "/memory/sample") -> MemoryLibrary {
-    MemoryLibrary(
+  /// With `running`, Deep work's timer has run that many seconds, with its Stop.
+  static func busy(folder: String = "/memory/sample", running: Int? = nil) -> MemoryLibrary {
+    let started = running.map { Int(day.timeIntervalSince1970) * 1000 - $0 * 1000 }
+    return MemoryLibrary(
       folder: folder,
       trackers: [
         TrackerToday(
@@ -42,7 +44,14 @@ import UnicordService
             target: TodayValue(text: "2h", number: 7200, unit: "s"),
             remaining: TodayValue(text: "45m", number: 2700, unit: "s"), comparator: "at_least",
             period: "day"),
-          actions: [ActionSummary(id: "log-now", label: "Start", oneTap: true)]),
+          actions: [
+            started == nil
+              ? ActionSummary(id: "start", label: "Start", oneTap: true, timer: .start)
+              : ActionSummary(id: "stop", label: "Stop", oneTap: true, timer: .stop)
+          ],
+          running: started.map {
+            RunningTimer(id: "01m9w80x1gc32nj3vjxvs95yam", started: $0, staleAfter: 16 * 3600)
+          }),
         TrackerToday(
           slug: "water", name: "Water", icon: "droplet",
           today: TodayValue(text: "2330 mL", number: 2330, unit: "mL"),
@@ -252,6 +261,21 @@ import UnicordService
     model.logTracker = "reading"
     await model.settle()
     try draw("menu-no-dashboard-logging", model)
+  }
+
+  /// The running row of the "Timer States" artboards: Deep work's timer at 1 h 05 min, its Stop
+  /// saying so.
+  @Test func menuTimerRunning() async throws {
+    let model = await model(Self.busy(running: 3900))
+    #expect(model.rows.first?.lines == ["Running · 1 h 05 min"])
+    try draw("menu-timer-running", model)
+  }
+
+  /// "Menu Stale Timer Question": Deep work's timer past sixteen hours, asked about in Needs you.
+  @Test func menuStaleTimer() async throws {
+    let model = await model(Self.busy(running: 16 * 3600 + 60))
+    #expect(model.staleTimers.count == 1)
+    try draw("menu-stale-timer", model)
   }
 
   @Test func menuSensitiveRevealed() async throws {
@@ -518,8 +542,9 @@ import UnicordService
     try draw("menu-unreadable", model)
   }
 
-  @Test func menuBarGlyph() throws {
-    let image = ProgressHorn.menuBarImage()
+  @Test(arguments: [("menu-bar-glyph", nil), ("menu-bar-timer", ProgressHorn.stillBand)])
+  func menuBarGlyph(name: String, lit: Int?) throws {
+    let image = ProgressHorn.menuBarImage(lit: lit)
     #expect(image.isTemplate)
     #expect(image.size == NSSize(width: 18, height: 18))
     let windows = OffscreenRenderer.windowCount()
@@ -533,7 +558,7 @@ import UnicordService
         let directory = URL(filePath: folder, directoryHint: .isDirectory)
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         try icon.png.write(
-          to: directory.appending(path: "menu-bar-glyph-\(appearance.rawValue).png"))
+          to: directory.appending(path: "\(name)-\(appearance.rawValue).png"))
       }
     }
     #expect(OffscreenRenderer.windowCount() == windows)

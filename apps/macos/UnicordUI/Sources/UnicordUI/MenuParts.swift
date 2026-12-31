@@ -238,6 +238,9 @@ struct NeedsYouSection: View {
   var body: some View {
     MenuSection(ruled: ruled) {
       MenuSectionLabel(model.needsYouLabel)
+      ForEach(model.staleTimers) { timer in
+        StaleTimerRow(model: model, timer: timer).keelTransition(.list)
+      }
       ForEach(model.problems) { problem in
         MenuWaitingRow(
           title: problem.path, detail: problem.message,
@@ -249,7 +252,47 @@ struct NeedsYouSection: View {
         .keelTransition(.list)
       }
     }
-    .keelAnimates(.list, value: model.problems.map(\.id))
+    .keelAnimates(.list, value: model.staleTimers.map(\.id) + model.problems.map(\.id))
+  }
+}
+
+/// A running timer past `timers.max_open_hours` ("Menu Stale Timer Question"): its tile in the
+/// warning tone, the tracker's name, the question in the warning ink, when it started, and Keep,
+/// which asks no more until the app quits.
+struct StaleTimerRow: View {
+  @Bindable var model: MenuModel
+  let timer: StaleTimer
+  @Environment(\.keelTokens) private var tokens
+
+  var body: some View {
+    HStack(alignment: .top, spacing: tokens.space.s12) {
+      MenuTile(
+        glyph: KeelGlyph.recent.drawing(size: 18), fill: Color(tokens.color.warnBg),
+        ink: Color(tokens.color.warn))
+      VStack(alignment: .leading, spacing: tokens.space.s8) {
+        VStack(alignment: .leading, spacing: 0) {
+          Text(verbatim: timer.title)
+            .keelType(.body, weight: .medium)
+            .foregroundStyle(Color(tokens.color.ink))
+            .lineLimit(1)
+          Text(verbatim: timer.question)
+            .keelType(.caption, weight: .medium)
+            .foregroundStyle(Color(tokens.color.warn))
+            .fixedSize(horizontal: false, vertical: true)
+          if let started = timer.started {
+            Text(verbatim: started)
+              .keelType(.caption)
+              .foregroundStyle(Color(tokens.color.muted))
+              .monospacedDigit()
+          }
+        }
+        Button(tr("Keep")) { model.keep(timer.id) }
+          .buttonStyle(.keel(.secondary, size: .small))
+      }
+      Spacer(minLength: 0)
+    }
+    .padding(tokens.space.s8)
+    .frame(maxWidth: .infinity, alignment: .leading)
   }
 }
 
@@ -467,13 +510,37 @@ struct TodayRowView: View {
         }
       }
       Spacer(minLength: 0)
-      if !hidden && row.actions.count <= Self.buttons {
+      if !hidden, let running = row.running {
+        // A running timer's one button stops it and says how long it has run.
+        Button {
+          model.stopTimer(row.id)
+        } label: {
+          HStack(spacing: tokens.space.s6) {
+            GlyphView(.square, size: 14, color: Color(tokens.color.body))
+            Text(verbatim: running.elapsed).monospacedDigit().keelNumber(running.elapsed)
+          }
+        }
+        .buttonStyle(.keel(.secondary, size: .small))
+        .disabled(model.busy.contains(row.id))
+        .accessibilityLabel(tr("Stop · \(running.elapsed)"))
+      } else if !hidden && row.actions.count <= Self.buttons {
         // The buttons sit 4 apart, as the artboard's presets do.
         HStack(spacing: tokens.space.s4) {
           ForEach(row.actions) { action in
-            Button(action.title) { model.perform(action: action.id, tracker: row.id) }
-              .buttonStyle(.keel(.secondary, size: .small))
-              .disabled(model.busy.contains(row.id))
+            Button {
+              model.perform(action: action.id, tracker: row.id)
+            } label: {
+              if action.starts {
+                HStack(spacing: tokens.space.s6) {
+                  GlyphView(.play, size: 14, color: Color(tokens.color.body))
+                  Text(verbatim: action.title)
+                }
+              } else {
+                Text(verbatim: action.title)
+              }
+            }
+            .buttonStyle(.keel(.secondary, size: .small))
+            .disabled(model.busy.contains(row.id))
           }
         }
       } else if !hidden {
