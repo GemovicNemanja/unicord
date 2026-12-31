@@ -61,7 +61,8 @@ extension History {
     var onTime = history
     onTime.readings = history.readings.mapValues { $0.filter { !$0.backfill } }
     if let schedule = rules.schedule {
-      guard schedule.supported else { return nil }
+      // Whether a day of slots is satisfied when some of its slots are is not judged here.
+      guard schedule.supported, schedule.versions.allSatisfy(\.slots.isEmpty) else { return nil }
       if schedule.intervals {
         guard streak.goal == nil else { return nil }
         return history.intervalStreak(schedule, streak: streak, threshold: threshold)

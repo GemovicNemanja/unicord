@@ -83,6 +83,7 @@ extension Formulas {
     case ("eta", 3): return eta(positional, scope)
     case ("datetime", 2): return datetime(date(at(0)), time("clock", at(1)))
     case ("date_of", 3): return dateOf(positional.indices.map(at))
+    case ("slot_state", 3), ("slot_time", 3): return slot(name, positional, scope)
     case ("between", 3):
       let (x, low, high) = (at(0), at(1), at(2))
       if [x, low, high].contains(.uncertain) { return .uncertain }
@@ -91,6 +92,22 @@ extension Formulas {
       return .bool(above >= 0 && below <= 0)
     default: return .uncertain
     }
+  }
+
+  /// `slot_state(@self, d, i)` or `slot_time(@self, d, i)`: the state or the scheduled instant of
+  /// day `d`'s `i`th slot in clock order, from 1; null for a slot the day does not have. Another
+  /// tracker's slots are uncertain.
+  private func slot(_ name: String, _ arguments: [Expression], _ scope: Scope) -> FormulaValue {
+    guard case .tracker("self", nil) = arguments[0] else { return .uncertain }
+    let (day, position) = (date(evaluate(arguments[1], scope)), evaluate(arguments[2], scope))
+    if day == .uncertain || position == .uncertain { return .uncertain }
+    guard case .date(let day) = day, case .number(let index, nil) = position else {
+      return day == .null || position == .null ? .null : .uncertain
+    }
+    guard let slots = slots(on: day, depth: scope.depth + 1) else { return .uncertain }
+    guard index == index.rounded(), index >= 1, index <= Double(slots.count) else { return .null }
+    let slot = slots[Int(index) - 1]
+    return name == "slot_state" ? .text(slot.state.rawValue) : .instant(slot.at.milliseconds)
   }
 
   /// The date an instant falls on in its zone, or the date a text spells; a date is itself.

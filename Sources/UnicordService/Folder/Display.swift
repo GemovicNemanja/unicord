@@ -133,13 +133,19 @@ struct Action {
   /// The entry content the action writes; nil when it needs the quick-log panel.
   let content: String?
 
-  static func list(_ tracker: Value, _ rules: TrackerRules) -> [Action] {
+  /// The actions of a tracker whose formulas, at now, say which of its slots are due today.
+  static func list(_ tracker: Value, _ rules: TrackerRules, _ formulas: Formulas) -> [Action] {
     let required = (tracker["fields"]?.members ?? []).filter { $0.value["required"]?.bool == true }
       .map(\.key)
     if let declared = tracker["actions"]?.items {
       return declared.compactMap { declaredAction($0, required: required) }
     }
     guard !rules.session, required.isEmpty || rules.kind == .occurrence else { return [] }
+    if rules.partition == nil,
+      rules.schedule?.version(on: formulas.history.today)?.slots.isEmpty == false
+    {
+      return slots(tracker, rules, formulas)
+    }
     // A primary that is a named field is written by its name, its value quoted when it holds a
     // space.
     let named = rules.path.map { path in { (value: String) in "\(path)=" + quoted(value) } }
@@ -157,6 +163,21 @@ struct Action {
     case .occurrence:
       return required.isEmpty ? [Action(id: "log-now", label: "now", content: "")] : []
     case .check, .duration, .scale, .position, .other: return []
+    }
+  }
+
+  /// One check per slot due today, named by its clock (`slot-0800`). It logs in one tap only when
+  /// repeating the last entry writes `done` alone: a `check` primary and no other field.
+  private static func slots(_ tracker: Value, _ rules: TrackerRules, _ formulas: Formulas)
+    -> [Action]
+  {
+    let done = rules.kind == .check && rules.path == nil && tracker["fields"] == nil
+    return (formulas.slots(on: formulas.history.today) ?? []).map { slot in
+      let minutes = slot.time.seconds / 60
+      let (hours, rest) = (minutes / 60, minutes % 60)
+      let clock = (hours < 10 ? "0" : "") + "\(hours):" + (rest < 10 ? "0" : "") + "\(rest)"
+      return Action(
+        id: "slot-" + clock.replacing(":", with: ""), label: clock, content: done ? "done" : nil)
     }
   }
 

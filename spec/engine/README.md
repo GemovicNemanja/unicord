@@ -41,7 +41,7 @@ Every manifest is a Keel fixture manifest whose cases are engine cases ([`fixtur
 | `fixtures/evaluation.json` | The number model, missing values, function and time readings, days and time since a match, trends that break at gaps, `now` scopes, future-dated entries and the evaluation order ([`evaluation.md`](evaluation.md)) |
 | `fixtures/aggregation.json` | Empty-day defaults, entry weighting, windowed counts, split sessions, partitions and universes ([`aggregation.md`](aggregation.md)) |
 | `fixtures/goals.json` | What is left of an `at_most` and an `at_least` target inside an open period, credit, values and targets in a file's own units, and days met in a week ([`goals.md`](goals.md)) |
-| `fixtures/schedules.json` | Streak defaults, slot matching, due windows on fixed-day and quota versions, `measure: days`, streak units on fixed-day, quota and unscheduled trackers with skips, pauses and forgiveness, and all goals met ([`schedules.md`](schedules.md)) |
+| `fixtures/schedules.json` | Streak defaults, slot matching and slot states, due windows on fixed-day and quota versions, `measure: days`, streak units on fixed-day, quota and unscheduled trackers with skips, pauses and forgiveness, and all goals met ([`schedules.md`](schedules.md)) |
 | `fixtures/rules.json` | Entry rules with `warn`, `refuse` and `valid`, edge-triggered day rules, and rules per partition ([`rules.md`](rules.md)) |
 | `fixtures/defines.json` | Every body of the standard define pack, `spec/format/defines/standard.md`, evaluated on values that show its rule |
 

@@ -472,8 +472,8 @@ public struct Streak: Sendable, Equatable {
 /// A tracker's schedule as far as streaks and Today read it: fixed days (`daily`, `weekdays`,
 /// `every_days`, a `due` predicate over `d`), calendar quotas (`count: N, per: week | month`) and
 /// intervals (`after_last`, `after_last_days`), each version with its `paused` ranges and
-/// `due_window_days` (`spec/engine/schedules.md`). Any other family or modifier leaves it
-/// unsupported.
+/// `due_window_days`, and a fixed-day version's `at` slots with their `window_minutes`
+/// (`spec/engine/schedules.md`). Any other family or modifier leaves it unsupported.
 public struct Schedule: Sendable, Equatable {
   public enum Family: Sendable, Equatable {
     /// Due on the weekdays given, every day when nil.
@@ -502,6 +502,10 @@ public struct Schedule: Sendable, Equatable {
     public var paused: [DaySpan]
     /// `due_window_days`, nil when the version does not write it.
     public var window: Int?
+    /// The `at` slots in clock order, none when the version does not write them.
+    public var slots: [ClockTime] = []
+    /// `window_minutes`: how far either side of a slot's time an entry is on time.
+    public var slotWindowMinutes: Int?
   }
 
   public var versions: [Version]
@@ -513,7 +517,7 @@ public struct Schedule: Sendable, Equatable {
     var supported = true
     let modifiers: Set<String> = [
       "from", "daily", "weekdays", "count", "per", "every_days", "due", "after_last",
-      "after_last_days", "paused", "due_window_days",
+      "after_last_days", "paused", "due_window_days", "at", "window_minutes",
     ]
     for item in written.items ?? [] {
       guard let from = item["from"]?.string.flatMap({ Day($0) }) else {
@@ -537,7 +541,21 @@ public struct Schedule: Sendable, Equatable {
         supported = false
         continue
       }
-      versions.append(Version(from: from, family: family, paused: paused, window: window))
+      var version = Version(from: from, family: family, paused: paused, window: window)
+      if let written = item["at"] {
+        // Slots on a fixed-day version, each clock once, with a written window.
+        let clocks = (written.items ?? []).compactMap { $0.string.flatMap { ClockTime($0) } }
+        guard version.unit == .day, window == nil, !clocks.isEmpty,
+          clocks.count == written.items?.count, Set(clocks).count == clocks.count,
+          let minutes = item["window_minutes"]?.integer, minutes >= 1
+        else {
+          supported = false
+          continue
+        }
+        version.slots = clocks.sorted()
+        version.slotWindowMinutes = minutes
+      }
+      versions.append(version)
     }
     self.versions = versions.sorted { $0.from < $1.from }
     // One natural unit: every version fixed-day, every version a quota of one period, or every
