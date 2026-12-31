@@ -1,0 +1,712 @@
+{
+  "formatVersion": 1,
+  "description": "Panels computed: the series of a chart of several, their scales and shared days, and the pace of today's goal period (panels.md).",
+  "cases": [
+    {
+      "name": "two-series-on-two-scales",
+      "covers": "panels.md, Series: bars of one tracker on the left scale and a line of another on the right, sharing the days, the goal judging its own series; a day missing from one series is a gap in it alone",
+      "input": {
+        "json": {
+          "clock": {
+            "now": "2026-12-16T12:00:00+01:00",
+            "zone": "Europe/Belgrade"
+          },
+          "trackers": {
+            "alpha": "value: {kind: count}\ngoals:\n  daily: [{from: 2026-12-01, period: day, at_least: 3}]\n",
+            "gamma": "value: {kind: quantity, unit: kg}\nfields:\n  upper: {kind: quantity, unit: kg}\n"
+          },
+          "logs": {
+            "alpha": {
+              "2026-12-13": [
+                "09:00 2"
+              ],
+              "2026-12-14": [
+                "09:00 4"
+              ],
+              "2026-12-15": [
+                "09:00 3"
+              ],
+              "2026-12-16": [
+                "09:00 1"
+              ]
+            },
+            "gamma": {
+              "2026-12-13": [
+                "07:00 80"
+              ],
+              "2026-12-15": [
+                "07:00 81"
+              ],
+              "2026-12-16": [
+                "07:00 82"
+              ]
+            }
+          }
+        }
+      },
+      "query": {
+        "call": "panel",
+        "panel": "{tracker: alpha, chart: bars, period: {rolling: \"4d\"}, bucket: day, goal: daily, series: [value, {tracker: gamma, chart: line, label: Gamma}]}"
+      },
+      "expected": {
+        "problems": [],
+        "drawn": true,
+        "series": [
+          {
+            "tracker": "alpha",
+            "axis": "left",
+            "chart": "bars",
+            "buckets": [
+              {
+                "start": "2026-12-13",
+                "end": "2026-12-13",
+                "state": "closed",
+                "value": 2,
+                "coverage": {
+                  "days": [
+                    1,
+                    1
+                  ]
+                },
+                "goal": "missed"
+              },
+              {
+                "start": "2026-12-14",
+                "end": "2026-12-14",
+                "state": "closed",
+                "value": 4,
+                "coverage": {
+                  "days": [
+                    1,
+                    1
+                  ]
+                },
+                "goal": "met"
+              },
+              {
+                "start": "2026-12-15",
+                "end": "2026-12-15",
+                "state": "closed",
+                "value": 3,
+                "coverage": {
+                  "days": [
+                    1,
+                    1
+                  ]
+                },
+                "goal": "met"
+              },
+              {
+                "start": "2026-12-16",
+                "end": "2026-12-16",
+                "state": "open",
+                "value": 1,
+                "coverage": {
+                  "days": [
+                    1,
+                    1
+                  ]
+                },
+                "goal": "open"
+              }
+            ]
+          },
+          {
+            "tracker": "gamma",
+            "axis": "right",
+            "chart": "line",
+            "label": "Gamma",
+            "buckets": [
+              {
+                "start": "2026-12-13",
+                "end": "2026-12-13",
+                "state": "closed",
+                "value": {
+                  "q": 80,
+                  "unit": "kg"
+                },
+                "coverage": {
+                  "days": [
+                    1,
+                    1
+                  ]
+                }
+              },
+              {
+                "start": "2026-12-14",
+                "end": "2026-12-14",
+                "state": "closed",
+                "value": null,
+                "coverage": {
+                  "days": [
+                    0,
+                    1
+                  ]
+                }
+              },
+              {
+                "start": "2026-12-15",
+                "end": "2026-12-15",
+                "state": "closed",
+                "value": {
+                  "q": 81,
+                  "unit": "kg"
+                },
+                "coverage": {
+                  "days": [
+                    1,
+                    1
+                  ]
+                }
+              },
+              {
+                "start": "2026-12-16",
+                "end": "2026-12-16",
+                "state": "open",
+                "value": {
+                  "q": 82,
+                  "unit": "kg"
+                },
+                "coverage": {
+                  "days": [
+                    1,
+                    1
+                  ]
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "variants": [
+        {
+          "name": "both-written-on-the-left",
+          "query": {
+            "call": "panel",
+            "panel": "{tracker: alpha, chart: bars, series: [value, {tracker: gamma, axis: left}]}"
+          },
+          "expected": {
+            "problems": [
+              "panel_axis_mismatch"
+            ],
+            "drawn": false,
+            "series": []
+          }
+        },
+        {
+          "name": "a-series-of-a-tracker-not-given",
+          "query": {
+            "call": "panel",
+            "panel": "{tracker: alpha, series: [value, {tracker: omega}]}"
+          },
+          "expected": {
+            "problems": [
+              "link_unresolved"
+            ],
+            "drawn": false
+          }
+        },
+        {
+          "name": "a-goal-that-judges-no-series",
+          "query": {
+            "call": "panel",
+            "panel": "{tracker: alpha, goal: daily, series: [{tracker: beta}, {tracker: gamma}]}"
+          },
+          "trackers": {
+            "beta": "value: {kind: count}\n"
+          },
+          "expected": {
+            "problems": [
+              "panel_invalid"
+            ],
+            "drawn": false
+          }
+        }
+      ]
+    },
+    {
+      "name": "two-trackers-one-series-each",
+      "covers": "panels.md, Series: trackers on a line chart draws one series per tracker, of one dimension on one scale, of two on a scale each, and of three on none",
+      "input": {
+        "json": {
+          "clock": {
+            "now": "2026-12-16T12:00:00+01:00",
+            "zone": "Europe/Belgrade"
+          },
+          "trackers": {
+            "alpha": "value: {kind: count}\ngoals:\n  daily: [{from: 2026-12-01, period: day, at_least: 3}]\n",
+            "beta": "value: {kind: count}\n",
+            "gamma": "value: {kind: quantity, unit: kg}\nfields:\n  upper: {kind: quantity, unit: kg}\n"
+          },
+          "logs": {
+            "alpha": {
+              "2026-12-14": [
+                "09:00 4"
+              ],
+              "2026-12-15": [
+                "09:00 3"
+              ],
+              "2026-12-16": [
+                "09:00 1"
+              ]
+            },
+            "beta": {
+              "2026-12-14": [
+                "10:00 5"
+              ],
+              "2026-12-16": [
+                "10:00 6"
+              ]
+            },
+            "gamma": {
+              "2026-12-13": [
+                "07:00 80"
+              ],
+              "2026-12-15": [
+                "07:00 81"
+              ],
+              "2026-12-16": [
+                "07:00 82"
+              ]
+            }
+          }
+        }
+      },
+      "query": {
+        "call": "panel",
+        "panel": "{trackers: [alpha, beta], chart: line, period: {rolling: \"3d\"}, bucket: day}"
+      },
+      "expected": {
+        "problems": [],
+        "drawn": true,
+        "series": [
+          {
+            "tracker": "alpha",
+            "axis": "left",
+            "chart": "line",
+            "buckets": [
+              {
+                "start": "2026-12-14",
+                "end": "2026-12-14",
+                "state": "closed",
+                "value": 4,
+                "coverage": {
+                  "days": [
+                    1,
+                    1
+                  ]
+                }
+              },
+              {
+                "start": "2026-12-15",
+                "end": "2026-12-15",
+                "state": "closed",
+                "value": 3,
+                "coverage": {
+                  "days": [
+                    1,
+                    1
+                  ]
+                }
+              },
+              {
+                "start": "2026-12-16",
+                "end": "2026-12-16",
+                "state": "open",
+                "value": 1,
+                "coverage": {
+                  "days": [
+                    1,
+                    1
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "tracker": "beta",
+            "axis": "left",
+            "chart": "line",
+            "buckets": [
+              {
+                "start": "2026-12-14",
+                "end": "2026-12-14",
+                "state": "closed",
+                "value": 5,
+                "coverage": {
+                  "days": [
+                    1,
+                    1
+                  ]
+                }
+              },
+              {
+                "start": "2026-12-15",
+                "end": "2026-12-15",
+                "state": "closed",
+                "value": null,
+                "coverage": {
+                  "days": [
+                    0,
+                    1
+                  ]
+                }
+              },
+              {
+                "start": "2026-12-16",
+                "end": "2026-12-16",
+                "state": "open",
+                "value": 6,
+                "coverage": {
+                  "days": [
+                    1,
+                    1
+                  ]
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "variants": [
+        {
+          "name": "of-two-dimensions",
+          "query": {
+            "call": "panel",
+            "panel": "{trackers: [alpha, gamma], chart: line, period: {rolling: \"3d\"}, bucket: day}"
+          },
+          "expected": {
+            "problems": [],
+            "series": [
+              {
+                "tracker": "alpha",
+                "axis": "left"
+              },
+              {
+                "tracker": "gamma",
+                "axis": "right",
+                "buckets": [
+                  {
+                    "start": "2026-12-14",
+                    "end": "2026-12-14",
+                    "state": "closed",
+                    "value": null,
+                    "coverage": {
+                      "days": [
+                        0,
+                        1
+                      ]
+                    }
+                  },
+                  {
+                    "start": "2026-12-15",
+                    "end": "2026-12-15",
+                    "state": "closed",
+                    "value": {
+                      "q": 81,
+                      "unit": "kg"
+                    },
+                    "coverage": {
+                      "days": [
+                        1,
+                        1
+                      ]
+                    }
+                  },
+                  {
+                    "start": "2026-12-16",
+                    "end": "2026-12-16",
+                    "state": "open",
+                    "value": {
+                      "q": 82,
+                      "unit": "kg"
+                    },
+                    "coverage": {
+                      "days": [
+                        1,
+                        1
+                      ]
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "of-three-dimensions",
+          "trackers": {
+            "delta": "value: {kind: quantity, unit: m}\n"
+          },
+          "query": {
+            "call": "panel",
+            "panel": "{trackers: [alpha, gamma, delta], chart: line}"
+          },
+          "expected": {
+            "problems": [
+              "panel_axis_mismatch"
+            ],
+            "drawn": false
+          }
+        }
+      ]
+    },
+    {
+      "name": "a-day-missing-from-one-series",
+      "covers": "panels.md, Series: two paths of one tracker on one scale, each with its own stat; a day whose entry holds no value of one path is a gap in that series alone, its day still covered",
+      "input": {
+        "json": {
+          "clock": {
+            "now": "2026-12-16T12:00:00+01:00",
+            "zone": "Europe/Belgrade"
+          },
+          "trackers": {
+            "gamma": "value: {kind: quantity, unit: kg}\nfields:\n  upper: {kind: quantity, unit: kg}\n"
+          },
+          "logs": {
+            "gamma": {
+              "2026-12-14": [
+                "07:00 80 upper=82",
+                "19:00 79"
+              ],
+              "2026-12-15": [
+                "07:00 81"
+              ],
+              "2026-12-16": [
+                "07:00 82 upper=83"
+              ]
+            }
+          }
+        }
+      },
+      "query": {
+        "call": "panel",
+        "panel": "{tracker: gamma, chart: line, period: {rolling: \"3d\"}, bucket: day, series: [{field: value, stat: mean}, {field: upper, stat: max, label: Upper}]}"
+      },
+      "expected": {
+        "problems": [],
+        "drawn": true,
+        "series": [
+          {
+            "tracker": "gamma",
+            "axis": "left",
+            "chart": "line",
+            "buckets": [
+              {
+                "start": "2026-12-14",
+                "end": "2026-12-14",
+                "state": "closed",
+                "value": {
+                  "q": 79.5,
+                  "unit": "kg"
+                },
+                "coverage": {
+                  "days": [
+                    1,
+                    1
+                  ]
+                }
+              },
+              {
+                "start": "2026-12-15",
+                "end": "2026-12-15",
+                "state": "closed",
+                "value": {
+                  "q": 81,
+                  "unit": "kg"
+                },
+                "coverage": {
+                  "days": [
+                    1,
+                    1
+                  ]
+                }
+              },
+              {
+                "start": "2026-12-16",
+                "end": "2026-12-16",
+                "state": "open",
+                "value": {
+                  "q": 82,
+                  "unit": "kg"
+                },
+                "coverage": {
+                  "days": [
+                    1,
+                    1
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "tracker": "gamma",
+            "axis": "left",
+            "chart": "line",
+            "label": "Upper",
+            "buckets": [
+              {
+                "start": "2026-12-14",
+                "end": "2026-12-14",
+                "state": "closed",
+                "value": {
+                  "q": 82,
+                  "unit": "kg"
+                },
+                "coverage": {
+                  "days": [
+                    1,
+                    1
+                  ]
+                }
+              },
+              {
+                "start": "2026-12-15",
+                "end": "2026-12-15",
+                "state": "closed",
+                "value": null,
+                "coverage": {
+                  "days": [
+                    1,
+                    1
+                  ]
+                }
+              },
+              {
+                "start": "2026-12-16",
+                "end": "2026-12-16",
+                "state": "open",
+                "value": {
+                  "q": 83,
+                  "unit": "kg"
+                },
+                "coverage": {
+                  "days": [
+                    1,
+                    1
+                  ]
+                }
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "pace-on-a-ring",
+      "covers": "panels.md, Pace: where a week's goal should be by today, today counted, and how far ahead or behind it the week stands; the whole target on its last day; none for a value that does not add up",
+      "input": {
+        "json": {
+          "clock": {
+            "now": "2026-12-16T12:00:00+01:00",
+            "zone": "Europe/Belgrade"
+          },
+          "trackers": {
+            "beta": "value: {kind: count}\ngoals:\n  weekly: [{from: 2026-12-01, period: week, at_least: 70}]\n"
+          },
+          "logs": {
+            "beta": {
+              "2026-12-14": [
+                "10:00 10"
+              ],
+              "2026-12-15": [
+                "10:00 5"
+              ],
+              "2026-12-16": [
+                "10:00 20"
+              ]
+            }
+          }
+        }
+      },
+      "query": {
+        "call": "panel",
+        "panel": "{tracker: beta, chart: ring, period: week, goal: weekly, show: [pace]}"
+      },
+      "expected": {
+        "problems": [],
+        "drawn": true,
+        "pace": {
+          "expected": 30,
+          "days": [
+            3,
+            7
+          ],
+          "difference": 5
+        }
+      },
+      "variants": [
+        {
+          "name": "behind-pace",
+          "logs": {
+            "beta": {
+              "2026-12-14": [
+                "10:00 10"
+              ],
+              "2026-12-15": [
+                "10:00 5"
+              ],
+              "2026-12-16": [
+                "10:00 5"
+              ]
+            }
+          },
+          "expected": {
+            "pace": {
+              "expected": 30,
+              "days": [
+                3,
+                7
+              ],
+              "difference": -10
+            }
+          }
+        },
+        {
+          "name": "on-the-last-day",
+          "clock": {
+            "now": "2026-12-20T12:00:00+01:00",
+            "zone": "Europe/Belgrade"
+          },
+          "expected": {
+            "pace": {
+              "expected": 70,
+              "days": [
+                7,
+                7
+              ],
+              "difference": -35
+            }
+          }
+        },
+        {
+          "name": "without-show",
+          "query": {
+            "call": "panel",
+            "panel": "{tracker: beta, chart: ring, period: week, goal: weekly}"
+          },
+          "expected": {
+            "pace": null
+          }
+        },
+        {
+          "name": "a-mean-has-no-pace",
+          "trackers": {
+            "beta": "value: {kind: scale, min: 1, max: 5}\ngoals:\n  weekly: [{from: 2026-12-01, period: week, at_least: 4}]\n"
+          },
+          "logs": {
+            "beta": {
+              "2026-12-14": [
+                "10:00 4"
+              ]
+            }
+          },
+          "expected": {
+            "drawn": true,
+            "pace": null
+          }
+        }
+      ]
+    }
+  ]
+}

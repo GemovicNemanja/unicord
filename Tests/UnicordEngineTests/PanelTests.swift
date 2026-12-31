@@ -222,6 +222,73 @@ import UnicordFormat
     #expect(streak.streak?.current == 2 && streak.metric == nil)
   }
 
+  /// The formulas of a tracker over lines written under day headings, as of the 16th at noon.
+  static func formulas(_ keys: String, _ days: [String: [String]]) throws -> Formulas {
+    let rules = try TodayNumbersTests.rules(keys)
+    let history = History(
+      rules: rules, readings: try TodayNumbersTests.readings(days, rules), today: today)
+    return Formulas(
+      history: history, boundary: TodayNumbersTests.boundary,
+      now: Instant(milliseconds: 1_765_882_800_000))
+  }
+
+  // Each series reads its own tracker over the panel's days: its `where` with the panel's, which
+  // every series meets, its own trend and the panel's comparison; the goal's judgement and line
+  // belong to the series it judges.
+  @Test func seriesReadTheirOwnTrackers() throws {
+    let main = try Self.formulas(
+      """
+      value: {kind: count}
+      fields:
+        kind: {kind: choice, options: [a, b]}
+        late: {kind: check, default: false}
+      goals:
+        daily: [{from: 2026-12-01, period: day, at_least: 3}]
+      """,
+      [
+        "2026-12-08": ["09:00 9 kind=a"], "2026-12-14": ["09:00 2 kind=a", "21:00 5 kind=b"],
+        "2026-12-15": ["09:00 4 kind=a late=true"], "2026-12-16": ["09:00 1 kind=a"],
+      ])
+    let other = try Self.formulas(
+      "value: {kind: duration}\nfields:\n  kind: {kind: choice, options: [a, b]}\n",
+      ["2026-12-14": ["07:00 30m kind=a", "08:00 10m kind=b"], "2026-12-16": ["07:00 45m kind=a"]])
+    let (_, panels) = try Self.panels(
+      """
+        - tracker: t
+          chart: bars
+          period: {rolling: "3d"}
+          bucket: day
+          where: "kind == 'a'"
+          goal: daily
+          compare: previous_period
+          series: [{where: "not late", trend: "ema:2"}, {tracker: o, chart: line}]
+        - {trackers: [t, o], chart: strip}
+        - {tracker: t, series: [value, {tracker: o}], stat: streak}
+      """)
+    let trackers = ["t": main.history.rules, "o": other.history.rules]
+    let panel = Panel(
+      panels[0], dashboardPeriod: nil, rules: main.history.rules, trackers: trackers)
+    #expect(panel.drawn && panel.goalSeries == 0 && panel.groupBy == nil)
+    #expect(panel.series.map(\.axis) == [.left, .right])
+    let result = main.panel(panel, trackers: ["o": other])
+    #expect(result.cells.isEmpty && result.series.count == 2)
+    let first = result.series[0]
+    #expect(first.cells.map(\.bucket.value) == [2, nil, 1])
+    // The goal judges the whole day, whatever the series keeps.
+    #expect(first.cells.map(\.goal) == [.met, .met, .open] && result.line == .atLeast(3))
+    #expect(first.trend == [2, nil, 2 + 2 / 3 * (1 - 2)] && first.compare.count == 3)
+    let second = result.series[1]
+    #expect(second.duration && second.cells.map(\.bucket.value) == [1800, nil, 2700])
+    #expect(second.cells.allSatisfy { $0.goal == nil } && second.series.trend == nil)
+    #expect(result.whole == first.whole)
+    // Trackers draw series only on a line or bars, and a series shows no streak.
+    for written in panels.dropFirst() {
+      let unsupported = Panel(
+        written, dashboardPeriod: nil, rules: main.history.rules, trackers: trackers)
+      #expect(!unsupported.drawn && unsupported.problems.isEmpty)
+    }
+  }
+
   @Test func resolutionFallsBackAndFlagsWhatItCannotDraw() throws {
     let rules = try TodayNumbersTests.rules(Self.water)
     let (period, panels) = try Self.panels(

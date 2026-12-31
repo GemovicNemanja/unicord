@@ -17,9 +17,12 @@ extension FolderLibrary {
     }.sorted { ($0.order ?? .max, $0.name) < ($1.order ?? .max, $1.name) }
   }
 
-  /// One panel computed for the tracker it names; a tracker left out for its problems draws none.
+  /// One panel computed for the tracker it names, or its first series' or first of `trackers`;
+  /// a tracker left out for its problems draws none.
   func panel(_ written: Value, period: Value?, view: FolderView, now: Int) -> PanelToday {
-    let name = written["tracker"]?.string ?? ""
+    let several = written["series"]?.items?.compactMap { $0["tracker"]?.string } ?? []
+    let listed = written["trackers"]?.items?.compactMap(\.string) ?? []
+    let name = written["tracker"]?.string ?? several.first ?? listed.first ?? ""
     guard let tracker = view.tracker(named: name) else {
       let stub = view.leftOut.first { $0.slug == name }
       var panel = PanelToday(
@@ -29,12 +32,18 @@ extension FolderLibrary {
       return panel
     }
     let rules = tracker.rules
-    let day = today(tracker, now: now)
-    let history = History(
-      rules: rules, readings: tracker.readings, today: day, settings: tracker.judgement)
-    let boundary = DayBoundary(zone: zone, rollover: tracker.rollover)
-    let formulas = Formulas(history: history, boundary: boundary, now: Instant(milliseconds: now))
-    let result = formulas.panel(Panel(written, dashboardPeriod: period, rules: rules))
+    let formulas = self.formulas(tracker, now: now)
+    // Each other tracker a series reads, by the name written; one the folder does not keep is
+    // left for the engine to name.
+    var others: [String: TrackerFile] = [:]
+    for other in Set(several + listed) where other != name {
+      others[other] = view.tracker(named: other)
+    }
+    let result = formulas.panel(
+      Panel(
+        written, dashboardPeriod: period, rules: rules,
+        trackers: others.mapValues(\.rules).merging([name: rules]) { $1 }),
+      trackers: others.mapValues { self.formulas($0, now: now) })
     let resolved = result.panel
     let frontmatter = tracker.frontmatter
     var panel = PanelToday(
@@ -62,12 +71,7 @@ extension FolderLibrary {
     {
       panel.scale = low...high
     }
-    panel.buckets = result.cells.map { cell in
-      PanelToday.Bucket(
-        first: cell.bucket.first.description, last: cell.bucket.last.description,
-        state: cell.bucket.state.rawValue, value: cell.bucket.value, days: cell.bucket.days,
-        daysWithData: cell.bucket.daysWithData, goal: cell.goal?.rawValue, mark: cell.mark)
-    }
+    panel.buckets = result.cells.map(Self.bucket)
     panel.value = result.whole.value
     (panel.daysWithData, panel.daysCounted) = (result.whole.daysWithData, result.whole.days)
     panel.uncertain = result.whole.uncertain || result.metric == .uncertain
@@ -116,15 +120,57 @@ extension FolderLibrary {
       StreakToday(
         current: $0.current, best: $0.longest, unit: $0.unit.rawValue, runs: $0.runs.count)
     }
-    let summary = result.summary
-    panel.summary.closed = summary.closed
-    panel.summary.withData = summary.withData
-    (panel.summary.mean, panel.summary.met, panel.summary.judged) =
-      (summary.mean, summary.met, summary.judged)
-    (panel.summary.highest, panel.summary.first, panel.summary.last) =
-      (summary.highest, summary.first, summary.last)
+    panel.summary = Self.summary(result.summary)
+    panel.series = result.series.map { item in
+      let file = others[item.series.tracker] ?? tracker
+      var series = PanelToday.Series(
+        tracker: file.slug, title: file.frontmatter["title"]?.string ?? file.slug,
+        chart: item.series.chart.rawValue, axis: item.series.axis.rawValue)
+      (series.color, series.label, series.field) =
+        (file.frontmatter["color"]?.string, item.series.label, item.series.selection.path)
+      (series.unit, series.duration) = (item.unit, item.duration)
+      series.buckets = item.cells.map(Self.bucket)
+      (series.trend, series.compare) = (item.trend, item.compare)
+      series.summary = Self.summary(item.summary)
+      return series
+    }
+    panel.sensitive =
+      panel.sensitive
+      || panel.series.contains {
+        view.tracker(named: $0.tracker)?.frontmatter["sensitivity"]?.string == "sensitive"
+      }
+    if let pace = result.pace {
+      panel.pace = PanelToday.Pace(
+        expected: pace.expected, elapsed: pace.elapsed, days: pace.days,
+        difference: pace.difference)
+    }
     (panel.problems, panel.drawn) = (resolved.problems, resolved.drawn)
     return panel
+  }
+
+  /// A tracker's formulas as of `now`, on its own days and judged by its settings.
+  func formulas(_ tracker: TrackerFile, now: Int) -> Formulas {
+    let history = History(
+      rules: tracker.rules, readings: tracker.readings, today: today(tracker, now: now),
+      settings: tracker.judgement)
+    let boundary = DayBoundary(zone: zone, rollover: tracker.rollover)
+    return Formulas(history: history, boundary: boundary, now: Instant(milliseconds: now))
+  }
+
+  static func bucket(_ cell: PanelResult.Cell) -> PanelToday.Bucket {
+    PanelToday.Bucket(
+      first: cell.bucket.first.description, last: cell.bucket.last.description,
+      state: cell.bucket.state.rawValue, value: cell.bucket.value, days: cell.bucket.days,
+      daysWithData: cell.bucket.daysWithData, goal: cell.goal?.rawValue, mark: cell.mark)
+  }
+
+  static func summary(_ computed: PanelResult.Summary) -> PanelToday.Summary {
+    var summary = PanelToday.Summary()
+    (summary.closed, summary.withData) = (computed.closed, computed.withData)
+    (summary.mean, summary.met, summary.judged) = (computed.mean, computed.met, computed.judged)
+    (summary.highest, summary.first, summary.last) =
+      (computed.highest, computed.first, computed.last)
+    return summary
   }
 
   /// A span as `PanelToday.period` words it.

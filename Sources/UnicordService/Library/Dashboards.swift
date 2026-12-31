@@ -182,6 +182,44 @@ public struct PanelToday: Sendable, Equatable, Codable {
     public init() {}
   }
 
+  /// One series of a chart of several, read by its own tracker over the panel's buckets.
+  public struct Series: Sendable, Equatable, Codable {
+    public var tracker: String
+    public var title: String
+    public var color: String?
+    /// Its name in the legend, when the panel writes one; the path drawn, nil for the primary.
+    public var label: String?
+    public var field: String?
+    /// `line` or `bars`; `left`, the upper of the two stacked plots, or `right`, the lower.
+    public var chart: String
+    public var axis: String
+    public var unit: String?
+    public var duration = false
+    public var buckets: [Bucket] = []
+    public var trend: [Double?] = []
+    public var compare: [Double?] = []
+    public var summary = Summary()
+
+    public init(tracker: String, title: String, chart: String, axis: String) {
+      (self.tracker, self.title, self.chart, self.axis) = (tracker, title, chart, axis)
+    }
+  }
+
+  /// Where today's goal period should be by today, its days elapsed, today counted, of all its
+  /// days, and the value less it: above zero ahead, below behind, nil without a value.
+  public struct Pace: Sendable, Equatable, Codable {
+    public var expected: Double
+    public var elapsed: Int
+    public var days: Int
+    public var difference: Double?
+
+    public init(expected: Double, elapsed: Int, days: Int, difference: Double? = nil) {
+      (self.expected, self.elapsed, self.days, self.difference) = (
+        expected, elapsed, days, difference
+      )
+    }
+  }
+
   public var tracker: String
   public var title: String
   public var icon: String?
@@ -233,6 +271,10 @@ public struct PanelToday: Sendable, Equatable, Codable {
   public var records: [Record]?
   public var streak: StreakToday?
   public var summary = Summary()
+  /// The series of a chart of several, in the order written; its own `buckets` are then empty.
+  public var series: [Series] = []
+  /// For `show: [pace]` on a progress bar or ring, the pace of today's goal period.
+  public var pace: Pace?
   /// The diagnostic codes the panel raises (`chart_unsupported`, `panel_invalid`,
   /// `link_unresolved`).
   public var problems: [String] = []

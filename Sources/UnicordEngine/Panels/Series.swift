@@ -19,6 +19,8 @@ public struct Selection: Sendable, Equatable {
   public var stat: Stat?
   /// Nil keeps every entry.
   public var filter: Predicate?
+  /// A series' own `where`, which holds together with the panel's `filter`.
+  public var seriesFilter: Predicate?
   /// A field and one of its values that an entry must hold, for one group of a grouped series;
   /// an entry without the field is in the group `(none)`.
   public var group: (path: String, value: String)?
@@ -38,7 +40,8 @@ public struct Selection: Sendable, Equatable {
 
   public static func == (lhs: Selection, rhs: Selection) -> Bool {
     lhs.path == rhs.path && lhs.stat == rhs.stat && lhs.filter == rhs.filter
-      && lhs.group?.path == rhs.group?.path && lhs.group?.value == rhs.group?.value
+      && lhs.seriesFilter == rhs.seriesFilter && lhs.group?.path == rhs.group?.path
+      && lhs.group?.value == rhs.group?.value
   }
 }
 
@@ -149,9 +152,12 @@ extension Formulas {
     return (TodayNumbers.reduce(kept, rules: read, closed: closed), kept.count)
   }
 
-  /// Whether an entry is one the selection keeps: it meets the filter and holds the group's value.
+  /// Whether an entry is one the selection keeps: it meets the filters and holds the group's value.
   func keeps(_ selection: Selection, _ reading: Reading) -> Bool {
-    if let filter = selection.filter, !filter.holds(reading, history.rules) { return false }
+    for filter in [selection.filter, selection.seriesFilter].compactMap(\.self)
+    where !filter.holds(reading, history.rules) {
+      return false
+    }
     if let group = selection.group {
       return (reading.value(of: group.path, history.rules) ?? Self.noGroup) == group.value
     }
