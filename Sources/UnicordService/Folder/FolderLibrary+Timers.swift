@@ -67,18 +67,21 @@ extension FolderLibrary {
           let line = try self.stopped(
             here, ended: ended, now: now, under: here.day, here.boundary, tracker, view)
           guard
-            let next = LogBody.replacing(
-              entryAt: here.number, with: line.text, in: bytes, body: here.body)
+            let next = LogBody.editing(
+              entryAt: here.number, to: line.text, in: bytes, body: here.body)
           else { throw .invalid(session.path, [StopRefusal.gone]) }
           stopped = line
-          return next
+          return next.bytes
         }
         return self.logged(stopped, tracker: tracker, day: found.day)
       }
       // The stop's day takes the session, in this device's log of that day's period.
       let target = try self.log(
         for: stopDay, of: tracker, trackerID: trackerID, device: device, write: write)
-      let block = try Self.block(of: found, in: current, at: session.path)
+      guard
+        let block = LogBody.editing(entryAt: found.number, to: nil, in: current, body: found.body)?
+          .block
+      else { throw .invalid(session.path, [StopRefusal.gone]) }
       var moved: EntryLine?
       try write.replace(target.path) { (bytes) throws(StoreError) -> [UInt8] in
         var bytes = bytes.flatMap { $0.isEmpty ? nil : $0 } ?? target.fresh
@@ -89,7 +92,8 @@ extension FolderLibrary {
           // One log holds both days: the old place is emptied in the same replace.
           source = try Self.locate(session.id, in: bytes, at: session.path)
           guard
-            let removed = LogBody.removing(entryAt: source.number, from: bytes, body: source.body)
+            let removed = LogBody.editing(
+              entryAt: source.number, to: nil, in: bytes, body: source.body)
           else { throw .invalid(session.path, [StopRefusal.gone]) }
           bytes = removed.bytes
           moving = removed.block
@@ -107,7 +111,8 @@ extension FolderLibrary {
         try write.replace(session.path) { (bytes) throws(StoreError) -> [UInt8] in
           guard let bytes else { throw .invalid(session.path, [StopRefusal.gone]) }
           let here = try Self.locate(session.id, in: bytes, at: session.path)
-          guard let removed = LogBody.removing(entryAt: here.number, from: bytes, body: here.body)
+          guard
+            let removed = LogBody.editing(entryAt: here.number, to: nil, in: bytes, body: here.body)
           else { throw .invalid(session.path, [StopRefusal.gone]) }
           return removed.bytes
         }
@@ -189,15 +194,6 @@ extension FolderLibrary {
     return (DayBoundary(zone: zone, rollover: rollover), read.body ?? bytes.count..<bytes.count)
   }
 
-  /// The row block and indented lines under a session's line, which go with it when it moves.
-  static func block(of session: Located, in bytes: [UInt8], at path: String) throws(StoreError)
-    -> [UInt8]
-  {
-    guard let removed = LogBody.removing(entryAt: session.number, from: bytes, body: session.body)
-    else { throw .invalid(path, [StopRefusal.gone]) }
-    return removed.block
-  }
-
   /// Where this device files an entry of `day`: its log of that period, found by the tracker's id,
   /// a month log before a year log, else a new one in the tracker's folder (`log.md`, Where an
   /// entry is filed), with the bytes a new one starts from.
@@ -274,23 +270,18 @@ extension FolderLibrary {
     {
       let offset = boundary.zone.offsetSeconds(at: instant)
       let size = abs(offset)
-      stamp.offset =
-        (offset < 0 ? "-" : "+") + Digits.clock(size - size % 60)
+      stamp.offset = (offset < 0 ? "-" : "+") + Digits.clock(size - size % 60)
     }
     return stamp
   }
 
   /// An instant as `updated=` writes it: UTC with milliseconds, `2026-12-16T14:02:11.513Z`.
   static func utc(_ milliseconds: Int) -> String {
-    let whole = milliseconds >= 0 ? milliseconds / 86_400_000 : (milliseconds + 1) / 86_400_000 - 1
-    let day = Day(number: whole)
-    let rest = milliseconds - day.number * 86_400_000
-    let fraction = rest % 1000
-    let digits = fraction < 10 ? "00\(fraction)" : fraction < 100 ? "0\(fraction)" : "\(fraction)"
-    let clock = rest / 1000
-    let seconds = clock % 60
-    return "\(day)T" + Digits.clock(clock) + ":" + (seconds < 10 ? "0" : "") + "\(seconds)."
-      + digits + "Z"
+    let rest = (milliseconds % 86_400_000 + 86_400_000) % 86_400_000
+    let day = Day(number: (milliseconds - rest) / 86_400_000)
+    let fraction = String(rest % 1000 + 1000).dropFirst()
+    let seconds = String(rest / 1000 % 60 + 100).dropFirst()
+    return "\(day)T\(Digits.clock(rest / 1000)):\(seconds).\(fraction)Z"
   }
 
   func logged(_ line: EntryLine?, tracker: TrackerFile, day: Day) -> LoggedEntry {

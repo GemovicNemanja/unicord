@@ -134,16 +134,18 @@ import Testing
       "## 2026-12-14 Mon\n\n- 21:00.. ^a\n  ```yaml\n  text: kept\n  ```\n- 22:00 1 ^b\n"
     let bytes = Array((head + body).utf8)
     let range = head.utf8.count..<bytes.count
+    let removedBlock = Array("  ```yaml\n  text: kept\n  ```\n".utf8)
     let rewritten = try #require(
-      LogBody.replacing(entryAt: 6, with: "21:00..22:00 ^a", in: bytes, body: range))
+      LogBody.editing(entryAt: 6, to: "21:00..22:00 ^a", in: bytes, body: range))
+    #expect(rewritten.block == removedBlock)
     #expect(
-      String(decoding: rewritten, as: UTF8.self)
+      String(decoding: rewritten.bytes, as: UTF8.self)
         == head + body.replacing("- 21:00.. ^a", with: "- 21:00..22:00 ^a"))
     // Only an entry line is rewritten or removed.
-    #expect(LogBody.replacing(entryAt: 4, with: "x", in: bytes, body: range) == nil)
-    #expect(LogBody.removing(entryAt: 7, from: bytes, body: range) == nil)
+    #expect(LogBody.editing(entryAt: 4, to: "x", in: bytes, body: range) == nil)
+    #expect(LogBody.editing(entryAt: 7, to: nil, in: bytes, body: range) == nil)
 
-    let removed = try #require(LogBody.removing(entryAt: 6, from: bytes, body: range))
+    let removed = try #require(LogBody.editing(entryAt: 6, to: nil, in: bytes, body: range))
     #expect(
       String(decoding: removed.bytes, as: UTF8.self) == head + "## 2026-12-14 Mon\n\n- 22:00 1 ^b\n"
     )
