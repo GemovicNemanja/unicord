@@ -45,6 +45,9 @@ import UnicordStore
         "what": "First habit", "cravings": "true", "money": "true", "cost_per_day": "8 EUR",
       ],
       daysBack: [1, 0]),
+    Use(
+      template: "vitals/a-reading-each-day",
+      params: ["name": "First reading", "unit": "bpm", "note": "true"], daysBack: [0, 0, 1]),
   ]
 
   /// Wednesday 16 December 2026, 22:30 in the test zone: the week opened on Monday.
@@ -171,6 +174,10 @@ import UnicordStore
     #expect(Self.metric("cycle_day", of: period) == "2")
     #expect(Self.metric("trend", of: weight) == "81.4 kg")
     #expect(Self.metric("last_caffeine", of: intake) == "08:10")
+
+    // A reading each day: today's first reading, in the unit given on use, with no goal.
+    let reading = try #require(trackers["vitals/a-reading-each-day"])
+    #expect(reading.today?.text == "58 bpm" && reading.goal == nil && reading.streak == nil)
   }
 
   /// A metric's value as the glance writes it, or why there is none.

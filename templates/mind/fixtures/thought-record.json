@@ -1,0 +1,23 @@
+{
+  "formatVersion": 1,
+  "description": "What the thought-record template's examples give: template cases (spec/engine/fixtures.md, Template cases).",
+  "cases": [
+    {
+      "name": "the-feeling-before-and-after",
+      "covers": "fields.md, kinds: a scale is reduced by its mean, so feelings of 80 and 70 before make the day 75, and 45 and 55 after make it 50",
+      "input": { "json": { "clock": { "now": "2026-12-17T09:00:00+01:00", "zone": "Europe/Belgrade" }, "params": { "traps": true, "belief": true, "peak": true }, "examples": { "2026-12-16": [1, 2] } } },
+      "query": { "call": "series", "tracker": "thought-record", "path": "before", "period": "day", "range": ["2026-12-16", "2026-12-16"] },
+      "expected": { "days": { "2026-12-16": 75 } },
+      "variants": [
+        { "name": "after", "query": { "call": "series", "tracker": "thought-record", "path": "after", "period": "day", "range": ["2026-12-16", "2026-12-16"] }, "expected": { "days": { "2026-12-16": 50 } } }
+      ]
+    },
+    {
+      "name": "records-in-a-day",
+      "covers": "tracker.md, roles: the headline is the computed record, 1 for each entry and summed, so two records make the day 2 and a day without one is missing",
+      "input": { "json": { "clock": { "now": "2026-12-17T09:00:00+01:00", "zone": "Europe/Belgrade" }, "params": { "traps": true, "belief": true, "peak": true }, "examples": { "2026-12-16": [1, 2] } } },
+      "query": { "call": "series", "tracker": "thought-record", "path": "record", "period": "day", "range": ["2026-12-16", "2026-12-17"] },
+      "expected": { "days": { "2026-12-16": 2, "2026-12-17": null } }
+    }
+  ]
+}

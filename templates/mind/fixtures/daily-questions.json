@@ -1,0 +1,20 @@
+{
+  "formatVersion": 1,
+  "description": "What the daily-questions template's examples give: template cases (spec/engine/fixtures.md, Template cases).",
+  "cases": [
+    {
+      "name": "answers-written-in-a-day",
+      "covers": "expressions.md, names in scope: a day metric sees each text field as the count of its present values, so answers to three questions in one entry and to one in another make the day 4",
+      "input": { "json": { "clock": { "now": "2026-12-17T09:00:00+01:00", "zone": "Europe/Belgrade" }, "params": { "question_3": "Who did I spend time with?", "rate_day": true }, "examples": { "2026-12-16": [1, 2] } } },
+      "query": { "call": "series", "tracker": "daily-questions", "path": "answers", "period": "day", "range": ["2026-12-16", "2026-12-17"] },
+      "expected": { "days": { "2026-12-16": 4, "2026-12-17": null } }
+    },
+    {
+      "name": "the-rating-of-a-day",
+      "covers": "fields.md, kinds: a scale is reduced by its mean, so the one rating of the day is the day's, and a day without entries is missing",
+      "input": { "json": { "clock": { "now": "2026-12-17T09:00:00+01:00", "zone": "Europe/Belgrade" }, "params": { "question_3": "Who did I spend time with?", "rate_day": true }, "examples": { "2026-12-16": [1, 2] } } },
+      "query": { "call": "series", "tracker": "daily-questions", "path": "rating", "period": "day", "range": ["2026-12-16", "2026-12-17"] },
+      "expected": { "days": { "2026-12-16": 4, "2026-12-17": null } }
+    }
+  ]
+}
