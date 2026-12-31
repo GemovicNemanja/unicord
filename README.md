@@ -50,7 +50,7 @@ open apps/macos/build/Unicord.app --args -UnicordDataFolder ~/unicord-try
 
 - **Your files, complete without the app.** Plain Markdown in `~/Unicord` by default, readable and editable in any editor, and versioned with git if you like. A file Unicord can't read stays as you wrote it and is shown with what's wrong.
 - **Track anything.** Nothing domain-specific is built in: every tracker defines its own fields, formulas, goals and schedule, daily, every few days or by a rule.
-- **Templates.** Built-in templates in three packs, health, body and habits, set up water, sleep, mood, medication, a daily habit and more in a few questions ([`templates/`](templates/README.md)). Templates are plain files too.
+- **Templates.** Built-in templates in four packs, health, body, habits and vitals, set up water, sleep, mood, medication, a daily habit and more in a few questions ([`templates/`](templates/README.md)). Templates are plain files too.
 - **The menu bar panel.** Today's trackers and your dashboards' charts, light and dark: goals, limits, streaks, trends and records, with missing days shown as missing.
 - **The command line.** `unicord` inside the app: `list`, `today`, `log`, `templates`, `use` and `mcp`, each with `--data <folder>` and `--json` for scripts ([`spec/mcp/cli.md`](spec/mcp/cli.md)).
 - **MCP tools for agents.** `tracker_list`, `today`, `entry_record`, `template_list` and `template_use` ([`spec/mcp/`](spec/mcp/README.md)).
