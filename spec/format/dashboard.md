@@ -61,14 +61,14 @@ A value of the wrong shape is `field_type`. A dashboard key of the wrong shape i
 | `field`, `stat` | Its path and how its buckets combine, as the panel's keys; the panel's when absent |
 | `where` | A predicate over its entries, which holds together with the panel's |
 | `chart` | `line` or `bars`; the panel's when absent |
-| `axis` | `left` or `right`, the axis it is drawn against (below) |
+| `axis` | `left` or `right`, which of the chart's two scales it takes (below) |
 | `trend` | Its trend line, in the forms of the panel's `trend`; the panel's when absent |
 | `label` | Its name in the legend, in place of the one the engine writes |
 
-- **The chart.** The panel's `chart` is `line` or `bars`, `line` when absent. Bars are drawn first, side by side in the order written, and lines over them.
-- **Two axes.** A series with `axis` is drawn against it. Each other series, in the order written, takes the axis already holding its dimension ([units.md](units.md#the-registry)), else the left while it holds none, else the right; values without a unit, such as counts and scales, count as one dimension. An axis holding two dimensions, or series holding more than two, is `panel_axis_mismatch`, and the panel is left out. A mark is drawn against the axis of its value's dimension, a bare number against the left.
-- **`trackers`** on `line` and `bars` draws one series per tracker, of the panel's `field`, with these axes.
-- **With `series`,** the panel names no `trackers`, `tag` or `formula`, and no `group_by` other than `none`: a series of a partitioned tracker draws its partitions together, and its `where` chooses one. The panel's `compare` applies to every series. A `goal` judges the path of one series of the panel's tracker, and its line is drawn on that series' axis.
+- **The chart.** The panel's `chart` is `line` or `bars`, `line` when absent. On each scale, bars are drawn first, side by side in the order written, and lines over them.
+- **Two scales.** A chart has two scales, `left` and `right`, and draws them as two plots stacked in the panel, sharing its days: `left` above, `right` below it, each with its own scale and never a second y axis. A chart whose series all take one scale is one plot. A series with `axis` takes that scale. Each other series, in the order written, takes the scale already holding its dimension ([units.md](units.md#the-registry)), else `left` while it holds none, else `right`; values without a unit, such as counts and `scale` fields, count as one dimension. A scale holding two dimensions, or series holding more than two, is `panel_axis_mismatch`, and the panel is left out. A mark is drawn on the scale of its value's dimension, a bare number on `left`.
+- **`trackers`** on `line` and `bars` draws one series per tracker, of the panel's `field`, on these scales.
+- **With `series`,** the panel names no `trackers`, `tag` or `formula`, and no `group_by` other than `none`: a series of a partitioned tracker draws its partitions together, and its `where` chooses one. The panel's `compare` applies to every series. A `goal` judges the path of one series of the panel's tracker, and its line is drawn on that series' scale.
 
 ## Segments
 
