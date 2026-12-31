@@ -439,8 +439,17 @@ public struct Streak: Sendable, Equatable {
   public var excused: Counting
   public var neverMissTwice: Bool
   public var graceDays: Int
-  /// False when freezes or a threshold this reader does not evaluate decide the streak.
+  /// The freezes each calendar period grants; nil when the file writes none.
+  public var freezes: Freezes?
+  /// False when earned freezes or a threshold this reader does not evaluate decide the streak.
   public var supported: Bool
+
+  /// `freezes: {count, per}`: misses each calendar period may keep the run through.
+  public struct Freezes: Sendable, Equatable {
+    public var count: Int
+    /// A week, a month or a year.
+    public var per: Period
+  }
 
   /// The goal a unit must meet, nil for any other threshold.
   public var goal: String? {
@@ -463,9 +472,20 @@ public struct Streak: Sendable, Equatable {
       threshold = DayPredicate(written).map(Threshold.predicate)
     }
     unit = streak["unit"]?.string.flatMap(Period.init(rawValue:))
+    var freezesRead = true
+    if let written = streak["freezes"] {
+      let per = written["per"]?.string.flatMap(Period.init(rawValue:))
+      if let count = written["count"]?.integer, count >= 1, let per,
+        [.week, .month, .year].contains(per)
+      {
+        freezes = Freezes(count: count, per: per)
+      } else {
+        freezesRead = false
+      }
+    }
     let units: [Period] = [.day, .week, .month]
     supported =
-      threshold != nil && streak["freezes"] == nil && units.contains(unit ?? .day) && graceDays >= 0
+      threshold != nil && freezesRead && units.contains(unit ?? .day) && graceDays >= 0
   }
 }
 

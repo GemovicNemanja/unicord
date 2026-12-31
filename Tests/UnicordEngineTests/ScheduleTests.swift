@@ -91,6 +91,32 @@ import UnicordFormat
     #expect(try #require(paused.due()).isEmpty == false)
   }
 
+  @Test func readsFreezesAndLeavesOutEarnedOnes() throws {
+    let counted = try #require(
+      try Fixture.rules("streak: {enabled: true, freezes: {count: 2, per: month}}").streak)
+    #expect(counted.supported && counted.freezes == .init(count: 2, per: .month))
+    let earned = try #require(
+      try Fixture.rules("streak: {enabled: true, freezes: {earned_every: 7}}").streak)
+    #expect(!earned.supported && earned.freezes == nil)
+    let formulas = try Self.formulas(
+      "value: {kind: check}\nstreak: {enabled: true, freezes: {earned_every: 7}}",
+      ["2026-12-15": ["08:00 done"]])
+    #expect(formulas.streak() == nil)
+  }
+
+  @Test func freezesALateInterval() throws {
+    let days = ["2026-12-01", "2026-12-03", "2026-12-08", "2026-12-10", "2026-12-12", "2026-12-14"]
+    let formulas = try Self.formulas(
+      "value: {kind: check}\nschedule:\n  - {from: 2026-12-01, after_last_days: 2}\n"
+        + "streak: {enabled: true, freezes: {count: 1, per: week}}",
+      Dictionary(uniqueKeysWithValues: (days + ["2026-12-16"]).map { ($0, ["08:00 done"]) }))
+    let streak = try #require(formulas.streak())
+    #expect(streak.interval && streak.current == 6 && streak.runs.count == 1)
+    #expect(
+      streak.units.map(\.state) == [.satisfied, .satisfied, .frozen]
+        + Array(repeating: .satisfied, count: 4))
+  }
+
   @Test func givesNoRowsWithoutASchedulePausedOrPartitioned() throws {
     #expect(try Self.formulas("value: {kind: check}").due() == [])
     let paused = try Self.formulas(
