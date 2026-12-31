@@ -1,0 +1,49 @@
+{
+  "formatVersion": 1,
+  "description": "What the steps template's examples give: template cases (spec/engine/fixtures.md, Template cases).",
+  "cases": [
+    {
+      "name": "the-higher-reading-counts",
+      "covers": "aggregation.md, up the levels: with aggregate max, 6240 and 10230 on one day give 10230, never their sum, which meets 8000 with credit 1",
+      "input": { "json": { "clock": { "now": "2026-12-17T09:00:00+01:00", "zone": "Europe/Belgrade" }, "examples": { "2026-12-16": [1, 2] } } },
+      "query": { "call": "goal", "tracker": "steps", "goal": "daily", "range": ["2026-12-16", "2026-12-16"] },
+      "expected": {
+        "periods": [
+          { "start": "2026-12-16", "end": "2026-12-16", "state": "met", "value": { "q": 10230, "unit": "steps" }, "target": { "q": 8000, "unit": "steps" }, "credit": 1 }
+        ]
+      },
+      "variants": [
+        {
+          "name": "one-reading-short-of-the-goal",
+          "examples": { "2026-12-16": [1] },
+          "expected": { "periods": [{ "state": "missed", "value": { "q": 6240, "unit": "steps" }, "credit": 0.78 }] }
+        },
+        {
+          "name": "goal-given-on-use",
+          "params": { "daily_goal": 12000 },
+          "expected": { "periods": [{ "state": "missed", "target": { "q": 12000, "unit": "steps" }, "credit": 0.8525 }] }
+        },
+        {
+          "name": "a-met-day-starts-the-streak",
+          "params": { "show_streak": true },
+          "query": { "call": "streak", "tracker": "steps" },
+          "expected": { "current": 1, "longest": 1, "units": { "2026-12-16": "satisfied", "2026-12-17": "open" } }
+        }
+      ]
+    },
+    {
+      "name": "a-week-adds-each-days-highest",
+      "covers": "evaluation.md, reducers over a day metric: the week's steps sum each day's highest reading, 10230 on Monday and 6240 on Tuesday",
+      "input": { "json": { "clock": { "now": "2026-12-21T09:00:00+01:00", "zone": "Europe/Belgrade" }, "settings": { "time.week_starts_on": "mon" }, "examples": { "2026-12-14": [1, 2], "2026-12-15": [1] } } },
+      "query": { "call": "series", "tracker": "steps", "path": "week_steps", "period": "week", "range": ["2026-12-14", "2026-12-20"] },
+      "expected": { "buckets": [{ "start": "2026-12-14", "end": "2026-12-20", "state": "closed", "value": { "q": 16470, "unit": "steps" } }] },
+      "variants": [
+        {
+          "name": "days-at-the-goal",
+          "query": { "call": "series", "tracker": "steps", "path": "days_met", "period": "week", "range": ["2026-12-14", "2026-12-20"] },
+          "expected": { "buckets": [{ "value": 1 }] }
+        }
+      ]
+    }
+  ]
+}
