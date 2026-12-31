@@ -284,7 +284,9 @@ struct EngineRun {
       let name = try need(query["goal"]?.string)
       guard let goal = history.rules.goals.first(where: { $0.name == name }) else { return nil }
       let range = try need(query["range"]?.array).map { try Stamp.day(try need($0.string)) }
-      let periods = history.periods(of: goal, from: range[0], through: range[1])
+      // Judged with the clock and the log's day boundary, as a goal on a metric needs.
+      let periods = try formulas(history).history.periods(
+        of: goal, from: range[0], through: range[1])
       return ["periods": .array(periods.map(Self.json))]
     case "series":
       return try series(history)
@@ -403,6 +405,7 @@ struct EngineRun {
     case .instant(let milliseconds): Stamp.json(Instant(milliseconds: milliseconds))
     case .clock(let seconds):
       .object(["clock": .string(String(format: "%02d:%02d", seconds / 3600, seconds % 3600 / 60))])
+    case .list(let items): .array(items.map(json))
     case .null, .uncertain: .null
     }
   }

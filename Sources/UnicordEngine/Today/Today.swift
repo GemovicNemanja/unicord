@@ -360,7 +360,8 @@ extension GoalStanding {
     let state: State =
       switch period.state {
       case .met: .met
-      case .missed: .missed
+      // A partial period is closed, and the period holding today never is.
+      case .missed, .partial: .missed
       case .open, .notJudged: .open
       case .uncertain, .beforeStart, .future: .uncertain
       }

@@ -36,7 +36,9 @@ Each public type and call is listed here, with the spec section it implements, i
 - **Formulas** (`spec/engine/evaluation.md`, What is computed): `TrackerRules.metrics` holds each declared `Metric` with its parsed formula and level, and `computed` the entry's computed fields.
   `Formulas(history:boundary:now:)` evaluates an `Expression` at a day, a bucket, now or the current bucket of a declared period as of now (`Level.nowIn`; `evaluate(_:at:)`), a metric at its level (`metric(_:on:)`, `metric(_:over:)`, a `now` metric in its `Metric.period`) and a day metric's series with its gaps (`series(_:from:through:)`), each a `FormulaValue`;
   what it does not compute is `uncertain`. Its reducers read the elements a scope sees, one per entry or one per day of a day metric (`evaluation.md`, Scopes).
-- **Days met:** `History.daysMet(_:)` gives a day goal's days met this week and the days judged so far (`spec/engine/goals.md`).
+- **Days met:** `History.daysMet(_:)` gives a day goal's days met this week and the days judged so far, a `partial` day among them (`spec/engine/goals.md`).
+- **Checklists** (`spec/engine/checklists.md`): a `multiple` choice read as a path is a `FormulaValue.list` of its options, an entry's or the union of a day's or a bucket's entries; `share_of_options` is the share of its declared options that union holds.
+  A goal whose `field` names a day metric is judged by the metric on each day, through the `boundary` and `now` a `History` holds (`Formulas` gives its own; without them such a goal is uncertain). `GoalVersion.partialCredit` makes a closed period short of its target `JudgedPeriod.State.partial`.
 - **`TodayNumbers.goals`** gives every goal in force today as a `GoalStanding` with its target, `remaining` and the period's last day.
 - **Open periods:** an `at_least` goal is met inside its period, any other only once it closes; a streak counts closed units, and the open unit only once met.
 - **Panels** (`spec/engine/panels.md`): `Panel` resolves a dashboard panel's keys against its tracker's `view` and the defaults, naming `chart_unsupported` and `panel_invalid` and flagging what it does not compute.
