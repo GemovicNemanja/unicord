@@ -61,6 +61,7 @@ A tracker that declares no `value` has entries without a value: each is one occu
 - **Missing is absent.** A missing value is no field at all; `0` and `false` are values, and YAML has no null.
 - **Statuses.** The words `done`, `partial`, `failed`, `skipped`, `excused` and `na` are valid as the positional value of every tracker, whatever its kind; what each counts as is the engine's. `partial` may stand with a value of the kind.
 - **`?`** in place of a positional value is a value nobody could score: it counts as an entry and is left out of every value.
+- **`colors`**, on `scale` and `choice`, maps a label or an option to a colour, named as [tracker.md](tracker.md#colours) says.
 
 ### choice
 

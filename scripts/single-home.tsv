@@ -2,3 +2,4 @@
 # `make conventions` refuses a match anywhere else. A fact found twice in review
 # becomes a line here (AGENTS.md §8).
 (?i)\bat most (?:two|three|four|five|six|seven|eight|nine|ten|[0-9]+) agents	AGENTS.md
+(?i)\b(?:red\W{1,12}(?:->|=>|\||reads? as)\W{0,6}pink|orange\W{1,12}(?:->|=>|\||reads? as)\W{0,6}fuchsia|yellow\W{1,12}(?:->|=>|\||reads? as)\W{0,6}lime|purple\W{1,12}(?:->|=>|\||reads? as)\W{0,6}violet|gray\W{1,12}(?:->|=>|\||reads? as)\W{0,6}blue)\b	spec/format/tracker.md
