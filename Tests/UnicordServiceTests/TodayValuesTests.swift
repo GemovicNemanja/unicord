@@ -123,6 +123,25 @@ import UnicordStore
     #expect(meals.goal?.label == "≤ 2300 mg / day" && meals.goal?.state == .uncertain)
   }
 
+  @Test func showsAChecklistsShareAndHidesItsList() async throws {
+    let folders = try Folders()
+    defer { folders.remove() }
+    try Self.write(
+      folders, "list", id: "00000000-0000-4000-8000-000000000009",
+      keys: """
+        value: {kind: choice, multiple: true, options: [plan, write, review, send]}
+        metrics:
+          done_share: {level: day, formula: "share_of_options(value)"}
+          ticked: {level: day, formula: "value"}
+        """,
+      days: [("2026-12-15", ["07:30 plan,write", "08:10 send"])])
+    let list = try #require(try await Self.snapshot(folders)["list"])
+    let metrics = Dictionary(uniqueKeysWithValues: list.metrics.map { ($0.name, $0) })
+    #expect(metrics["done_share"]?.value?.text == "0.75")
+    // A list of options has no one value to show, and is not uncertain either.
+    #expect(metrics["ticked"]?.value == nil && metrics["ticked"]?.uncertain == false)
+  }
+
   @Test func neverFillsAnOpenDayAndCountsOnlyClosedDaysInAStreak() async throws {
     let folders = try Folders()
     defer { folders.remove() }

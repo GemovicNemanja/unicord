@@ -6,6 +6,8 @@ import UnicordFormat
 public struct StreakResult: Sendable, Equatable {
   public enum State: String, Sendable, Equatable {
     case satisfied, bonus, skipped, excused, missed, forgiven, awaiting, open
+    /// A miss a freeze of its period kept in the run.
+    case frozen
     /// Transparent: not due, paused, `na`, before the schedule or goal starts, not judged, or
     /// judged on values this reader could not compute.
     case notDue, paused, na, beforeStart, notJudged, uncertain
@@ -38,9 +40,9 @@ public struct StreakResult: Sendable, Equatable {
 }
 
 extension History {
-  /// The tracker's streak; nil when it keeps none, or keeps one this reader does not compute: a
-  /// freeze, a schedule family or threshold it does not evaluate, a goal of another period than
-  /// the unit, or a `due` predicate, which `Formulas.streak()` judges.
+  /// The tracker's streak; nil when it keeps none, or keeps one this reader does not compute:
+  /// earned freezes, a schedule family or threshold it does not evaluate, a goal of another period
+  /// than the unit, or a `due` predicate, which `Formulas.streak()` judges.
   public func streak() -> StreakResult? {
     streak(judging: { _, _ in nil })
   }
@@ -112,17 +114,29 @@ extension History {
       units.append(.init(first: span.first, last: span.last, state: state, addedLater: addedLater))
       day = span.last.adding(days: 1)
     }
-    return Self.runs(units, unit: unit, streak: streak)
+    return Self.runs(units, unit: unit, streak: streak, calendar: calendar)
   }
 
-  /// Runs through the units in time order, forgiving and breaking as `PLAN.md` §6.7 orders it.
+  /// Runs through the units in time order, forgiving, freezing and breaking as `PLAN.md` §6.7
+  /// orders it. A freeze belongs to the calendar period holding the missed unit's first day.
   static func runs(
-    _ units: [StreakResult.Unit], unit: Period, streak: Streak, interval: Bool = false
+    _ units: [StreakResult.Unit], unit: Period, streak: Streak, calendar: PeriodCalendar,
+    interval: Bool = false
   ) -> StreakResult {
     var units = units
     var runs: [StreakResult.Run] = []
     var alive: StreakResult.Run?
     var previousSatisfied = false
+    // Freezes spent, by the first day of the period that granted them.
+    var spent: [Day: Int] = [:]
+    func freeze(_ unit: StreakResult.Unit) -> Bool {
+      guard alive != nil, let freezes = streak.freezes,
+        let period = calendar.span(of: freezes.per, containing: unit.first),
+        spent[period.first, default: 0] < freezes.count
+      else { return false }
+      spent[period.first, default: 0] += 1
+      return true
+    }
     func add(_ unit: StreakResult.Unit) {
       if var run = alive {
         run.last = unit.last
@@ -149,14 +163,19 @@ extension History {
         case .break: breakRun()
         }
       case .missed:
-        // A miss right after a satisfied unit is forgiven once; it keeps the run, adding nothing.
+        // A miss right after a satisfied unit is forgiven once, else a freeze left in its period
+        // keeps the run alive; either keeps it adding nothing. Without a run there is none to keep.
         if streak.neverMissTwice, previousSatisfied {
           units[index].state = .forgiven
+          previousSatisfied = false
+        } else if freeze(units[index]) {
+          units[index].state = .frozen
           previousSatisfied = false
         } else {
           breakRun()
         }
-      case .bonus, .forgiven, .awaiting, .open, .notDue, .paused, .na, .beforeStart, .notJudged,
+      case .bonus, .forgiven, .frozen, .awaiting, .open, .notDue, .paused, .na, .beforeStart,
+        .notJudged,
         .uncertain:
         break
       }
@@ -218,7 +237,7 @@ extension History {
       let period = judge(goal, span)
       switch period.state {
       case .met: met = true
-      case .missed: met = false
+      case .missed, .partial: met = false
       case .open: met = false
       case .uncertain: return .uncertain
       case .notJudged: return .notJudged

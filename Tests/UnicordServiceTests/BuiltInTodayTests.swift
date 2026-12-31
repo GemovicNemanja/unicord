@@ -32,9 +32,19 @@ import UnicordStore
       template: "health/medication", params: ["medicine": "First medicine"], daysBack: [0, 0, 1]),
     Use(template: "health/caffeine-and-alcohol", params: [:], daysBack: [0, 0]),
     Use(
+      template: "health/steps", params: ["distance": "true", "active_minutes": "true"],
+      daysBack: [0, 0]),
+    Use(
       template: "body/symptoms",
       params: ["triggers": "true", "treatments": "true", "location": "true"], daysBack: [0, 0, 0]),
     Use(template: "body/period", params: [:], daysBack: [1, 0]),
+    Use(
+      template: "body/digestion",
+      params: [
+        "urgency": "true", "pain_and_bloating": "true", "what_you_ate": "true", "blood": "true",
+        "note": "true",
+      ],
+      daysBack: [0, 0, 1]),
     Use(template: "habits/daily-habit", params: ["name": "First habit"], daysBack: [2, 0, 1]),
     Use(
       template: "habits/quit-or-cut-down",
@@ -120,7 +130,7 @@ import UnicordStore
     #expect(water.value == mL(750) && water.target == mL(2000) && water.remaining == mL(1250))
     #expect(water.state == .open && water.ends == "2026-12-16")
     #expect(water.comparator == "at_least" && water.period == "day" && !water.level)
-    #expect(trackers["health/water"]?.color == "blue")
+    #expect(trackers["health/water"]?.color == "sky")
 
     // Sleep: last night only, 6h15m of 8h, 1h45m under the goal.
     let sleep = try #require(trackers["health/sleep"])
@@ -141,6 +151,11 @@ import UnicordStore
     #expect(intake.goals[1].remaining?.number == 1 && intake.goals[1].value?.number == 1)
     #expect(intake.goals.map(\.comparator) == ["at_most", "at_most"])
 
+    // Steps: two readings today count the higher one, so 10230 meets the goal of 8000.
+    let steps = try #require(trackers["health/steps"])
+    #expect(steps.today?.text == "10230 steps" && steps.goal?.state == .met)
+    #expect(steps.goal?.target?.number == 8000 && steps.color == "green")
+
     // Daily habit: 2 of 7 days this week so far, the skipped day left out; a weekly streak that
     // has not closed a week yet.
     let habit = try #require(trackers["habits/daily-habit"])
@@ -152,6 +167,11 @@ import UnicordStore
     let quit = try #require(trackers["habits/quit-or-cut-down"])
     #expect(quit.goal?.state == .open && quit.goal?.remaining?.number == 0)
     #expect(quit.streak?.unit == "day" && quit.streak?.current == 0)
+
+    // Digestion: two times today, never private unless the person asks, in the green family.
+    let digestion = try #require(trackers["body/digestion"])
+    #expect(digestion.today?.number == 2 && !digestion.sensitive && digestion.streak == nil)
+    #expect(digestion.color == "green" && digestion.goals.isEmpty)
 
     // Medication: taken today, without a streak until turned on, the last dose 1h20m ago.
     let medicine = try #require(trackers["health/medication"])

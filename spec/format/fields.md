@@ -68,6 +68,7 @@ A tracker that declares no `value` has entries without a value: each is one occu
 - **Option words** are a lowercase letter or a digit, then up to 31 lowercase letters, digits and `_ + . / -`, with no `..`, which writes a range: `7a+`, `5.11b/c`, `10` and `1a` are options. An option that YAML would read as a number is quoted there (`"10"`), and every option compares as text, or by its position when `ordered`.
 - A word outside `options` is `option_unknown`, unless the choice is `open`: then any option word is valid, and words seen only in data are known to the index, never written into the definition.
 - `retired_options` maps an option to the date from which a new value of it is `field_retired`; `former_options` maps an option to the old words it replaced, read with `option_via_former_name`.
+- `writes`, the text a use writes for an option, belongs to a template's choice param ([template.md](template.md#params)); a definition's field that holds it is `field_type`.
 
 - **Lifecycles.** `state_of` names a `link` field at the same level, and makes the choice the lifecycle of the item or entry that link names; `terminal` lists the options that end a run. Each linked item's current state and its runs are derived from entries, so item files never change as entries are written, and a formula reads the state as `<link>.state`. `state_of` naming anything but a link field of its level, `terminal` without `state_of`, or a terminal word outside `options` is `field_type`.
 

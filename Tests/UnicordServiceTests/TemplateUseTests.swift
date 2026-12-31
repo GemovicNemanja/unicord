@@ -117,10 +117,10 @@ import UnicordStore
     let demo = try demo(folders)
     let long = String(repeating: "a", count: 61)
     let refused: [(FolderLibrary, String, [String: String], String)] = [
-      (builtIn, "health/water@3", ["nope": "1"], "nope"),
-      (builtIn, "health/water@3", ["daily_goal": "2 kg"], "daily_goal"),
-      (builtIn, "health/water@3", ["daily_goal": "2000 mL 3"], "daily_goal"),
-      (builtIn, "health/water@3", ["daily_goal": "0"], "daily_goal"),
+      (builtIn, "health/water@4", ["nope": "1"], "nope"),
+      (builtIn, "health/water@4", ["daily_goal": "2 kg"], "daily_goal"),
+      (builtIn, "health/water@4", ["daily_goal": "2000 mL 3"], "daily_goal"),
+      (builtIn, "health/water@4", ["daily_goal": "0"], "daily_goal"),
       (builtIn, "habits/daily-habit@6", [:], "name"),
       (
         builtIn, "habits/daily-habit@6",
@@ -134,12 +134,12 @@ import UnicordStore
         builtIn, "habits/daily-habit@6",
         ["name": "Read", "schedule": "true", "days_per_week": "8"], "days_per_week"
       ),
-      (builtIn, "health/exercise@3", ["weekly_goal": "long"], "weekly_goal"),
+      (builtIn, "health/exercise@4", ["weekly_goal": "long"], "weekly_goal"),
       (builtIn, "health/caffeine-and-alcohol@5", ["alcohol_limit": "1.5"], "alcohol_limit"),
-      (builtIn, "habits/quit-or-cut-down@4", [:], "what"),
-      (builtIn, "health/weight@4", ["unit": "stone"], "unit"),
-      (builtIn, "health/medication@3", [:], "medicine"),
-      (builtIn, "health/medication@3", ["medicine": long], "medicine"),
+      (builtIn, "habits/quit-or-cut-down@5", [:], "what"),
+      (builtIn, "health/weight@5", ["unit": "stone"], "unit"),
+      (builtIn, "health/medication@4", [:], "medicine"),
+      (builtIn, "health/medication@4", ["medicine": long], "medicine"),
       (demo, "demo/fuel@1", [:], "currency"),
       (demo, "demo/fuel@1", ["currency": "EURO"], "currency"),
       (demo, "demo/fuel@1", ["currency": "EUR", "odometer_unit": "parsec"], "odometer_unit"),
@@ -160,12 +160,12 @@ import UnicordStore
     defer { folders.remove() }
     let library = try library(folders)
     #expect(
-      try await library.useTemplate("health/water@3", params: ["daily_goal": "1500 mL"])
+      try await library.useTemplate("health/water@4", params: ["daily_goal": "1500 mL"])
         == "water")
     #expect(try folders.text("trackers/water.md").contains("at_least: 1500}"))
     // A unit that converts is taken in the param's unit.
     #expect(
-      try await library.useTemplate("health/water@3", params: ["daily_goal": "2 L"])
+      try await library.useTemplate("health/water@4", params: ["daily_goal": "2 L"])
         == "water-2")
     #expect(try folders.text("trackers/water-2.md").contains("at_least: 2000}"))
     // A param given only a dimension keeps the quantity whole, its own default too.
@@ -184,8 +184,8 @@ import UnicordStore
     defer { folders.remove() }
     let library = try library(folders)
     #expect(try await library.useTemplate("health/water", params: [:]) == "water")
-    #expect(try folders.text("trackers/water.md").contains("template: health/water@3\n"))
-    #expect(try await library.useTemplate("health/water@3", params: [:]) == "water-2")
+    #expect(try folders.text("trackers/water.md").contains("template: health/water@4\n"))
+    #expect(try await library.useTemplate("health/water@4", params: [:]) == "water-2")
     let names = await library.snapshot().trackers.map { "\($0.slug)=\($0.name)" }.sorted()
     #expect(names == ["water-2=Water 2", "water=Water"])
     await #expect(throws: LibraryError.notFound("health/water@9")) {
@@ -201,7 +201,7 @@ import UnicordStore
       at: folders.data.appending(path: "trackers/water-2"), withIntermediateDirectories: true)
     try write(folders, "library/water-3.md", "---\nunicord: 1\ntype: collection\n---\n")
     let library = try library(folders)
-    #expect(try await library.useTemplate("health/water@3", params: [:]) == "water-4")
+    #expect(try await library.useTemplate("health/water@4", params: [:]) == "water-4")
     // No tracker is titled Water, so the title is kept.
     #expect(try folders.text("trackers/water-4.md").contains("\ntitle: Water\n"))
   }
@@ -296,5 +296,42 @@ extension TemplateUseTests {
     await #expect(throws: LibraryError.invalidArguments("daily_goal")) {
       try await library.useTemplate("demo/glasses@1", params: ["daily_goal": "8 cup"])
     }
+  }
+}
+
+extension TemplateUseTests {
+  /// A choice param's `writes` on use (`spec/format/template.md`, Params), over the case
+  /// `choice-writes-its-text` of `spec/format/fixtures/templates.json`: the option is given and
+  /// compared, and its text is written.
+  @Test(arguments: [
+    ([:], "mg/dL", false), (["unit": "mg_dl"], "mg/dL", false),
+    (["unit": "mmol_l"], "mmol/L", true),
+  ])
+  func aChoiceWritesTheTextItNames(
+    _ params: [String: String], _ unit: String, _ precise: Bool
+  ) async throws {
+    let folders = try Folders()
+    defer { folders.remove() }
+    let library = try TemplateLinkTests().library(folders, case: "choice-writes-its-text")
+    let slug = try await library.useTemplate("custom/level", params: params)
+    let text = try folders.text("trackers/\(slug).md")
+    #expect(text.contains("unit: \"\(unit)\"") && text.contains("help: \"In \(unit).\""), "\(text)")
+    #expect(!text.contains("mg_dl") && !text.contains("mmol_l") && !text.contains("{{"), "\(text)")
+    #expect(text.contains("display: {precision: 1}") == precise, "\(text)")
+    let errors = await library.snapshot().problems.filter { $0.severity == .error }
+    #expect(errors.isEmpty, "\(errors.map(\.code))")
+  }
+
+  @Test func aChoiceIsGivenItsOptionAndShowsItsText() async throws {
+    let folders = try Folders()
+    defer { folders.remove() }
+    let library = try TemplateLinkTests().library(folders, case: "choice-writes-its-text")
+    await #expect(throws: LibraryError.invalidArguments("unit")) {
+      try await library.useTemplate("custom/level", params: ["unit": "mg/dL"])
+    }
+    let summary = try #require(await library.templates().first { $0.id == "custom/level@1" })
+    let unit = try #require(summary.params.first { $0.name == "unit" })
+    #expect(unit.options == ["mg_dl", "mmol_l"] && unit.defaultValue == "mg_dl")
+    #expect(unit.optionLabels == ["mg/dL", "mmol/L"])
   }
 }

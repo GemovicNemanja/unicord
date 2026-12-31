@@ -63,9 +63,12 @@ struct BuiltIn {
       param.options = (member.value["options"]?.items ?? []).compactMap(Self.written)
       param.help = member.value["help"]?.string
       param.optional = member.value["required"]?.bool == false && param.defaultValue == nil
-      if let labels = member.value["labels"] {
+      // An option shows by its label, else by the text a use writes for it.
+      let (labels, writes) = (member.value["labels"], member.value["writes"])
+      if labels != nil || writes != nil {
         param.optionLabels =
-          labels.items?.compactMap(\.string) ?? param.options.map { labels[$0]?.string ?? $0 }
+          labels?.items?.compactMap(\.string)
+          ?? param.options.map { labels?[$0]?.string ?? writes?[$0]?.string ?? $0 }
       }
       param.askIf = frontmatter.at(["ask_if", member.key])?.string
       // The period of the goal whose threshold is this value and nothing else.
@@ -167,7 +170,7 @@ struct BuiltIn {
   func literal(_ name: String, _ value: String) -> String {
     let spec = frontmatter.at(["params", name])
     guard spec?["kind"]?.string == "list" else {
-      return Self.literal(spec?["kind"]?.string, value)
+      return Self.literal(spec?["kind"]?.string, writtenText(name, value))
     }
     let kind = spec?["of"]?["kind"]?.string
     let members = TemplateParam.members(value) ?? []
@@ -183,8 +186,17 @@ struct BuiltIn {
 
   /// A param's value as text inside a longer string: a list's members separated by `, `.
   func written(_ name: String, _ value: String) -> String {
-    guard frontmatter.at(["params", name, "kind"])?.string == "list" else { return value }
+    guard frontmatter.at(["params", name, "kind"])?.string == "list" else {
+      return writtenText(name, value)
+    }
     return (TemplateParam.members(value) ?? [value]).joined(separator: ", ")
+  }
+
+  /// The text a use writes for a param's value: for a choice, the text its `writes` gives the
+  /// option, else the option itself (`spec/format/template.md`, Params).
+  func writtenText(_ name: String, _ value: String) -> String {
+    guard frontmatter.at(["params", name, "kind"])?.string == "choice" else { return value }
+    return frontmatter.at(["params", name, "writes", value])?.string ?? value
   }
 
   static func escaped(_ text: String) -> String {

@@ -46,15 +46,21 @@ public struct History: Sendable {
   public var readings: [Day: [Reading]]
   public var today: Day
   public var settings: JudgementSettings
+  /// The day boundary and the instant a goal whose `field` names a metric evaluates it with;
+  /// without them such a goal is uncertain. `Formulas` gives its own.
+  public var boundary: DayBoundary?
+  public var now: Instant?
 
   public init(
     rules: TrackerRules, readings: [Day: [Reading]], today: Day,
-    settings: JudgementSettings = .defaults
+    settings: JudgementSettings = .defaults, boundary: DayBoundary? = nil, now: Instant? = nil
   ) {
     self.rules = rules
     self.readings = readings
     self.today = today
     self.settings = settings
+    self.boundary = boundary
+    self.now = now
   }
 
   /// The calendar a goal's periods follow: its own week and year start, else the tracker's, else
@@ -70,7 +76,7 @@ public struct History: Sendable {
 /// force and the credit, and what is left to the target.
 public struct JudgedPeriod: Sendable, Equatable {
   public enum State: String, Sendable, Equatable {
-    case met, missed, open, uncertain, notJudged, beforeStart, future
+    case met, partial, missed, open, uncertain, notJudged, beforeStart, future
   }
 
   public var first: Day
@@ -118,7 +124,7 @@ extension History {
       let week = calendar(version).span(of: .week, containing: today)
     else { return nil }
     let days = periods(of: goal, from: week.first, through: today)
-    let judged = days.filter { $0.state == .met || $0.state == .missed }
+    let judged = days.filter { [.met, .partial, .missed].contains($0.state) }
     return (judged.count { $0.state == .met }, judged.count)
   }
 
@@ -176,7 +182,9 @@ extension History {
     let counts = version.measure != .value && version.measure != nil
     period.unit = counts ? nil : judgedRules.unit
     period.duration = !counts && judgedRules.kind == .duration
-    period.daysDone = !counts && judgedRules.reducer == .any && version.period != .day
+    period.daysDone =
+      !counts && judgedRules.reducer == .any && version.period != .day
+      && (judgedRules.periodReducer ?? .sum) == .sum
     guard span.first <= today else {
       period.state = .future
       return period
@@ -185,8 +193,10 @@ extension History {
     let days = (0...span.first.days(to: Swift.min(span.last, today))).map {
       span.first.adding(days: $0)
     }
-    let (reduced, judged) = TodayNumbers.measure(
-      version, history: self, days: days, closed: closed)
+    let metric = metricMeasure(version, span)
+    let (reduced, judged) =
+      metric ?? TodayNumbers.measure(version, history: self, days: days, closed: closed)
+    if metric != nil { period.unit = judged.unit }
     period.value = reduced.number
     guard var comparator = version.comparator, !reduced.uncertain else {
       period.state = .uncertain
@@ -230,6 +240,12 @@ extension History {
     if firstPartial, closed, settings.firstPartialPeriod == .notJudged { period.state = .notJudged }
     period.credit = comparator.credit(reduced.number)
     period.remaining = comparator.remaining(reduced.number)
+    // A closed period short of its target counts in part when the version says so.
+    if version.partialCredit, closed, period.state == .missed, let credit = period.credit,
+      credit > 0, credit < 1
+    {
+      period.state = .partial
+    }
     return period
   }
 

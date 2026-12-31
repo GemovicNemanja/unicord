@@ -1,6 +1,6 @@
 {
   "formatVersion": 1,
-  "description": "Streak defaults, slot matching by window, slot states in Today and in formulas, times a day counted by entries, every_days, due predicates and interval schedules, due windows and the overdue state on fixed-day, quota and interval versions, Today states, goals that count days, streak units with skips, pauses, quotas and forgiveness, and the all-goals-met reading (schedules.md, defaults.md).",
+  "description": "Streak defaults, slot matching by window, slot states in Today and in formulas, times a day counted by entries, every_days, due predicates and interval schedules, due windows and the overdue state on fixed-day, quota and interval versions, Today states, goals that count days, streak units with skips, pauses, quotas, forgiveness, freezes and grace days, and the all-goals-met reading (schedules.md, defaults.md).",
   "cases": [
     {
       "name": "streak-defaults-without-forgiveness",
@@ -754,6 +754,101 @@
         "longest": 3,
         "units": { "2026-12-04": "forgiven", "2026-12-05": "missed", "2026-12-06": "satisfied", "2026-12-07": "open" }
       }
+    },
+    {
+      "name": "freeze-keeps-the-run",
+      "covers": "schedules.md, streak units: a miss is frozen while its calendar period has a freeze left, after never_miss_twice and only while a run is alive; a miss after the period's freezes are spent breaks the run, and the earlier run stays the longest",
+      "input": {
+        "json": {
+          "clock": { "now": "2026-12-17T09:00:00+01:00", "zone": "Europe/Belgrade" },
+          "trackers": { "stretch": "value: {kind: check}\ncreated: 2026-12-01\nstreak: {enabled: true, freezes: {count: 1, per: week}}\n" },
+          "logs": { "stretch": { "2026-12-01..2026-12-09": ["07:00 done"], "2026-12-11..2026-12-16": ["07:00 done"] } }
+        }
+      },
+      "query": { "call": "streak", "tracker": "stretch" },
+      "expected": { "current": 15, "longest": 15, "units": { "2026-12-10": "frozen", "2026-12-11": "satisfied", "2026-12-17": "open" } },
+      "variants": [
+        {
+          "name": "freezes-spent",
+          "logs": { "stretch": { "2026-12-01..2026-12-09": ["07:00 done"], "2026-12-12..2026-12-16": ["07:00 done"] } },
+          "expected": { "current": 5, "longest": 9, "units": { "2026-12-10": "frozen", "2026-12-11": "missed", "2026-12-12": "satisfied" } }
+        },
+        {
+          "name": "each-week-has-its-own",
+          "logs": {
+            "stretch": { "2026-12-01..2026-12-09": ["07:00 done"], "2026-12-11..2026-12-13": ["07:00 done"], "2026-12-15..2026-12-16": ["07:00 done"] }
+          },
+          "expected": { "current": 14, "longest": 14, "units": { "2026-12-10": "frozen", "2026-12-14": "frozen" } }
+        },
+        {
+          "name": "two-a-month",
+          "trackers": { "stretch": "value: {kind: check}\ncreated: 2026-12-01\nstreak: {enabled: true, freezes: {count: 2, per: month}}\n" },
+          "logs": { "stretch": { "2026-12-01..2026-12-09": ["07:00 done"], "2026-12-12..2026-12-16": ["07:00 done"] } },
+          "expected": { "current": 14, "longest": 14, "units": { "2026-12-10": "frozen", "2026-12-11": "frozen" } }
+        },
+        {
+          "name": "never-miss-twice-forgives-first",
+          "trackers": {
+            "stretch": "value: {kind: check}\ncreated: 2026-12-01\nstreak: {enabled: true, never_miss_twice: true, freezes: {count: 1, per: week}}\n"
+          },
+          "logs": { "stretch": { "2026-12-01..2026-12-09": ["07:00 done"], "2026-12-12..2026-12-16": ["07:00 done"] } },
+          "expected": { "current": 14, "longest": 14, "units": { "2026-12-10": "forgiven", "2026-12-11": "frozen" } }
+        },
+        {
+          "name": "no-run-to-keep",
+          "trackers": { "stretch": "value: {kind: check}\ncreated: 2026-11-30\nstreak: {enabled: true, freezes: {count: 1, per: week}}\n" },
+          "logs": { "stretch": { "2026-12-01..2026-12-02": ["07:00 done"], "2026-12-04..2026-12-16": ["07:00 done"] } },
+          "expected": { "current": 15, "longest": 15, "units": { "2026-11-30": "missed", "2026-12-03": "frozen" } }
+        }
+      ]
+    },
+    {
+      "name": "grace-days-take-a-backfill",
+      "covers": "schedules.md, streak units: an unlogged closed unit is awaiting for grace_days, a backfill inside them satisfies it and is marked added later, and once they pass the miss is forgiven, frozen or breaks the run",
+      "input": {
+        "json": {
+          "clock": { "now": "2026-12-09T09:00:00+01:00", "zone": "Europe/Belgrade" },
+          "trackers": { "stretch": "value: {kind: check}\ncreated: 2026-12-01\nstreak: {enabled: true, grace_days: 2}\n" },
+          "logs": {
+            "stretch": {
+              "2026-12-01..2026-12-05": ["07:00 done"],
+              "2026-12-06": [{ "line": "07:00 done", "recorded": "2026-12-08T20:00:00+01:00" }],
+              "2026-12-07..2026-12-08": ["07:00 done"]
+            }
+          }
+        }
+      },
+      "query": { "call": "streak", "tracker": "stretch" },
+      "expected": {
+        "current": 8,
+        "longest": 8,
+        "units": { "2026-12-06": "satisfied", "2026-12-09": "open" },
+        "added_later": ["2026-12-06"]
+      },
+      "variants": [
+        {
+          "name": "awaiting-before-the-backfill",
+          "clock": { "now": "2026-12-08T09:00:00+01:00", "zone": "Europe/Belgrade" },
+          "logs": { "stretch": { "2026-12-01..2026-12-05": ["07:00 done"], "2026-12-07": ["07:00 done"] } },
+          "expected": { "current": 6, "longest": 6, "units": { "2026-12-06": "awaiting", "2026-12-07": "satisfied", "2026-12-08": "open" }, "added_later": [] }
+        },
+        {
+          "name": "missed-once-the-grace-days-pass",
+          "logs": { "stretch": { "2026-12-01..2026-12-05": ["07:00 done"], "2026-12-07..2026-12-08": ["07:00 done"] } },
+          "expected": { "current": 2, "longest": 5, "units": { "2026-12-06": "missed" }, "added_later": [] }
+        },
+        {
+          "name": "frozen-once-the-grace-days-pass",
+          "trackers": { "stretch": "value: {kind: check}\ncreated: 2026-12-01\nstreak: {enabled: true, grace_days: 2, freezes: {count: 1, per: week}}\n" },
+          "logs": { "stretch": { "2026-12-01..2026-12-05": ["07:00 done"], "2026-12-07..2026-12-08": ["07:00 done"] } },
+          "expected": { "current": 7, "longest": 7, "units": { "2026-12-06": "frozen" }, "added_later": [] }
+        },
+        {
+          "name": "backfills-ignored",
+          "settings": { "judgement.backfills_in_streaks": "ignore" },
+          "expected": { "current": 2, "longest": 5, "units": { "2026-12-06": "missed" }, "added_later": [] }
+        }
+      ]
     },
     {
       "name": "weekly-streak-judged-by-a-week-goal",

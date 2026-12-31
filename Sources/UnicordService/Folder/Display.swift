@@ -78,7 +78,7 @@ enum Display {
   /// A number with at most two decimals; one too large for a whole number is written as Swift
   /// writes a `Double`, so no value ever traps.
   /// A formula's value in its written form: a duration compact, a time of day `HH:MM`, an
-  /// instant as its date and time in `zone`; nil when it is missing or uncertain.
+  /// instant as its date and time in `zone`; nil when it is missing, uncertain or a list.
   static func formula(_ value: FormulaValue, _ metric: Metric, _ zone: Zone) -> TodayValue? {
     func clock(_ seconds: Int) -> String {
       let minutes = seconds / 60
@@ -102,7 +102,8 @@ enum Display {
     case .instant(let milliseconds):
       let wall = zone.wallClock(at: Instant(milliseconds: milliseconds))
       return TodayValue(text: "\(wall.day) \(clock(wall.time.seconds))")
-    case .null, .uncertain: return nil
+    // A list of options has no one value to show.
+    case .list, .null, .uncertain: return nil
     }
   }
 

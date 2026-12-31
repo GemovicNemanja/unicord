@@ -5,7 +5,7 @@ name: sleep
 title: Sleep
 summary: When you went to bed and woke up, and how rested you feel, against a nightly goal.
 icon: crescent
-version: 4
+version: 5
 pack: health
 of: tracker
 params:
@@ -14,7 +14,7 @@ params:
 tracker:
   title: Sleep
   icon: crescent
-  color: purple
+  color: indigo
   timing: session
   day: {attribute_to: end}
   primary: dur

@@ -107,7 +107,7 @@ extension Formulas {
 
   /// The days a scope's reducers read, and the last instant they see: nil for a bucket or a day,
   /// which see every entry of their days.
-  private func bounds(_ scope: Scope, since: Int?) -> (first: Day, last: Day, end: Int?) {
+  func bounds(_ scope: Scope, since: Int?) -> (first: Day, last: Day, end: Int?) {
     if let since {
       let first = boundary.day(containing: Instant(milliseconds: since))
       return (first, scope.last(self), scope.end(self))
@@ -151,6 +151,7 @@ extension Formulas {
   /// The reducers this reader computes over a scope.
   static let reducers: Set<String> = [
     "count", "sum", "share", "last", "median", "distinct_days", "count_since", "sum_since",
+    "share_of_options",
   ]
 
   /// An element counts when it holds a value: true for a predicate, anything but null otherwise.
@@ -174,7 +175,7 @@ extension Formulas {
   }
 
   /// A reducer of nothing: 0 where `day.empty` fills a closed day of the scope, else null.
-  private func empty(_ argument: Expression, _ scope: Scope, since: Int?) -> FormulaValue {
+  func empty(_ argument: Expression, _ scope: Scope, since: Int?) -> FormulaValue {
     let (first, last, _) = bounds(scope, since: since)
     guard rules.emptyZero, let origin,
       Swift.max(first, origin) < Swift.min(last.adding(days: 1), history.today)
