@@ -123,7 +123,7 @@ extension History {
         ? .open : today <= open.adding(days: streak.graceDays) ? .awaiting : .missed
       units.append(.init(first: start, last: today, state: state, addedLater: false))
     }
-    return Self.runs(units, unit: .day, streak: streak, interval: true)
+    return Self.runs(units, unit: .day, streak: streak, calendar: calendar(nil), interval: true)
   }
 
   /// What satisfies a due unit: the streak's day predicate when it writes one, else the default.

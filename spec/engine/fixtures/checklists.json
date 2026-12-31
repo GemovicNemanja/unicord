@@ -1,0 +1,171 @@
+{
+  "formatVersion": 1,
+  "description": "A day's options as the union of its entries, share_of_options, and a day partly done earning its share (checklists.md).",
+  "cases": [
+    {
+      "name": "a-day-logged-in-two-entries",
+      "covers": "checklists.md, a day's options: two entries of one day hold the union of their options, each once and in the definition's order, and share_of_options is the share of the declared options it holds",
+      "input": {
+        "json": {
+          "clock": { "now": "2026-12-16T09:00:00+01:00", "zone": "Europe/Belgrade" },
+          "trackers": {
+            "list": "value: {kind: choice, multiple: true, options: [plan, write, review, send]}\ncreated: 2026-12-14\n"
+          },
+          "logs": { "list": { "2026-12-15": ["07:30 write,plan", "08:10 send,write"] } }
+        }
+      },
+      "query": {
+        "call": "evaluate", "tracker": "list", "level": "day", "date": "2026-12-15",
+        "formulas": { "ticked": "value", "share": "share_of_options(value)", "entries": "count(value)" }
+      },
+      "expected": { "values": { "ticked": ["plan", "write", "send"], "share": 0.75, "entries": 2 } },
+      "variants": [
+        {
+          "name": "a-word-outside-the-list",
+          "trackers": {
+            "list": "value: {kind: choice, multiple: true, open: true, options: [plan, write, review, send]}\ncreated: 2026-12-14\n"
+          },
+          "logs": { "list": { "2026-12-15": ["07:30 call,plan", "08:10 write"] } },
+          "expected": { "values": { "ticked": ["plan", "write", "call"], "share": 0.5 } }
+        },
+        {
+          "name": "a-status-holds-no-option",
+          "logs": { "list": { "2026-12-15": ["07:30 skipped"] } },
+          "expected": { "values": { "ticked": null, "share": null, "entries": 0 } }
+        },
+        {
+          "name": "partial-before-its-options",
+          "logs": { "list": { "2026-12-15": ["07:30 partial plan,review"] } },
+          "expected": { "values": { "ticked": ["plan", "review"], "share": 0.5 } }
+        },
+        {
+          "name": "a-former-word",
+          "trackers": {
+            "list": "value: {kind: choice, multiple: true, options: [plan, write, review, send], former_options: {send: [post]}}\ncreated: 2026-12-14\n"
+          },
+          "logs": { "list": { "2026-12-15": ["07:30 post,plan"] } },
+          "expected": { "values": { "ticked": ["plan", "send"], "share": 0.5 } }
+        },
+        {
+          "name": "a-retired-option",
+          "trackers": {
+            "list": "value: {kind: choice, multiple: true, options: [plan, write, review, send], retired_options: {send: 2026-12-15}}\ncreated: 2026-12-14\n"
+          },
+          "logs": { "list": { "2026-12-14": ["07:30 plan"], "2026-12-15": ["07:30 write,plan"] } },
+          "expected": { "values": { "share": 0.666666666666667 } }
+        },
+        {
+          "name": "before-its-retirement",
+          "trackers": {
+            "list": "value: {kind: choice, multiple: true, options: [plan, write, review, send], retired_options: {send: 2026-12-15}}\ncreated: 2026-12-14\n"
+          },
+          "logs": { "list": { "2026-12-14": ["07:30 write,plan"] } },
+          "query": {
+            "call": "evaluate", "tracker": "list", "level": "day", "date": "2026-12-14",
+            "formulas": { "share": "share_of_options(value)" }
+          },
+          "expected": { "values": { "share": 0.5 } }
+        },
+        {
+          "name": "a-field",
+          "trackers": {
+            "list": "fields:\n  parts: {kind: choice, multiple: true, options: [plan, write, review, send]}\ncreated: 2026-12-14\n"
+          },
+          "logs": { "list": { "2026-12-15": ["07:30 parts=write,plan", "08:10 parts=review"] } },
+          "query": {
+            "call": "evaluate", "tracker": "list", "level": "day", "date": "2026-12-15",
+            "formulas": { "ticked": "parts", "share": "share_of_options(parts)" }
+          },
+          "expected": { "values": { "ticked": ["plan", "write", "review"], "share": 0.75 } }
+        },
+        {
+          "name": "a-week-holds-every-day",
+          "logs": { "list": { "2026-12-14": ["07:30 review"], "2026-12-15": ["07:30 write,plan", "08:10 send"] } },
+          "query": {
+            "call": "evaluate", "tracker": "list", "level": "period", "period": "week", "date": "2026-12-15",
+            "formulas": { "ticked": "value", "share": "share_of_options(value)" }
+          },
+          "expected": { "values": { "ticked": ["plan", "write", "review", "send"], "share": 1 } }
+        },
+        {
+          "name": "an-empty-day-under-zero",
+          "trackers": {
+            "list": "value: {kind: choice, multiple: true, options: [plan, write, review, send]}\nday: {empty: zero}\ncreated: 2026-12-14\n"
+          },
+          "query": {
+            "call": "evaluate", "tracker": "list", "level": "day", "date": "2026-12-14",
+            "formulas": { "ticked": "value", "share": "share_of_options(value)" }
+          },
+          "expected": { "values": { "ticked": null, "share": 0 } }
+        },
+        {
+          "name": "an-empty-day-stays-missing",
+          "query": {
+            "call": "evaluate", "tracker": "list", "level": "day", "date": "2026-12-14",
+            "formulas": { "share": "share_of_options(value)" }
+          },
+          "expected": { "values": { "share": null } }
+        }
+      ]
+    },
+    {
+      "name": "a-day-partly-done",
+      "covers": "checklists.md, a day partly done: a day goal on a day metric of share_of_options judges each day by the share of the list it holds; with partial_credit a closed day short of all of it is partial and earns its share, a day without an entry is missed, and today is open",
+      "input": {
+        "json": {
+          "clock": { "now": "2026-12-17T09:00:00+01:00", "zone": "Europe/Belgrade" },
+          "trackers": {
+            "list": "value: {kind: choice, multiple: true, options: [plan, write, review, send]}\ncreated: 2026-12-14\nmetrics:\n  done_share: {level: day, formula: \"share_of_options(value)\"}\ngoals:\n  every:\n    - {from: 2026-12-14, period: day, field: done_share, at_least: 1, partial_credit: true}\n"
+          },
+          "logs": {
+            "list": {
+              "2026-12-14": ["07:30 plan,write,review,send"],
+              "2026-12-15": ["07:30 plan,write", "08:10 send"],
+              "2026-12-17": ["07:30 plan"]
+            }
+          }
+        }
+      },
+      "query": { "call": "goal", "tracker": "list", "goal": "every", "range": ["2026-12-14", "2026-12-17"] },
+      "expected": {
+        "periods": [
+          { "start": "2026-12-14", "end": "2026-12-14", "state": "met", "value": 1, "target": 1, "credit": 1, "remaining": 0 },
+          { "start": "2026-12-15", "end": "2026-12-15", "state": "partial", "value": 0.75, "target": 1, "credit": 0.75, "remaining": 0.25 },
+          { "start": "2026-12-16", "end": "2026-12-16", "state": "missed", "value": null, "target": 1, "credit": 0, "remaining": 1 },
+          { "start": "2026-12-17", "end": "2026-12-17", "state": "open", "value": 0.25, "target": 1, "credit": 0.25, "remaining": 0.75 }
+        ]
+      },
+      "variants": [
+        {
+          "name": "without-partial-credit",
+          "trackers": {
+            "list": "value: {kind: choice, multiple: true, options: [plan, write, review, send]}\ncreated: 2026-12-14\nmetrics:\n  done_share: {level: day, formula: \"share_of_options(value)\"}\ngoals:\n  every:\n    - {from: 2026-12-14, period: day, field: done_share, at_least: 1}\n"
+          },
+          "expected": {
+            "periods": [
+              { "state": "met" },
+              { "state": "missed", "value": 0.75, "credit": 0.75 },
+              { "state": "missed" },
+              { "state": "open" }
+            ]
+          }
+        },
+        {
+          "name": "a-partly-done-day-breaks-the-goal-streak",
+          "trackers": {
+            "list": "value: {kind: choice, multiple: true, options: [plan, write, review, send]}\ncreated: 2026-12-14\nmetrics:\n  done_share: {level: day, formula: \"share_of_options(value)\"}\ngoals:\n  every:\n    - {from: 2026-12-14, period: day, field: done_share, at_least: 1, partial_credit: true}\nstreak: {enabled: true, threshold: \"goal:every\"}\n"
+          },
+          "query": { "call": "streak", "tracker": "list" },
+          "expected": { "units": { "2026-12-14": "satisfied", "2026-12-15": "missed" }, "longest": 1 }
+        },
+        {
+          "name": "a-week-goal-on-a-day-metric-is-uncertain",
+          "trackers": {
+            "list": "value: {kind: choice, multiple: true, options: [plan, write, review, send]}\ncreated: 2026-12-14\nmetrics:\n  done_share: {level: day, formula: \"share_of_options(value)\"}\ngoals:\n  every:\n    - {from: 2026-12-14, period: week, field: done_share, at_least: 1, partial_credit: true}\n"
+          },
+          "expected": { "periods": [{ "start": "2026-12-14", "end": "2026-12-20", "state": "uncertain" }] }
+        }
+      ]
+    }
+  ]
+}

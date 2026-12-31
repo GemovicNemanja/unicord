@@ -176,7 +176,7 @@ import UnicordFormat
     "computed:\n  totals: \"sum(items.nutrients)\"\nprimary: totals.energy_kcal",
     "computed:\n  dist: \"sum(sets.dist)\"\nprimary: dist",
     "value: {kind: choice, options: [a, b]}",
-    "value: {kind: count}\naggregate: {value: {entry: sum}}",
+    "value: {kind: count}\naggregate: {value: {day: median, period: sum}}",
   ])
   func showsWhatItCannotComputeAsMissingNeverACount(keys: String) throws {
     let rules = try Self.rules(keys)
@@ -385,7 +385,7 @@ import UnicordFormat
     let rules = try Self.rules(
       """
       value: {kind: count}
-      aggregate: {value: {entry: sum}}
+      aggregate: {value: {day: median, period: sum}}
       goals:
         daily: [{from: 2026-12-01, period: day, at_least: 2, measure: slope}]
       streak: {enabled: true, threshold: "goal:daily"}
@@ -397,5 +397,92 @@ import UnicordFormat
     #expect(goal?.state == .uncertain)
     #expect(TodayNumbers.streak(rules: rules, readings: readings, today: Self.today) == nil)
     #expect(Reading.seconds("1h30m") == 5400 && Reading.seconds("1h3") == nil)
+  }
+}
+
+/// Aggregation pipelines (`spec/format/rows.md`, Aggregation; `spec/engine/aggregation.md`): a
+/// reducer per level, and a field's own `aggregate`.
+@Suite struct PipelineTests {
+  static func levels(_ yaml: String) throws -> (day: Reducer?, period: Reducer?, entries: Bool)? {
+    let rules = try TodayNumbersTests.rules("value: {kind: count}\naggregate:\n  value: \(yaml)")
+    guard rules.reducer != nil else { return nil }
+    return (rules.reducer, rules.periodReducer, rules.weighsEntries)
+  }
+
+  @Test func readsEachLevel() throws {
+    let split = try #require(try Self.levels("{day: max, period: sum}"))
+    #expect(split.day == .max && split.period == .sum && !split.entries)
+    // A day level alone rolls up as itself; an entry level alone stands for the day's.
+    #expect(try Self.levels("{day: max}")?.period == nil)
+    let counted = try #require(try Self.levels("{entry: count}"))
+    #expect(counted.day == .count && counted.period == nil)
+    // An entry level that keeps the one value as it is changes nothing.
+    #expect(try Self.levels("{entry: sum, day: max, period: mean}")?.day == .max)
+    // Weighting by a path changes a mean only; elsewhere it is ignored.
+    #expect(try Self.levels("{day: max, period: sum, weight: value}")?.period == .sum)
+  }
+
+  @Test func leavesWhatItDoesNotComputeUncertain() throws {
+    #expect(try Self.levels("{day: median, period: sum}") == nil)
+    #expect(try Self.levels("{day: max, period: median}") == nil)
+    // `count` of an entry's one value is 1, so it is not the value the day's reducer would read.
+    #expect(try Self.levels("{entry: count, day: sum}") == nil)
+    #expect(try Self.levels("{day: mean, period: mean, weight: value}") == nil)
+  }
+
+  @Test func combinesTheDaysByThePeriodLevel() throws {
+    var rules = try TodayNumbersTests.rules(
+      "value: {kind: count}\naggregate:\n  value: {day: mean, period: mean}")
+    let days: [(number: Double?, values: Int)] = [(6, 3), (2, 1), (nil, 0)]
+    // Each day counts once, and a day without a value is left out, never read as zero.
+    #expect(rules.combine(days) == 4)
+    // Under `weight: entry` a day with three values weighs three times a day with one.
+    rules.weighsEntries = true
+    #expect(rules.combine(days) == 5)
+    #expect(rules.combine([(nil, 0)]) == nil)
+    rules.periodReducer = .sum
+    #expect(rules.combine(days) == 8)
+    rules.periodReducer = .count
+    #expect(rules.combine(days) == 2)
+  }
+
+  @Test func aFieldKeepsItsOwnReducer() throws {
+    let rules = try TodayNumbersTests.rules(
+      """
+      value: {kind: count}
+      fields:
+        distance: {kind: quantity, dimension: length, unit: km, aggregate: max}
+        active: {kind: duration, aggregate: {day: max, period: sum}}
+        other: {kind: count, aggregate: max}
+      aggregate:
+        value: {day: max, period: sum}
+        other: min
+      """)
+    #expect(rules.reducer == .max && rules.periodReducer == .sum)
+    #expect(rules.judged(by: "distance").reducer == .max)
+    let active = rules.judged(by: "active")
+    #expect(active.reducer == .max && active.periodReducer == .sum)
+    // The tracker's map names a path ahead of the field's own.
+    #expect(rules.judged(by: "other").reducer == .min)
+  }
+
+  @Test func aSplitDayJudgesAWeekGoalOnItsDailyHighs() throws {
+    let rules = try TodayNumbersTests.rules(
+      """
+      value: {kind: count}
+      aggregate:
+        value: {day: max, period: sum}
+      week_start: mon
+      goals:
+        weekly: [{from: 2026-12-01, period: week, at_least: 20000}]
+      """)
+    let readings = try TodayNumbersTests.readings(
+      ["2026-12-14": ["08:00 3000", "20:00 9000"], "2026-12-16": ["08:00 2500", "12:00 4000"]],
+      rules)
+    let today = TodayNumbersTests.today
+    #expect(TodayNumbers.today(rules: rules, readings: readings, today: today).number == 4000)
+    let goal = try #require(TodayNumbers.goal(rules: rules, readings: readings, today: today))
+    #expect(goal.period == .week && goal.value == 13000 && goal.state == .open)
+    #expect(goal.remaining == 7000)
   }
 }

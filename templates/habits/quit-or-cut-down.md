@@ -5,7 +5,7 @@ name: quit-or-cut-down
 title: Quit or cut down
 summary: Days since you last slipped, with your best run kept, to quit or to stay under a limit.
 icon: minusCircle
-version: 4
+version: 5
 pack: habits
 of: tracker
 params:
@@ -26,7 +26,7 @@ ask_if:
 tracker:
   title: "{{what}}"
   icon: minusCircle
-  color: gray
+  color: fuchsia
   value: {kind: count}
   fields:
     craving: {kind: scale, min: 1, max: 5, label: Craving, only_if: "{{cravings}}"}

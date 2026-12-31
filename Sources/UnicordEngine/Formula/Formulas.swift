@@ -13,6 +13,8 @@ public enum FormulaValue: Sendable, Equatable {
   case instant(Int)
   /// A time of day, in seconds since midnight.
   case clock(Int)
+  /// Values in order, as the options a `multiple` choice holds (`spec/engine/checklists.md`).
+  case list([FormulaValue])
   case null
   /// What this evaluator does not compute: never guessed, never zero.
   case uncertain
@@ -41,6 +43,10 @@ public struct Formulas: Sendable {
   public let now: Instant
 
   public init(history: History, boundary: DayBoundary, now: Instant) {
+    // A goal on a metric evaluates it with the same day boundary and instant.
+    var history = history
+    history.boundary = history.boundary ?? boundary
+    history.now = history.now ?? now
     self.history = history
     self.boundary = boundary
     self.now = now
@@ -172,11 +178,13 @@ public struct Formulas: Sendable {
         inner.depth += 1
         return evaluate(expression, inner)
       }
+      if let options = union(name, scope) { return options }
       return Self.value(of: name, entry, rules)
     }
     if rules.metrics.contains(where: { $0.name == name }) {
       return metric(name, on: scope.day ?? scope.last(self), depth: scope.depth)
     }
+    if let options = union(name, scope) { return options }
     if case .period(let span) = scope.level {
       let bucket = bucket(Selection(path: name == "value" ? nil : name), span)
       return bucket.uncertain ? .uncertain : Self.typed(bucket.value, rules.judged(by: name))

@@ -99,7 +99,7 @@ struct Seeded: RandomNumberGenerator, Sendable {
     let folders = try Folders()
     defer { folders.remove() }
     let library = try library(folders)
-    let water = try #require(await library.templates().first { $0.id == "health/water@3" })
+    let water = try #require(await library.templates().first { $0.id == "health/water@4" })
     var goal = TemplateSummary.Param(
       name: "daily_goal", label: "Daily goal", defaultValue: "2000", kind: "quantity", unit: "mL")
     // The goal it sets is a daily one.
@@ -112,15 +112,15 @@ struct Seeded: RandomNumberGenerator, Sendable {
         "show_streak:check:false",
       ])
     #expect(
-      try await library.useTemplate("health/water@3", params: ["daily_goal": "1500"]) == "water")
-    #expect(try await library.useTemplate("health/water@3", params: [:]) == "water-2")
+      try await library.useTemplate("health/water@4", params: ["daily_goal": "1500"]) == "water")
+    #expect(try await library.useTemplate("health/water@4", params: [:]) == "water-2")
     let snapshot = await library.snapshot()
     #expect(snapshot.problems.isEmpty, "\(snapshot.problems)")
     let tracker = try #require(snapshot.trackers.first { $0.slug == "water" })
     #expect(tracker.name == "Water" && tracker.today == nil)
     #expect(tracker.goal?.label == "≥ 1500 mL / day" && tracker.goal?.fraction == nil)
     let text = try folders.text("trackers/water.md")
-    #expect(text.contains("template: health/water@3\n") && text.contains("from: 2026-12-15,"))
+    #expect(text.contains("template: health/water@4\n") && text.contains("from: 2026-12-15,"))
 
     let entry = try await library.log(tracker: "water", line: "- 500 mL // tea")
     #expect(entry.line.hasPrefix("500 mL // tea ^"))
@@ -141,7 +141,7 @@ struct Seeded: RandomNumberGenerator, Sendable {
     let folders = try Folders()
     defer { folders.remove() }
     let library = try library(folders)
-    _ = try await library.useTemplate("health/water@3", params: [:])
+    _ = try await library.useTemplate("health/water@4", params: [:])
     await #expect(throws: LibraryError.notFound("none")) {
       try await library.log(tracker: "none", line: "1")
     }
@@ -188,7 +188,7 @@ struct Seeded: RandomNumberGenerator, Sendable {
       try await library.useTemplate("habits/none@1", params: [:])
     }
     await #expect(throws: LibraryError.invalidArguments("daily_goal")) {
-      try await library.useTemplate("health/water@3", params: ["daily_goal": "lots"])
+      try await library.useTemplate("health/water@4", params: ["daily_goal": "lots"])
     }
     #expect(throws: LibraryError.invalidArguments("zone")) {
       try FolderLibrary(
@@ -201,7 +201,7 @@ struct Seeded: RandomNumberGenerator, Sendable {
     let folders = try Folders()
     defer { folders.remove() }
     let library = try library(folders)
-    _ = try await library.useTemplate("health/water@3", params: [:])
+    _ = try await library.useTemplate("health/water@4", params: [:])
     _ = try await library.log(tracker: "water", line: "1")
     let device = try JSONDecoder().decode(
       DeviceIdentity.self, from: Data(contentsOf: folders.local.appending(path: "device.json")))
@@ -236,7 +236,7 @@ struct Seeded: RandomNumberGenerator, Sendable {
     let library = try FolderLibrary(
       data: link, local: folders.local, templates: Self.templates, zone: "Europe/Belgrade",
       clock: { Self.now }, random: Seeded(), watch: FolderWatch.Source.manual().source)
-    _ = try await library.useTemplate("health/water@3", params: [:])
+    _ = try await library.useTemplate("health/water@4", params: [:])
     _ = try await library.log(tracker: "water", line: "250")
     #expect(await library.snapshot().trackers.first?.today?.number == 250)
   }
@@ -250,7 +250,7 @@ struct Seeded: RandomNumberGenerator, Sendable {
     try Data("x".utf8).write(to: folders.data.appending(path: "note.md"))
     trigger(folders.data.resolvingSymlinksInPath().path)
     #expect(await changes.next() != nil)
-    _ = try await library.useTemplate("health/water@3", params: [:])
+    _ = try await library.useTemplate("health/water@4", params: [:])
     #expect(await changes.next() != nil)
   }
 
