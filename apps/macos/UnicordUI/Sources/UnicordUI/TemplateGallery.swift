@@ -19,7 +19,7 @@ public struct GalleryTemplate: Identifiable, Equatable, Sendable {
   public let examples: [String]
   /// Its place among every template, which picks its data hue when it names no colour.
   public let place: Int
-  /// The colour its tracker takes, one of the format's eight, or nil.
+  /// The colour its tracker takes, as written in the file, or nil.
   public var color: String? = nil
   /// For a preset, the template it starts from; nil for a template.
   public var presetOf: String? = nil

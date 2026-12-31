@@ -1,7 +1,9 @@
 import Foundation
+import KeelDesign
 import KeelDesignConfig
 import Synchronization
 import Testing
+import UnicordFormat
 import UnicordService
 
 @testable import UnicordUI
@@ -365,12 +367,42 @@ import UnicordService
     #expect(TemplateSetup.suffix(param(nil, nil)) == nil)
   }
 
-  @Test func aTemplatesColourPicksItsHue() {
-    #expect(TrackerGlyph.hue("blue") == .sky && TrackerGlyph.hue("purple") == .violet)
-    #expect(TrackerGlyph.hue("gray") == .slate && TrackerGlyph.hue("yellow") == .amber)
-    #expect(TrackerGlyph.hue("red") == .pink && TrackerGlyph.hue("green") == .lime)
-    #expect(TrackerGlyph.hue("orange") == .orange && TrackerGlyph.hue("teal") == .teal)
-    #expect(TrackerGlyph.hue("magenta") == nil && TrackerGlyph.hue(nil) == nil)
+  @Test(arguments: [
+    ("sky", DataHue.sky), ("blue", .sky), ("indigo", .violet), ("violet", .violet),
+    ("pink", .pink), ("fuchsia", .pink), ("teal", .teal), ("cyan", .teal), ("green", .lime),
+    ("lime", .lime),
+  ])
+  func eachHueFamilyPicksItsNearestHue(name: String, hue: DataHue) {
+    #expect(TrackerGlyph.hue(name) == hue)
+  }
+
+  @Test(arguments: [
+    ("red", DataHue.pink), ("orange", .pink), ("yellow", .lime), ("purple", .violet),
+    ("gray", .sky),
+  ])
+  func aRetiredColourPicksItsFamilysHue(name: String, hue: DataHue) {
+    #expect(TrackerGlyph.hue(name) == hue)
+  }
+
+  @Test func everyFamilyIsMappedAndNoneTakesARetiredHue() {
+    #expect(
+      Set(HueFamily.allCases.map(TrackerGlyph.nearest)) == [.sky, .violet, .pink, .teal, .lime])
+  }
+
+  @Test(arguments: [nil, "", "magenta", "Sky", " blue", "slate", "amber"])
+  func anotherWordTakesItsHueByPlace(name: String?) {
+    #expect(TrackerGlyph.hue(name) == nil)
+    let tokens = KeelDesign.resolved.tokens(.light)
+    let order = tokens.data.hueOrder
+    for place in 0..<(order.count + 1) {
+      var template = GalleryTemplate(
+        id: "a/b@1", title: "B", summary: "", icon: nil, pack: "a", packTitle: "A", params: [],
+        presets: [], examples: [], place: place)
+      template.color = name
+      #expect(template.hue(tokens) == order[place % order.count])
+      template.color = "cyan"
+      #expect(template.hue(tokens) == .teal)
+    }
   }
 
   @Test func aRefreshKeepsWhatStillExists() async {
