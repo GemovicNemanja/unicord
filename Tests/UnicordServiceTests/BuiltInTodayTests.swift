@@ -35,6 +35,13 @@ import UnicordStore
       template: "body/symptoms",
       params: ["triggers": "true", "treatments": "true", "location": "true"], daysBack: [0, 0, 0]),
     Use(template: "body/period", params: [:], daysBack: [1, 0]),
+    Use(
+      template: "body/digestion",
+      params: [
+        "urgency": "true", "pain_and_bloating": "true", "what_you_ate": "true", "blood": "true",
+        "note": "true",
+      ],
+      daysBack: [0, 0, 1]),
     Use(template: "habits/daily-habit", params: ["name": "First habit"], daysBack: [2, 0, 1]),
     Use(
       template: "habits/quit-or-cut-down",
@@ -149,6 +156,11 @@ import UnicordStore
     let quit = try #require(trackers["habits/quit-or-cut-down"])
     #expect(quit.goal?.state == .open && quit.goal?.remaining?.number == 0)
     #expect(quit.streak?.unit == "day" && quit.streak?.current == 0)
+
+    // Digestion: two times today, never private unless the person asks, in the green family.
+    let digestion = try #require(trackers["body/digestion"])
+    #expect(digestion.today?.number == 2 && !digestion.sensitive && digestion.streak == nil)
+    #expect(digestion.color == "green" && digestion.goals.isEmpty)
 
     // Medication: taken today, without a streak until turned on, the last dose 1h20m ago.
     let medicine = try #require(trackers["health/medication"])
