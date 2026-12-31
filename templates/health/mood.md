@@ -5,7 +5,7 @@ name: mood
 title: Mood
 summary: How you feel, from awful to great, with a note or a tag when you want one.
 icon: smile
-version: 3
+version: 4
 pack: health
 of: tracker
 params:
@@ -13,7 +13,7 @@ params:
 tracker:
   title: Mood
   icon: smile
-  color: yellow
+  color: fuchsia
   value: {kind: scale, min: 1, max: 5, labels: [awful, bad, okay, good, great]}
   fields:
     energy: {kind: scale, min: 1, max: 5, labels: [drained, low, okay, good, high], label: Energy}

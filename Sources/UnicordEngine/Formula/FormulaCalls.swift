@@ -78,6 +78,8 @@ extension Formulas {
     case ("time_between", 2): return timeBetween(positional[0], positional[1], scope)
     case ("count", 1), ("sum", 1), ("share", 1), ("last", 1), ("median", 1), ("distinct_days", 1):
       return arguments.count == 1 ? reduce(name, positional[0], scope) : .uncertain
+    case ("share_of_options", 1):
+      return arguments.count == 1 ? shareOfOptions(positional[0], scope) : .uncertain
     case ("count_since", 2), ("sum_since", 2):
       return since(String(name.dropLast("_since".count)), positional[0], at(1), scope)
     case ("eta", 3): return eta(positional, scope)
