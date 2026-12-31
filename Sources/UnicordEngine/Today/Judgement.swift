@@ -176,7 +176,9 @@ extension History {
     let counts = version.measure != .value && version.measure != nil
     period.unit = counts ? nil : judgedRules.unit
     period.duration = !counts && judgedRules.kind == .duration
-    period.daysDone = !counts && judgedRules.reducer == .any && version.period != .day
+    period.daysDone =
+      !counts && judgedRules.reducer == .any && version.period != .day
+      && (judgedRules.periodReducer ?? .sum) == .sum
     guard span.first <= today else {
       period.state = .future
       return period

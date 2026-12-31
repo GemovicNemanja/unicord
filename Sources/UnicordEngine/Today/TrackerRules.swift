@@ -21,8 +21,13 @@ public struct TrackerRules: Sendable, Equatable {
   /// a field or a map key (`apps.mail`).
   public var path: String?
   public var session: Bool
-  /// The reducer, nil when the file names one this reader does not compute.
+  /// The reducer of a day's values, nil when the file names one this reader does not compute.
   public var reducer: Reducer?
+  /// A pipeline's period level (`spec/format/rows.md`, Aggregation): how a period of several days
+  /// combines the days' values, each reduced by `reducer`. Nil for the reducer's own roll-up.
+  public var periodReducer: Reducer?
+  /// A pipeline's `weight: entry`: a mean over several days weighs each day by its values.
+  public var weighsEntries = false
   public var limit: Bool
   /// The primary is a stock: its period value is its last observation.
   public var stock: Bool
@@ -143,27 +148,32 @@ public struct TrackerRules: Sendable, Equatable {
     let declaredStock = tracker["stock_flow"]?.string
     let fallback = Self.defaultReducer(
       self.kind, stock: declaredStock == "stock", affine: Self.affine(self.unit))
-    var reducer: Reducer?
-    if let aggregate = tracker["aggregate"] {
-      if let name = aggregate.string {
-        reducer = Reducer(rawValue: name)
-      } else if aggregate.members != nil {
-        // The map form names reducers by path: a path it does not name keeps its default, and a
-        // pipeline is not computed here.
-        if let named = aggregate[path ?? "value"] {
-          reducer = named.string.flatMap(Reducer.init(rawValue:))
-        } else {
-          reducer = fallback
-        }
+    // The map form names a reducer or a pipeline by path; a path it does not name takes its
+    // field's own `aggregate`, then a reducer written alone, then its default.
+    let aggregate = tracker["aggregate"]
+    let written =
+      aggregate?[path ?? "value"] ?? spec?["aggregate"]
+      ?? aggregate.flatMap {
+        $0.string == nil ? nil : $0
       }
+    var reducer: Reducer?
+    if let written {
+      let levels = Self.levels(written, fallback: fallback)
+      reducer = levels?.day
+      periodReducer = levels?.period
+      weighsEntries = levels?.entries ?? false
     } else {
       reducer = fallback
     }
     stock =
-      declaredStock == "stock" || (declaredStock == nil && (reducer == .last || reducer == .first))
+      declaredStock == "stock"
+      || (declaredStock == nil && periodReducer == nil && (reducer == .last || reducer == .first))
     // A stock summed over time is `aggregate_stock_sum`, and the stock's default applies.
     if stock, reducer == .sum { reducer = .last }
-    if self.kind == .other { reducer = nil }
+    if self.kind == .other {
+      reducer = nil
+      periodReducer = nil
+    }
     self.reducer = reducer
     switch tracker.at(["day", "empty"])?.string {
     case "zero": emptyZero = true
@@ -203,6 +213,59 @@ public struct TrackerRules: Sendable, Equatable {
     }
   }
 
+  /// A written reducer or pipeline as the reducer of a day, that of a longer period, and whether a
+  /// mean weighs each value; nil when it names a reducer or a weight this reader does not compute.
+  /// An entry holds one value, so an `entry` level that keeps a value as it is changes nothing, and
+  /// one that does not, such as `count`, stands for the day's reducer when the pipeline names none.
+  static func levels(_ written: Value, fallback: Reducer?) -> (
+    day: Reducer?, period: Reducer?, entries: Bool
+  )? {
+    if let name = written.string { return Reducer(rawValue: name).map { ($0, nil, false) } }
+    guard written.members != nil else { return nil }
+    func level(_ key: String) -> Reducer?? {
+      written[key].map { $0.string.flatMap(Reducer.init(rawValue:)) }
+    }
+    let entry = level("entry")
+    let day = level("day")
+    let period = level("period")
+    if entry == .some(nil) || day == .some(nil) || period == .some(nil) { return nil }
+    let kept: Set<Reducer> = [.sum, .min, .max, .mean, .first, .last, .unionDuration]
+    if let entry = entry ?? nil, day != nil, !kept.contains(entry) { return nil }
+    let dayReducer = (day ?? nil) ?? (entry ?? nil) ?? fallback
+    var entries = false
+    if let weight = written["weight"] {
+      if weight.string == "entry" {
+        entries = true
+      } else if weight.string != "day", dayReducer == .mean || period == .some(.mean) {
+        // A weight by a path or an expression changes only a mean, which is then not computed.
+        return nil
+      }
+    }
+    return (dayReducer, period ?? nil, entries)
+  }
+
+  /// Days' values combined over a period by the pipeline's period level, each day weighing the
+  /// number of values behind it under `weight: entry`, else one; nil when no day has a value.
+  func combine(_ days: [(number: Double?, values: Int)]) -> Double? {
+    let valued = days.compactMap { day in day.number.map { ($0, Double(day.values)) } }
+    guard let period = periodReducer, !valued.isEmpty else { return nil }
+    let numbers = valued.map(\.0)
+    switch period {
+    case .sum, .unionDuration: return numbers.reduce(0, +)
+    case .count: return Double(numbers.count)
+    case .mean:
+      let weights = valued.map { weighsEntries ? $0.1 : 1 }
+      let total = weights.reduce(0, +)
+      guard total > 0 else { return nil }
+      return zip(numbers, weights).reduce(0) { $0 + $1.0 * $1.1 } / total
+    case .min: return numbers.min()
+    case .max: return numbers.max()
+    case .first: return numbers.first
+    case .last: return numbers.last
+    case .any: return numbers.contains { $0 > 0 } ? 1 : 0
+    }
+  }
+
   /// Whether a map anywhere in the definition takes its keys' units from their suffixes.
   static func suffixesUnits(_ value: Value) -> Bool {
     if value["unit_suffix"]?.bool == true { return true }
@@ -220,7 +283,7 @@ public struct TrackerRules: Sendable, Equatable {
 }
 
 /// How one day's or one period's entries reduce to one number, as the format names reducers.
-public enum Reducer: String, Sendable, Equatable {
+public enum Reducer: String, Sendable, Equatable, Hashable {
   case sum, count, last, first, mean, min, max, any
   /// The length of the union of the sessions' spans, so overlaps count once.
   case unionDuration = "union_duration"
@@ -366,12 +429,23 @@ public struct GoalVersion: Sendable, Equatable {
   }
 }
 
-/// The `where` predicates this reader evaluates: a field that holds (`done`, `not done`), or a
-/// field compared with a literal (`focus == 'deep'`, `state != 'dnf'`). An entry without the
-/// field meets neither comparison.
+/// The `where` predicates this reader evaluates: a field that holds (`done`, `not done`), a field
+/// compared with a literal (`focus == 'deep'`, `state != 'dnf'`), or a path's number ordered against
+/// a number, with a unit it converts from (`value >= 8000`, `distance < 5 km`). An entry without the
+/// field, or whose number does not convert, meets no comparison.
 public enum Predicate: Sendable, Equatable {
+  /// How a path's number is ordered against a literal.
+  public enum Order: String, Sendable, Equatable {
+    case less = "<"
+    case atMost = "<="
+    case greater = ">"
+    case atLeast = ">="
+  }
+
   case holds(String, negated: Bool)
   case equals(String, String, negated: Bool)
+  /// A path, the order, the number and the unit it is written in.
+  case compares(String, Order, Double, unit: String?)
 
   init?(_ text: String) {
     let words = text.split(separator: " ").map(String.init)
@@ -390,9 +464,26 @@ public enum Predicate: Sendable, Equatable {
         return nil
       }
       self = .equals(words[0], literal, negated: words[1] == "!=")
+    case 3...4 where name(words[0]):
+      guard let order = Order(rawValue: words[1]),
+        let number = Reading.decimal(words[2]) ?? Reading.seconds(words[2])
+      else {
+        return nil
+      }
+      self = .compares(words[0], order, number, unit: words.count == 4 ? words[3] : nil)
     default: return nil
     }
   }
+
+  /// Whether the predicate is computed over `rules`' entries: a comparison needs a path whose
+  /// number this reader reads, else what it keeps is uncertain.
+  func computable(_ rules: TrackerRules) -> Bool {
+    guard case .compares(let path, _, _, _) = self else { return true }
+    return Self.ordered.contains(rules.judged(by: path).kind)
+  }
+
+  /// The kinds whose numbers a comparison orders.
+  static let ordered: Set<TrackerRules.Kind> = [.count, .quantity, .scale, .duration]
 
   func holds(_ reading: Reading, _ rules: TrackerRules) -> Bool {
     switch self {
@@ -404,6 +495,24 @@ public enum Predicate: Sendable, Equatable {
       let number = Reading.decimal(literal)
       let equal = value == literal || (number != nil && Reading.decimal(value) == number)
       return equal != negated
+    case .compares(let path, let order, let literal, let unit):
+      let judged = rules.judged(by: path)
+      guard Self.ordered.contains(judged.kind) else { return false }
+      let read = reading.reading(by: judged)
+      guard let value = read.number, !read.foreignUnit else { return false }
+      var bound = literal
+      if let unit, unit != judged.unit {
+        guard let target = judged.unit,
+          let converted = judged.units.convert(literal, from: unit, to: target)
+        else { return false }
+        bound = converted
+      }
+      switch order {
+      case .less: return value < bound
+      case .atMost: return value <= bound
+      case .greater: return value > bound
+      case .atLeast: return value >= bound
+      }
     }
   }
 }

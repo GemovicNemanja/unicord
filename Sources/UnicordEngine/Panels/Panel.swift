@@ -95,7 +95,7 @@ public struct Panel: Sendable, Equatable {
     var selection = Selection(path: written["field"]?.string)
     if let filter = written["where"] {
       selection.filter = filter.string.flatMap(Predicate.init)
-      if selection.filter == nil { unsupported = true }
+      if selection.filter?.computable(rules) != true { unsupported = true }
     }
     streak = statWord == "streak"
     if let statWord, !streak, !records {
@@ -144,7 +144,7 @@ public struct Panel: Sendable, Equatable {
     case .check: .strip
     case .scale: .line
     case .other: .number
-    default: rules.stock || rules.reducer == .mean ? .line : .bars
+    default: rules.stock || (rules.periodReducer ?? rules.reducer) == .mean ? .line : .bars
     }
   }
 

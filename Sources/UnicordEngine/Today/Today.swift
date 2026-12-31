@@ -157,7 +157,9 @@ public enum TodayNumbers {
     let uncertain = Reduced(number: nil, uncertain: true)
     // A partitioned tracker judges each value apart unless the goal pools them or names some.
     let perPartition = rules.partition != nil && !version.pooled && version.partitions == nil
-    guard !version.unsupported, !perPartition else { return (uncertain, judged) }
+    guard !version.unsupported, !perPartition, version.filter?.computable(rules) != false else {
+      return (uncertain, judged)
+    }
     func kept(_ reading: Reading) -> Bool {
       if let filter = version.filter, !filter.holds(reading, rules) { return false }
       if let partitions = version.partitions, let name = rules.partition {
@@ -211,6 +213,12 @@ public enum TodayNumbers {
     }
     if days.count == 1 { return (reduced[0], judged) }
     let anyUncertain = reduced.contains { $0.uncertain }
+    if judged.periodReducer != nil {
+      // A pipeline combines the days' values by its period level.
+      let values = days.map { day in (byDay[day] ?? []).count { $0.number != nil } }
+      let number = judged.combine(zip(reduced, values).map { ($0.number, $1) })
+      return (Reduced(number: number, uncertain: anyUncertain), judged)
+    }
     switch judged.reducer {
     case .any?:
       let done = reduced.count { $0.number == 1 }
