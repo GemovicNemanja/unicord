@@ -236,7 +236,7 @@ extension History {
       let period = judge(goal, span)
       switch period.state {
       case .met: met = true
-      case .missed: met = false
+      case .missed, .partial: met = false
       case .open: met = false
       case .uncertain: return .uncertain
       case .notJudged: return .notJudged

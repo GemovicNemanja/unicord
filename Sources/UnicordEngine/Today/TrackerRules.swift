@@ -280,6 +280,8 @@ public struct GoalVersion: Sendable, Equatable {
   public var yearStart: MonthDay?
   /// What a day must meet to count for `measure: days`, nil for a day with an eligible entry.
   public var daysMeeting: DaysMeeting?
+  /// A closed period short of its target counts in part (`partial_credit`).
+  public var partialCredit: Bool
   /// Whether the version uses keys or a predicate this reader does not compute.
   public var unsupported: Bool
   /// The pace line's last day and its value on `from` (`by`, `start_value`), with the unit the
@@ -313,7 +315,8 @@ public struct GoalVersion: Sendable, Equatable {
     partitions = version["for"].map { $0.items?.compactMap(\.string) ?? [$0.string ?? ""] }
     weekStart = version["week_start"]?.string.flatMap { Weekday(word: $0) }
     yearStart = version["year_start"]?.string.flatMap { MonthDay($0) }
-    let extra = ["expr", "value_of", "partial_credit", "universe"]
+    partialCredit = version["partial_credit"]?.bool == true
+    let extra = ["expr", "value_of", "universe"]
     unsupported =
       extra.contains { version[$0] != nil } || measure == nil || measure == .slope
       || measure == .minGap

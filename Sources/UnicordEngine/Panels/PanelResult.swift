@@ -190,7 +190,7 @@ extension Formulas {
       closed: closed.count, withData: numbers.count,
       mean: numbers.isEmpty ? nil : numbers.reduce(0, +) / Double(numbers.count),
       met: closed.count { $0.goal == .met },
-      judged: closed.count { $0.goal == .met || $0.goal == .missed },
+      judged: closed.count { [.met, .partial, .missed].contains($0.goal) },
       highest: numbers.max(), first: values.compactMap { $0 }.first,
       last: values.compactMap { $0 }.last)
   }
