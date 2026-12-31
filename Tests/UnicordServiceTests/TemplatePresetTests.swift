@@ -218,6 +218,92 @@ import UnicordStore
     #expect(errors.isEmpty, "\(errors.map(\.code))")
   }
 
+  @Test func takesAReadingInTheUnitAndWayEachPresetGives() async throws {
+    let folders = try Folders()
+    defer { folders.remove() }
+    let library = try builtIn(folders)
+    let listed = await library.templates()
+    let vitals = listed.filter { $0.pack == "vitals" }
+    let base = "vitals/a-reading-each-day@1"
+    #expect(
+      vitals.map(\.id) == [
+        base, "\(base)#resting-heart-rate", "\(base)#body-temperature", "\(base)#blood-oxygen",
+        "\(base)#hrv",
+      ])
+    #expect(
+      vitals.first?.packTitle == "Vitals" && vitals.dropFirst().allSatisfy { $0.presetOf == base })
+    let presets: [(preset: String, title: String, unit: String)] = [
+      ("resting-heart-rate", "Resting heart rate", "bpm"),
+      ("body-temperature", "Body temperature", "degC"), ("blood-oxygen", "Blood oxygen", "%"),
+      ("hrv", "HRV", "ms"),
+    ]
+    for (number, item) in presets.enumerated() {
+      let slug = try await library.useTemplate(
+        "vitals/a-reading-each-day#\(item.preset)", params: [:])
+      #expect(slug == (number == 0 ? "a-reading-each-day" : "a-reading-each-day-\(number + 1)"))
+      let text = try folders.text("trackers/\(slug).md")
+      #expect(
+        text.contains("\ntemplate: \(base)\n") && text.contains("\ntitle: \"\(item.title)\"\n"))
+      #expect(text.contains("\nvalue: {kind: quantity, unit: \"\(item.unit)\"}\n"), "\(text)")
+      // Only the name and the unit change: a day counts by its first reading, with no goal.
+      #expect(text.contains("\naggregate: \"first\"\n") && !text.contains("goals:"), "\(text)")
+      #expect(!text.contains("note:"))
+    }
+    // Each preset's unit is one the registry knows, written as its ID: nothing to report at all.
+    let problems = await library.snapshot().problems
+    #expect(problems.isEmpty, "\(problems.map { "\($0.path) \($0.code)" })")
+  }
+
+  @Test func judgesAReadingByTheGoalAndDayChosen() async throws {
+    let folders = try Folders()
+    defer { folders.remove() }
+    let library = try builtIn(folders)
+    let template = "vitals/a-reading-each-day"
+    // Your own asks for a name and a unit; neither has a default.
+    await #expect(throws: LibraryError.invalidArguments("unit")) {
+      try await library.useTemplate(template, params: ["name": "Readings"])
+    }
+    // A direction is asked beside the goal, and without a goal it writes none.
+    _ = try await library.useTemplate(
+      template, params: ["name": "Readings", "unit": "kg", "direction": "at_least"])
+    let plain = try folders.text("trackers/a-reading-each-day.md")
+    #expect(
+      !plain.contains("goals:") && plain.contains("\nvalue: {kind: quantity, unit: \"kg\"}\n"))
+    let cases = [
+      ("at_most", "- {from: 2026-12-15, period: day, at_most: 60}"),
+      ("at_least", "- {from: 2026-12-15, period: day, at_least: 60}"),
+      ("near", "- {from: 2026-12-15, period: day, between: [\"= 60 - 2\", \"= 60 + 2\"]}"),
+    ]
+    for (number, item) in cases.enumerated() {
+      _ = try await library.useTemplate(
+        template,
+        params: [
+          "name": "Readings", "unit": "bpm", "goal": "60", "direction": item.0, "band": "2",
+          "day_counts": "max", "note": "true",
+        ])
+      let text = try folders.text("trackers/a-reading-each-day-\(number + 2).md")
+      #expect(text.contains("\n  target:\n    \(item.1)\nstreak"), "\(text)")
+      #expect(text.contains("\naggregate: \"max\"\n") && text.contains("  note: {kind: text"))
+    }
+    // The panels follow the goal and how a day counts: the goal on the 30-day line, and a total
+    // a week where the day is a total.
+    let goal = try BuiltInPanelTests.panels(
+      template, params: ["name": "R", "unit": "bpm", "goal": "60", "direction": "at_most"],
+      tracker: "r")
+    #expect(goal.count == 3 && goal[1].contains("goal: target") && goal[2].contains("7-day means"))
+    let total = try BuiltInPanelTests.panels(
+      template, params: ["name": "R", "unit": "steps", "day_counts": "sum"], tracker: "r")
+    #expect(total.count == 3 && !total[1].contains("goal:") && total[2].contains("Total a week"))
+    #expect(!total[2].contains("stat: mean"))
+    let summary = await library.templates().first { $0.id == "vitals/a-reading-each-day@1" }
+    let asked = Dictionary(
+      uniqueKeysWithValues: (summary?.params ?? []).map { ($0.name, $0.askIf) })
+    #expect(
+      asked["direction"] == .some(nil) && asked["band"] == "{{goal}} and {{direction}} == near")
+    let errors = await library.snapshot().problems.filter { $0.severity == .error }
+    #expect(errors.isEmpty, "\(errors.map(\.code))")
+  }
+
   @Test func offersAlcoholOptionsOnlyWhenAlcoholIsTracked() async throws {
     let folders = try Folders()
     defer { folders.remove() }
