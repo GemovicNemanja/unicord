@@ -5,7 +5,7 @@ name: medication
 title: Medication
 summary: One medicine, marked taken in one tap, with how many days you took it.
 icon: pill
-version: 3
+version: 4
 pack: health
 of: tracker
 params:
@@ -14,7 +14,7 @@ params:
 tracker:
   title: "{{medicine}}"
   icon: pill
-  color: red
+  color: pink
   sensitivity: sensitive
   value: {kind: check, labels: {done: taken, failed: missed}}
   fields:

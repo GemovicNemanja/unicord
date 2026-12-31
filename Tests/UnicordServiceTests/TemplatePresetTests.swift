@@ -35,7 +35,7 @@ import UnicordStore
     #expect(
       habits == [
         "habits/daily-habit@6", "habits/daily-habit@6#meditation", "habits/daily-habit@6#reading",
-        "habits/daily-habit@6#journal", "habits/quit-or-cut-down@4",
+        "habits/daily-habit@6#journal", "habits/quit-or-cut-down@5",
       ])
     let meditation = try #require(listed.first { $0.id.hasSuffix("#meditation") })
     #expect(meditation.name == "Meditation" && meditation.presetOf == "habits/daily-habit@6")
@@ -52,7 +52,7 @@ import UnicordStore
     #expect(taps["habits/daily-habit@6"] == ["Done"])
     #expect(taps["habits/daily-habit@6#meditation"] == ["Done · 10m"])
     #expect(taps["habits/daily-habit@6#reading"] == ["Done · 20"])
-    #expect(taps["health/water@3"] == ["Glass · 250 mL", "Bottle · 500 mL"])
+    #expect(taps["health/water@4"] == ["Glass · 250 mL", "Bottle · 500 mL"])
   }
 
   @Test func usesAPresetAsItsTemplateWithItsValues() async throws {
