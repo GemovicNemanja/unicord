@@ -54,8 +54,8 @@ public struct PanelResult: Sendable, Equatable {
     public var summary: Summary
   }
 
-  /// Where today's goal period should be by today (`PLAN.md` §6.5, Pace): its target times the
-  /// days elapsed, today counted, over its days.
+  /// Where today's goal period should be by today (`spec/engine/panels.md`, Pace): its target
+  /// times the days elapsed, today counted, over its days.
   public struct Pace: Sendable, Equatable {
     public var expected: Double
     /// The period's days elapsed, today counted, and all its days.
