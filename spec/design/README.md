@@ -24,6 +24,7 @@ One row per band, top to bottom. **P0** artboards are the ones the design gate a
 | Brand | The glyph, the wordmark, the app icons and the menu bar glyph | Decided by the owner before the gate; agents never restyle it | §9.1 |
 | Components | Controls and rows | P0, through the screens that use them | §9.1 |
 | Chart components, Chart states | The eight v1 charts at each size with every goal and data state | P0 | §9.1, §9.11 |
+| Charts page | The chart system: its rules in light and dark, the colour palette and hue map, each chart form's main in light and dark with its grid preview, and example menus and a window grid built from the mains. Where it and the chart bands differ, it wins | P0 | §9.1, §9.11 |
 | Menu | The busy menu, the menu before any tracker, the menu before any dashboard | P0 | §9.3, §9.4 |
 | Menu moments | Undo toasts, scale chips, keyboard focus, the dashboard switcher, a blurred sensitive tile, the stale-timer question, the index rebuilding | P0 | §9.4 |
 | Menu moments: menu bar icon states | Idle, needs you, a running timer, the opt-in progress fill, on light and dark menu bars | P1 | §9.2 |
@@ -51,6 +52,7 @@ One row per band, top to bottom. **P0** artboards are the ones the design gate a
 | Date | What was approved | In which design | How |
 |---|---|---|---|
 | 2026-12-17 | Every P0 artboard, in light and dark, as the canvas stood that day | Solid surfaces everywhere except the menu bar menu, whose panel and segmented switch are glass with a solid fallback; dark mode in the cooler blue-grey palette | The owner passed the design gate on the designs as a whole, without a band-by-band review, and expects tweaks while the app is built; each goes through the flow below |
+| 2026-12-31 | Chart system: 25 rules, palette and hue map, Charts page examples and mains | Every chart in one card, drawn in solid steps of ten hue families, in light and dark | The owner approved the chart system's rules and boards; the app adopts them through Keel's charts (`PLAN.md` §13.10) |
 
 An approved artboard is the reference a UI pull request's `make snapshots` images are compared with in review (`PLAN.md` §12.5). A later approval, such as the P1 review, adds its row here.
 
