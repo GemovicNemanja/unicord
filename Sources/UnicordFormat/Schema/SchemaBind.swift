@@ -54,9 +54,27 @@ enum SchemaBind {
       if type == "tracker" { rules.trackerKeys(frontmatter) }
       apply(rules.found)
     }
+    if type == "template" { apply(writesFindings(frontmatter)) }
     // Each example reads as a line of the new tracker's log; what it reports stays at the member.
     if type == "template" { findings += EntryLine.exampleFindings(frontmatter) }
     return (unique(findings), frontmatter.removing(removed), removed)
+  }
+
+  /// Where a template's `writes` is out of place: on a param that is not a choice with listed
+  /// options, on a list's `of`, or naming a word its options do not list
+  /// (`spec/format/template.md`, Params).
+  static func writesFindings(_ template: Value) -> [Finding] {
+    (template["params"]?.members ?? []).flatMap { param -> [Finding] in
+      let spec = param.value
+      let options = spec["kind"]?.string == "choice" ? spec["options"]?.items : nil
+      var wrong = spec.at(["of", "writes"]).map { [(["of", "writes"], $0.span)] } ?? []
+      if let writes = spec["writes"], options == nil { wrong.append((["writes"], writes.span)) }
+      for word in spec["writes"]?.members ?? []
+      where options?.contains(where: { $0.string == word.key }) == false {
+        wrong.append((["writes", word.key], word.span))
+      }
+      return wrong.map { Finding(code: .fieldType, pointer: ["params", param.key] + $0, span: $1) }
+    }
   }
 
   /// The value without what the findings leave out.
