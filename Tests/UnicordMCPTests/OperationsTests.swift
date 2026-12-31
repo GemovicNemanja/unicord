@@ -273,14 +273,14 @@ struct Unexpected: Error, CustomStringConvertible {
     #expect(
       await operations.templateUse("habits/daily-habit#journal", params: [:]).value
         == "daily-habit")
-    #expect(await operations.templateUse("health/water@3", params: [:]).value == "water")
+    #expect(await operations.templateUse("health/water@4", params: [:]).value == "water")
     let trackers = await operations.trackerList()
     try OperationsTests.validates(trackers.json)
     #expect(
       trackers.json.contains(
         #""schema":{"examples":["07:48 500 mL","12:30 250 mL drink=tea"],"timing":"point","value":{"kind":"quantity","name":"value","unit":"mL"}}"#
       ))
-    let hidden = await operations.templateUse("health/medication@3", params: ["medicine": "Iron"])
+    let hidden = await operations.templateUse("health/medication@4", params: ["medicine": "Iron"])
     try OperationsTests.validates(hidden.json)
     #expect(
       hidden.json.contains(#""hidden":true"#) && !hidden.json.contains("medication")

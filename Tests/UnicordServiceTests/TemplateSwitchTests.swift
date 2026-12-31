@@ -211,6 +211,60 @@ import UnicordStore
     #expect(errors.isEmpty, "\(errors.map(\.code))")
   }
 
+  @Test func digestionNamesItsTypesAndLogsThemAsChosen() async throws {
+    let folders = try Folders()
+    defer { folders.remove() }
+    let library = try builtIn(folders)
+    // Barebones: the seven types in plain words, one button each, and nothing else to fill in.
+    _ = try await library.useTemplate("body/digestion", params: [:])
+    let plain = try folders.text("trackers/digestion.md")
+    #expect(
+      plain.contains(
+        "labels: [\"hard lumps\", \"lumpy\", \"cracked\", \"smooth\", \"soft pieces\", "
+          + "\"mushy\", \"watery\"]"))
+    #expect(plain.contains("{id: type-7, label: \"7\", value: 7}"))
+    #expect(plain.contains("color: green") && !plain.contains("sensitivity"))
+    for field in ["urgency", "pain", "bloating", "ate", "blood", "note"] {
+      #expect(!plain.contains("\n  \(field): "), "\(field)")
+    }
+    #expect(!plain.contains("fields:") && plain.contains("polarity: neutral"))
+    // Its panels: times a day and the mix of types, and the two lines once pain and bloating
+    // are on.
+    let panels = { (params: [String: String]) in
+      try BuiltInPanelTests.panels("body/digestion", params: params, tracker: "digestion")
+    }
+    #expect(try panels([:]).count == 2)
+    #expect(try panels(["pain_and_bloating": "true"]).count == 4)
+    let tracker = try #require(await library.snapshot().trackers.first { $0.slug == "digestion" })
+    #expect(tracker.actions.map(\.label) == ["1", "2", "3", "4", "5", "6", "7"])
+    #expect(tracker.actions.allSatisfy { $0.oneTap })
+    // One list instead of buttons, renamed types, and every switch on.
+    _ = try await library.useTemplate(
+      "body/digestion",
+      params: [
+        "log_with": "list", "types": "one,two,three,four,five,six,\"seven and up\"",
+        "urgency": "true", "pain_and_bloating": "true", "what_you_ate": "true",
+        "foods": "beans,dairy", "blood": "true", "note": "true",
+      ])
+    let full = try folders.text("trackers/digestion-2.md")
+    #expect(!full.contains("actions:") && full.contains("\"seven and up\"]"))
+    #expect(full.contains("ate: {kind: choice, multiple: true, options: [\"beans\", \"dairy\"]"))
+    for field in ["urgency", "pain", "bloating", "blood", "note"] {
+      #expect(full.contains("\n  \(field): "), "\(field)")
+    }
+    let listed = try #require(
+      await library.snapshot().trackers.first { $0.slug == "digestion-2" })
+    #expect(listed.actions.isEmpty)
+    // The scale has seven points, so six names or eight are refused.
+    for refused in ["a,b,c,d,e,f", "a,b,c,d,e,f,g,h"] {
+      await #expect(throws: LibraryError.invalidArguments("types"), "\(refused)") {
+        try await library.useTemplate("body/digestion", params: ["types": refused])
+      }
+    }
+    let errors = await library.snapshot().problems.filter { $0.severity == .error }
+    #expect(errors.isEmpty, "\(errors.map(\.code))")
+  }
+
   @Test func caffeineAndAlcoholTrackWhatIsChosen() async throws {
     let folders = try Folders()
     defer { folders.remove() }

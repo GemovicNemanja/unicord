@@ -1,0 +1,39 @@
+{
+  "formatVersion": 1,
+  "description": "What the digestion template's examples give: template cases (spec/engine/fixtures.md, Template cases).",
+  "cases": [
+    {
+      "name": "times-a-day",
+      "covers": "PLAN.md 4.5, roles: the tracker reduces its value by count, so two entries make the day 2, and a day without one is missing, not zero",
+      "input": { "json": { "clock": { "now": "2026-12-17T09:00:00+01:00", "zone": "Europe/Belgrade" }, "examples": { "2026-12-16": [1, 2] } } },
+      "query": { "call": "series", "tracker": "digestion", "path": "value", "period": "day", "range": ["2026-12-16", "2026-12-17"] },
+      "expected": { "days": { "2026-12-16": 2, "2026-12-17": null } },
+      "variants": [
+        {
+          "name": "times-a-week",
+          "query": { "call": "series", "tracker": "digestion", "path": "value", "period": "week", "range": ["2026-12-14", "2026-12-20"] },
+          "expected": { "buckets": [{ "start": "2026-12-14", "end": "2026-12-20", "value": 2 }] }
+        }
+      ]
+    },
+    {
+      "name": "pain-and-bloating-each-on-its-own-scale",
+      "covers": "PLAN.md 4.5, roles: a scale field takes the mean of its day, apart from the count of the value",
+      "input": { "json": { "clock": { "now": "2026-12-17T09:00:00+01:00", "zone": "Europe/Belgrade" }, "params": { "urgency": true, "pain_and_bloating": true, "what_you_ate": true, "blood": true, "note": true }, "examples": { "2026-12-16": [1, 2, 3] } } },
+      "query": { "call": "series", "tracker": "digestion", "path": "bloating", "period": "day", "range": ["2026-12-16", "2026-12-17"] },
+      "expected": { "days": { "2026-12-16": 3, "2026-12-17": null } },
+      "variants": [
+        {
+          "name": "pain",
+          "query": { "call": "series", "tracker": "digestion", "path": "pain", "period": "day", "range": ["2026-12-16", "2026-12-16"] },
+          "expected": { "days": { "2026-12-16": 1 } }
+        },
+        {
+          "name": "three-times-that-day",
+          "query": { "call": "series", "tracker": "digestion", "path": "value", "period": "day", "range": ["2026-12-16", "2026-12-16"] },
+          "expected": { "days": { "2026-12-16": 3 } }
+        }
+      ]
+    }
+  ]
+}

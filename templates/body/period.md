@@ -5,7 +5,7 @@ name: period
 title: Period
 summary: The days of your period and how heavy each was, with your cycle length.
 icon: calendarDot
-version: 3
+version: 4
 pack: body
 of: tracker
 params:
@@ -13,7 +13,7 @@ params:
 tracker:
   title: Period
   icon: calendarDot
-  color: red
+  color: pink
   sensitivity: sensitive
   value: {kind: scale, min: 1, max: 4, labels: [spotting, light, medium, heavy], label: Flow}
   fields:

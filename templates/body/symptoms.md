@@ -5,7 +5,7 @@ name: symptoms
 title: Symptoms
 summary: Each symptom you name, rated from 0 to 10 when it comes, such as headache or pain.
 icon: bandage
-version: 3
+version: 4
 pack: body
 of: tracker
 params:
@@ -18,7 +18,7 @@ params:
 tracker:
   title: Symptoms
   icon: bandage
-  color: purple
+  color: teal
   sensitivity: sensitive
   value: {kind: scale, min: 0, max: 10, labels: {low: none, high: worst}}
   fields:

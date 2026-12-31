@@ -5,7 +5,7 @@ name: weight
 title: Weight
 summary: Your weight when you weigh in, with a smooth trend that one heavy morning barely moves.
 icon: scale
-version: 4
+version: 5
 pack: health
 of: tracker
 params:
@@ -22,7 +22,7 @@ ask_if:
 tracker:
   title: Weight
   icon: scale
-  color: gray
+  color: blue
   value: {kind: quantity, dimension: mass, unit: "{{unit}}"}
   fields:
     body_fat: {kind: quantity, dimension: dimensionless, label: Body fat %, only_if: "{{body_fat}}"}

@@ -1,6 +1,6 @@
 # Goals
 
-How a goal judges its periods (`PLAN.md` §6.5): which version judges a period, what a period still open says, the credit, targets written in a file's own units, and limits that taper. Every case is in `fixtures/goals.json`, except the first partial period's, which is [`defaults.md`](defaults.md)'s, and `measure: days`, which is [`schedules.md`](schedules.md)'s.
+How a goal judges its periods (`PLAN.md` §6.5): which version judges a period, what a period still open says, the credit, targets written in a file's own units, and limits that taper. Every case is in `fixtures/goals.json`, except the first partial period's, which is [`defaults.md`](defaults.md)'s, `measure: days`, which is [`schedules.md`](schedules.md)'s, and partial credit on a day metric, which is [`checklists.md`](checklists.md)'s.
 
 ## Periods and versions
 
@@ -21,7 +21,7 @@ A period without a value so far leaves the whole target, which is what an open `
 
 ## Credit
 
-Credit is always in [0, 1]: `min(1, x / T)` for `at_least`; 1 or `T / x` for `at_most`, and 0 when `T = 0` and `x > 0`; 1 inside a `between` range and the smaller-over-larger ratio of the value and the nearer bound outside it; `min(x, T) / max(x, T)` for `exactly`. A period without a value earns none. Cases: `at-most-counts-down-so-far`, `at-least-says-what-is-left`.
+Credit is always in [0, 1]: `min(1, x / T)` for `at_least`; 1 or `T / x` for `at_most`, and 0 when `T = 0` and `x > 0`; 1 inside a `between` range and the smaller-over-larger ratio of the value and the nearer bound outside it; `min(x, T) / max(x, T)` for `exactly`. A period without a value earns none. With `partial_credit: true`, a closed period whose credit is above 0 and below 1 is `partial`; without it, it is `missed`. A goal whose `field` names a day metric is judged by the metric's value on each day ([`checklists.md`](checklists.md)). Cases: `at-most-counts-down-so-far`, `at-least-says-what-is-left`, and `checklists.json`, `a-day-partly-done`.
 
 ## Targets in a file's own units
 
