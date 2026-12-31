@@ -1,5 +1,6 @@
 import KeelDesign
 import KeelDesignConfig
+import UnicordFormat
 
 /// The glyph a tracker, a template or a pack draws for the icon its file names: one of Keel's
 /// glyphs, named as Keel names it (`minusCircle`) or with its words joined by hyphens
@@ -20,20 +21,25 @@ enum TrackerGlyph {
     return KeelGlyph(rawValue: joined) ?? fallback
   }
 
-  /// The design's data hue for a colour the format names (`tracker.schema.json`, `color`): each of
-  /// its eight takes the design's nearest of eight. Nil for no colour or another word, so the mark
-  /// takes its hue by place.
+  /// The design's data hue for a colour the format names (`tracker.schema.json`, `color`): the name
+  /// reads as its hue family, a retired name included, and the family takes the design's nearest
+  /// data hue. Nil for no colour or another word, so the mark takes its hue by place.
   static func hue(_ color: String?) -> DataHue? {
-    switch color {
-    case "red": .pink
-    case "orange": .orange
-    case "yellow": .amber
-    case "green": .lime
-    case "teal": .teal
-    case "blue": .sky
-    case "purple": .violet
-    case "gray": .slate
-    default: nil
+    guard let color, let family = HueFamily.of(color) else { return nil }
+    return nearest(family)
+  }
+
+  /// The design's eight data hues are fewer than the format's ten families, so neighbouring
+  /// families share a hue, two to each, and a design that draws every family replaces this. Amber,
+  /// orange and slate take none: the design retires them, keeping orange for the part over a limit
+  /// and slate for the interface's grey.
+  static func nearest(_ family: HueFamily) -> DataHue {
+    switch family {
+    case .sky, .blue: .sky
+    case .indigo, .violet: .violet
+    case .pink, .fuchsia: .pink
+    case .teal, .cyan: .teal
+    case .green, .lime: .lime
     }
   }
 }

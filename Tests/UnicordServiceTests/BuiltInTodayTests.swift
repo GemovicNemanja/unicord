@@ -32,6 +32,9 @@ import UnicordStore
       template: "health/medication", params: ["medicine": "First medicine"], daysBack: [0, 0, 1]),
     Use(template: "health/caffeine-and-alcohol", params: [:], daysBack: [0, 0]),
     Use(
+      template: "health/steps", params: ["distance": "true", "active_minutes": "true"],
+      daysBack: [0, 0]),
+    Use(
       template: "body/symptoms",
       params: ["triggers": "true", "treatments": "true", "location": "true"], daysBack: [0, 0, 0]),
     Use(template: "body/period", params: [:], daysBack: [1, 0]),
@@ -42,6 +45,9 @@ import UnicordStore
         "what": "First habit", "cravings": "true", "money": "true", "cost_per_day": "8 EUR",
       ],
       daysBack: [1, 0]),
+    Use(
+      template: "vitals/a-reading-each-day",
+      params: ["name": "First reading", "unit": "bpm", "note": "true"], daysBack: [0, 0, 1]),
   ]
 
   /// Wednesday 16 December 2026, 22:30 in the test zone: the week opened on Monday.
@@ -138,6 +144,11 @@ import UnicordStore
     #expect(intake.goals[1].remaining?.number == 1 && intake.goals[1].value?.number == 1)
     #expect(intake.goals.map(\.comparator) == ["at_most", "at_most"])
 
+    // Steps: two readings today count the higher one, so 10230 meets the goal of 8000.
+    let steps = try #require(trackers["health/steps"])
+    #expect(steps.today?.text == "10230 steps" && steps.goal?.state == .met)
+    #expect(steps.goal?.target?.number == 8000 && steps.color == "green")
+
     // Daily habit: 2 of 7 days this week so far, the skipped day left out; a weekly streak that
     // has not closed a week yet.
     let habit = try #require(trackers["habits/daily-habit"])
@@ -163,6 +174,10 @@ import UnicordStore
     #expect(Self.metric("cycle_day", of: period) == "2")
     #expect(Self.metric("trend", of: weight) == "81.4 kg")
     #expect(Self.metric("last_caffeine", of: intake) == "08:10")
+
+    // A reading each day: today's first reading, in the unit given on use, with no goal.
+    let reading = try #require(trackers["vitals/a-reading-each-day"])
+    #expect(reading.today?.text == "58 bpm" && reading.goal == nil && reading.streak == nil)
   }
 
   /// A metric's value as the glance writes it, or why there is none.

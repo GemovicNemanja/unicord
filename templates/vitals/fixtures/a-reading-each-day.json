@@ -1,0 +1,78 @@
+{
+  "formatVersion": 1,
+  "description": "What the a-reading-each-day template's examples give: template cases (spec/engine/fixtures.md, Template cases).",
+  "cases": [
+    {
+      "name": "the-first-reading-of-the-day",
+      "covers": "PLAN.md 4.5, reducers: a day of 58 and then 61 counts by its first reading, 58, in the unit given on use",
+      "input": { "json": { "clock": { "now": "2026-12-17T09:00:00+01:00", "zone": "Europe/Belgrade" }, "params": { "name": "Resting heart rate", "unit": "bpm", "note": true }, "examples": { "2026-12-16": [1, 2] } } },
+      "query": { "call": "series", "tracker": "a-reading-each-day", "path": "value", "period": "day", "range": ["2026-12-16", "2026-12-17"] },
+      "expected": { "days": { "2026-12-16": { "q": 58, "unit": "bpm" }, "2026-12-17": null } },
+      "variants": [
+        {
+          "name": "the-last-reading",
+          "params": { "day_counts": "last" },
+          "expected": { "days": { "2026-12-16": { "q": 61, "unit": "bpm" }, "2026-12-17": null } }
+        },
+        {
+          "name": "the-highest-reading",
+          "params": { "day_counts": "max" },
+          "expected": { "days": { "2026-12-16": { "q": 61, "unit": "bpm" }, "2026-12-17": null } }
+        },
+        {
+          "name": "the-total",
+          "params": { "day_counts": "sum" },
+          "expected": { "days": { "2026-12-16": { "q": 119, "unit": "bpm" }, "2026-12-17": null } }
+        },
+        {
+          "name": "body-temperature-preset",
+          "params": { "name": "Body temperature", "unit": "degC" },
+          "expected": { "days": { "2026-12-16": { "q": 58, "unit": "degC" }, "2026-12-17": null } }
+        },
+        {
+          "name": "blood-oxygen-preset",
+          "params": { "name": "Blood oxygen", "unit": "%" },
+          "expected": { "days": { "2026-12-16": { "q": 58, "unit": "%" }, "2026-12-17": null } }
+        },
+        {
+          "name": "hrv-preset",
+          "params": { "name": "HRV", "unit": "ms" },
+          "expected": { "days": { "2026-12-16": { "q": 58, "unit": "ms" }, "2026-12-17": null } }
+        }
+      ]
+    },
+    {
+      "name": "a-goal-of-at-most",
+      "covers": "spec/engine/goals.md: a bare target is in the value's unit, and the closed day's first reading, 58 bpm, is at most 60 bpm",
+      "input": { "json": { "clock": { "now": "2026-12-17T09:00:00+01:00", "zone": "Europe/Belgrade" }, "params": { "name": "Resting heart rate", "unit": "bpm", "note": true, "goal": 60, "direction": "at_most" }, "examples": { "2026-12-16": [1, 2] } } },
+      "query": { "call": "goal", "tracker": "a-reading-each-day", "goal": "target", "range": ["2026-12-16", "2026-12-16"] },
+      "expected": { "periods": [{ "start": "2026-12-16", "end": "2026-12-16", "state": "met", "value": { "q": 58, "unit": "bpm" }, "target": { "q": 60, "unit": "bpm" } }] },
+      "variants": [
+        {
+          "name": "at-least-is-missed",
+          "params": { "direction": "at_least" },
+          "expected": { "periods": [{ "start": "2026-12-16", "end": "2026-12-16", "state": "missed", "value": { "q": 58, "unit": "bpm" }, "target": { "q": 60, "unit": "bpm" } }] }
+        },
+        {
+          "name": "near-within-its-range",
+          "params": { "direction": "near", "band": 2 },
+          "expected": { "periods": [{ "start": "2026-12-16", "end": "2026-12-16", "state": "met", "value": { "q": 58, "unit": "bpm" } }] }
+        }
+      ]
+    },
+    {
+      "name": "the-mean-of-the-week",
+      "covers": "spec/engine/panels.md, values: the week's mean is day-weighted over the days logged, (58 + 57) / 2, with 2 of its 3 days so far logged",
+      "input": { "json": { "clock": { "now": "2026-12-17T09:00:00+01:00", "zone": "Europe/Belgrade" }, "params": { "name": "Resting heart rate", "unit": "bpm", "note": true }, "examples": { "2026-12-14": [1], "2026-12-16": [3] } } },
+      "query": { "call": "series", "tracker": "a-reading-each-day", "path": "value", "period": "week", "stat": "mean", "range": ["2026-12-14", "2026-12-20"] },
+      "expected": { "buckets": [{ "start": "2026-12-14", "end": "2026-12-20", "state": "open", "value": { "q": 57.5, "unit": "bpm" }, "coverage": { "days": [2, 3] } }] }
+    },
+    {
+      "name": "days-in-a-row-with-a-reading",
+      "covers": "spec/engine/schedules.md, streak units: with the threshold any, each day with a reading is satisfied and today is open",
+      "input": { "json": { "clock": { "now": "2026-12-17T09:00:00+01:00", "zone": "Europe/Belgrade" }, "params": { "name": "Resting heart rate", "unit": "bpm", "show_streak": true }, "examples": { "2026-12-15": [3], "2026-12-16": [1] } } },
+      "query": { "call": "streak", "tracker": "a-reading-each-day" },
+      "expected": { "current": 2, "longest": 2, "units": { "2026-12-15": "satisfied", "2026-12-16": "satisfied", "2026-12-17": "open" } }
+    }
+  ]
+}
