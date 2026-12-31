@@ -163,6 +163,65 @@ import Testing
   }
 }
 
+/// An entry's row block read through its closing fence (`entries.md`, Rows) when an edit
+/// rewrites, removes or moves the entry, in the line ends of the file it moves to.
+struct EntryBlockEditTests {
+  static let head = "---\nx: 1\n---\n## 2026-12-14 Mon\n\n"
+
+  func editing(_ body: String, at number: Int = 6, to content: String? = nil)
+    -> (bytes: String, block: String)?
+  {
+    let bytes = Array((Self.head + body).utf8)
+    let range = "---\nx: 1\n---\n".utf8.count..<bytes.count
+    return LogBody.editing(entryAt: number, to: content, in: bytes, body: range).map {
+      (String(decoding: $0.bytes, as: UTF8.self), String(decoding: $0.block, as: UTF8.self))
+    }
+  }
+
+  @Test(arguments: [
+    // A blank line inside the fence, as a literal text of two paragraphs writes.
+    "  ```yaml\n  text: |\n    one\n\n    two\n  ```\n",
+    // A fence at indent 0.
+    "```yaml\ntext: kept\n```\n",
+    // Line ends of CRLF.
+    "  ```yaml\r\n  text: kept\r\n  ```\r\n",
+  ])
+  func aBlockGoesWholeWithItsEntry(block: String) throws {
+    let after = "- 22:00 1 ^b\n"
+    let removed = try #require(editing("- 21:00.. ^a\n" + block + after))
+    #expect(removed.block == block)
+    #expect(removed.bytes == Self.head + after)
+    let rewritten = try #require(editing("- 21:00.. ^a\n" + block + after, to: "21:00..22:00 ^a"))
+    #expect(rewritten.bytes == Self.head + "- 21:00..22:00 ^a\n" + block + after)
+  }
+
+  @Test func aBlockThatNeverClosesIsNeitherRemovedNorRewritten() {
+    let body = "- 21:00.. ^a\n  ```yaml\n  text: open\n- 22:00 1 ^b\n"
+    #expect(editing(body) == nil)
+    #expect(editing(body, to: "21:00..22:00 ^a") == nil)
+    // An entry without a block takes nothing under it.
+    #expect(editing("- 21:00.. ^a\n- 22:00 1 ^b\n")?.block == "")
+  }
+
+  @Test(arguments: [
+    ("  ```yaml\r\n  text: kept\r\n  ```\r\n", "", "\n"),
+    ("  ```yaml\n  text: kept\n  ```", "\r", "\r\n"),
+  ])
+  func aMovedBlockTakesTheLineEndsOfItsNewFile(block: String, cr: String, eol: String) throws {
+    let text = "---\(cr)\nx: 1\(cr)\n---\(cr)\n"
+    let bytes = Array(text.utf8)
+    let entry = try EntryLine.parse("21:00..22:00 ^01m9w80x1gc32nj3vjxvs95yam")
+    let out = LogBody.inserting(
+      entry, date: "2026-12-15", weekday: "Tue", rollover: 4 * 3600, to: bytes,
+      body: bytes.count..<bytes.count, block: Array(block.utf8),
+      written: "21:00..22:00  ^01m9w80x1gc32nj3vjxvs95yam")
+    #expect(
+      String(decoding: out, as: UTF8.self)
+        == text + "## 2026-12-15 Tue\(eol)\(eol)- 21:00..22:00  ^01m9w80x1gc32nj3vjxvs95yam\(eol)"
+        + "  ```yaml\(eol)  text: kept\(eol)  ```\(eol)")
+  }
+}
+
 /// A seeded generator, so ids minted in tests are the same on every run.
 struct SplitMix: RandomNumberGenerator {
   var state: UInt64

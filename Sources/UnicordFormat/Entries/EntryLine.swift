@@ -159,7 +159,8 @@ extension EntryLine {
   }
 
   /// The parts of a line: split at runs of spaces outside quotes and links; a note runs to the end.
-  static func tokens(_ text: Substring) throws(EntryLineError) -> [String] {
+  /// Each part is its characters as written.
+  public static func tokens(_ text: Substring) throws(EntryLineError) -> [String] {
     var parts: [String] = []
     var current = ""
     var index = text.startIndex

@@ -42,8 +42,11 @@ Each public type and operation is listed here, with the spec section it implemen
 - **`FolderLibrary`:** the library over a data folder and a local folder, with the built-in templates folder, the device's zone, a clock and a random source injected.
   It writes through `UnicordStore`'s managed write, only a line that binds to its tracker with no error (`EntryBind`), and lists every tracker file, a left-out one with its problems.
   `FolderLibrary.open(data:templates:environment:home:)` opens it for a process, with `localFolder(environment:home:)` (`spec/store/local.md`, The local folder).
-- **Session timers** (`spec/format/actions.md`, Derived actions; `spec/format/edits.md`, Sessions): a session tracker's actions are Start, or Stop while a timer of this device's own logs runs, which every declared start gives way to; `start: true` starts with its parts, `start: {max}` and `{switch}` are not one-tap.
-  Start writes `HH:MM..`; Stop, in one batch, writes the end (to the minute, or to the second within the start's minute), `updated=` and `ed=` when the menu did not create it, and under `day.attribute_to: end` moves a line stopped on a later logical day, with its block, under the stop day's heading in that month's log, the new place first; the heading it left stays.
+- **Session timers** (`spec/format/actions.md`, Derived actions; `spec/format/edits.md`, Sessions): a session tracker's actions are Start, or Stop while a timer of this device's own logs runs, which takes the id `stop` and every declared start gives way to; `start: true` starts with its parts.
+  `start: {max}` and `{switch}`, and every start of an `exclusive` tracker, are not one-tap. Start writes `HH:MM..`, refused under the lock when the log already holds a running session. An open span without an id, written by hand, runs too, named by its log and line.
+  Stop, in one batch, changes only the time, `updated=` and `ed=` (when the menu did not create the line) of the line as written; it binds only to check, refused for an error the running line did not have. The end is to the minute, or to the second within the start's minute.
+  Under `day.attribute_to: end` a line with an id stopped on a later logical day, of the log it sits in, moves with its whole row block under the stop day's heading in that period's log, the new place first; the heading it left stays.
+  The old line is removed only while its line and block are as moved; otherwise it stays and the stop reports `entry_duplicate_id`. A block that never closes is not moved.
 - **`MemoryLibrary`:** an in-memory library for previews and tests that writes nothing to disk.
 
 ## Internal patterns

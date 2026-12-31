@@ -200,7 +200,8 @@ final class TestClock: Sendable {
       running.actions.map(\.id) == ["stop"] && running.running?.elapsed(at: clock.read()) == 0)
     clock.set(Self.at("2026-12-20", 10, 0))
     let stopped = try await library.perform(action: "stop", tracker: "focus")
-    #expect(stopped.line.hasPrefix("09:15..10:00 updated=") && stopped.line.contains(" #deep ^"))
+    // The line as written keeps its order: the stamp goes after its tag.
+    #expect(stopped.line.hasPrefix("09:15..10:00 #deep updated=2026-12-20T09:00:00.000Z ^"))
   }
 
   @Test func anotherDevicesTimerIsThatDevicesToStop() async throws {

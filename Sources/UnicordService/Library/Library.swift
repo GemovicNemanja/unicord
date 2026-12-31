@@ -173,7 +173,7 @@ public struct TrackerToday: Sendable, Equatable, Codable, Identifiable {
 /// A session timer still running (`spec/format/entries.md`, Time): when it started, and when it
 /// asks whether it is still running (`timers.max_open_hours`, `spec/format/log.md`).
 public struct RunningTimer: Sendable, Equatable, Codable {
-  /// The entry's id.
+  /// The entry's id; for a line written by hand without one, its log and line number.
   public var id: String
   /// The start, in milliseconds since 1970.
   public var started: Int

@@ -118,17 +118,19 @@ public struct LogBody: Sendable {
   /// (`log.md`, The written layout; `edits.md`): after the last entry of the day whose time is not
   /// later than its own, an untimed entry before every timed one, and a new heading in date order.
   /// Clocks order from `rollover`, in seconds after midnight, the start of the log's days. A
-  /// moved entry brings `block`, the row block and indented lines it had, which go under it as
-  /// they were. Every byte already there stays where it was.
+  /// moved entry brings `block`, its row block, which goes under it in this file's line ends, and
+  /// `written`, its line's content as written, else its canonical text. Every byte already there
+  /// stays where it was.
   public static func inserting(
     _ entry: EntryLine, date: String, weekday: String, rollover: Int, to bytes: [UInt8],
-    body: Range<Int>, block: [UInt8] = []
+    body: Range<Int>, block: [UInt8] = [], written: String? = nil
   ) -> [UInt8] {
     let all = lines(bytes, in: body)
+    let text = written ?? entry.text
     let ends = bytes.indices.filter { bytes[$0] == UInt8(ascii: "\n") }
     let crlf = !ends.isEmpty && ends.allSatisfy { $0 > 0 && bytes[$0 - 1] == UInt8(ascii: "\r") }
     let eol: [UInt8] = crlf ? [0x0D, 0x0A] : [0x0A]
-    let line = Array(("- " + entry.text).utf8) + eol + held(block, eol)
+    let line = Array(("- " + text).utf8) + eol + held(block, eol)
     guard let start = all.firstIndex(where: { heading($0.text) == date }) else {
       // A new day goes before the first heading of a later date, else at the end.
       if let later = all.first(where: { heading($0.text).map { $0 > date } ?? false }) {
@@ -137,7 +139,7 @@ public struct LogBody: Sendable {
           + Array(bytes[later.span.lowerBound...])
       }
       return appending(
-        entry.text, date: date, weekday: weekday, to: bytes, body: body, block: block)
+        text, date: date, weekday: weekday, to: bytes, body: body, block: block)
     }
     let section = Array(all[(start + 1)...].prefix { !$0.text.hasPrefix("## ") })
     let own = order(entry.when, rollover: rollover)
@@ -162,14 +164,14 @@ public struct LogBody: Sendable {
       return Array(bytes[..<before.span.lowerBound]) + line
         + Array(bytes[before.span.lowerBound...])
     }
-    return appending(entry.text, date: date, weekday: weekday, to: bytes, body: body, block: block)
+    return appending(text, date: date, weekday: weekday, to: bytes, body: body, block: block)
   }
 
   /// The bytes of the log with the entry line at line `number` written as `content`, its row
   /// block and every other byte left as they were; or with `content` nil, without that line and
-  /// the row block and indented lines under it, whose heading stays even with nothing left under
-  /// it (`edits.md`). Each gives that block as it was, for a moved entry's new place; nil when no
-  /// entry line is there.
+  /// its row block, whose heading stays even with nothing left under it (`edits.md`). Each gives
+  /// that block as it was, for a moved entry's new place. Nil when no entry line is there, or when
+  /// its block never closes, so no edit leaves part of a block behind.
   public static func editing(
     entryAt number: Int, to content: String?, in bytes: [UInt8], body: Range<Int>
   ) -> (bytes: [UInt8], block: [UInt8])? {
@@ -177,16 +179,29 @@ public struct LogBody: Sendable {
     let index = all.firstIndex { $0.number == number }
     guard let index, all[index].text.hasPrefix("- ") else { return nil }
     let line = all[index]
-    let held = all[(index + 1)...].prefix { $0.text.first == " " && $0.text.contains { $0 != " " } }
-    let end = (held.last ?? line).end
+    var end = line.end
+    // A row block is a fence directly under the line, read through its closing fence as `parse`
+    // reads it, blank lines included (`entries.md`, Rows).
+    if let open = all.dropFirst(index + 1).first, open.indent <= 3,
+      open.text.drop(while: { $0 == " " }).hasPrefix("```")
+    {
+      let close = all.dropFirst(index + 2).first { $0.text.drop(while: { $0 == " " }) == "```" }
+      guard let close else { return nil }
+      end = close.end
+    }
     let block = Array(bytes[line.end..<end])
     let kept = content.map { Array(("- " + $0).utf8) + bytes[line.span.upperBound..<end] } ?? []
     return (Array(bytes[..<line.span.lowerBound]) + kept + bytes[end...], block)
   }
 
-  /// A moved block, ending in a line end.
+  /// A moved block in the line ends of the file it moves to, ending in one.
   private static func held(_ block: [UInt8], _ eol: [UInt8]) -> [UInt8] {
-    block.last.map { $0 == UInt8(ascii: "\n") } ?? true ? block : block + eol
+    var out: [UInt8] = []
+    for (index, byte) in block.enumerated() {
+      if byte == 0x0D, block.dropFirst(index + 1).first == 0x0A { continue }
+      out += byte == 0x0A ? eol : [byte]
+    }
+    return block.isEmpty || block.last == 0x0A ? out : out + eol
   }
 
   /// Where a time orders among a day's entries: untimed first, then by seconds after the rollover;

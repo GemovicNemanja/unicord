@@ -147,19 +147,23 @@ struct Action {
     let required = (tracker["fields"]?.members ?? []).filter { $0.value["required"]?.bool == true }
       .map(\.key)
     let stop = Action(id: "stop", label: "Stop", write: .stop)
+    // A start on an `exclusive` tracker also ends the running sessions of its group in the same
+    // batch (`edits.md`, Exclusive sessions), which this library does not write: not one-tap.
+    let exclusive = rules.session && tracker["exclusive"] != nil
     if let declared = tracker["actions"]?.items {
       guard rules.session, running else {
-        return declared.compactMap { declaredAction($0, required: required) }
+        return declared.compactMap { declaredAction($0, required: required, exclusive: exclusive) }
       }
-      // A running timer is stopped from the row that started it: each start gives way to Stop.
-      let kept = declared.filter { $0["start"] == nil }.compactMap {
-        declaredAction($0, required: required)
-      }
-      return kept.contains { $0.summary.id == stop.summary.id } ? kept : [stop] + kept
+      // A running timer is stopped from the row that started it: each start gives way to Stop,
+      // which comes first and takes the id `stop` over a declared action of that id.
+      return [stop]
+        + declared.filter { $0["start"] == nil && $0["id"]?.string != "stop" }.compactMap {
+          declaredAction($0, required: required, exclusive: exclusive)
+        }
     }
     if rules.session {
       guard !running else { return [stop] }
-      return required.isEmpty
+      return required.isEmpty && !exclusive
         ? [Action(id: "start", label: "Start", write: .start(""))]
         : [Action(id: "start", label: "Start", write: nil, starts: true)]
     }
@@ -205,7 +209,9 @@ struct Action {
     if case .line(let content) = write { content } else { nil }
   }
 
-  private static func declaredAction(_ action: Value, required: [String]) -> Action? {
+  private static func declaredAction(_ action: Value, required: [String], exclusive: Bool)
+    -> Action?
+  {
     guard let id = action["id"]?.string else { return nil }
     let label = action["label"]?.string ?? id
     let unsupported = ["repeat", "for", "entries", "toggle", "pending", "children"]
@@ -214,7 +220,7 @@ struct Action {
     // `start: true` starts a timer; a maximum or a switch needs what this library does not write.
     let start = action["start"]
     guard !unsupported.contains(where: { action[$0] != nil }), !missing,
-      start == nil || start?.bool == true
+      start == nil || (start?.bool == true && !exclusive)
     else {
       return Action(id: id, label: label, write: nil, starts: start != nil)
     }

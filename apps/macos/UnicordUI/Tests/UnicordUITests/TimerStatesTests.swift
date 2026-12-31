@@ -122,6 +122,37 @@ import UnicordService
     #expect(library.logged.map(\.tracker) == ["deep-work"])
   }
 
+  @Test func aSensitiveTrackersTimerNeverLightsTheHorn() async throws {
+    var heard: [Bool] = []
+    let model = MenuModel(
+      library: Self.library(running: 600, sensitive: true), now: { Self.now },
+      timeZone: TimeZone(identifier: "Europe/Belgrade") ?? .gmt,
+      locale: Locale(identifier: "en_GB"))
+    model.onTimers = { heard.append($0) }
+    await model.refresh()
+    #expect(model.timerRunning && !model.hornLit && heard == [false])
+    // Revealing its row tells the menu bar nothing either.
+    model.toggleReveal("deep-work")
+    #expect(!model.hornLit)
+  }
+
+  @Test func theRowsAreRetoldOnlyWhileATimerRuns() async throws {
+    let running = await model(Self.library(running: 600))
+    #expect(running.ticking == nil)
+    running.start()
+    await running.refresh()
+    #expect(running.ticking != nil)
+    running.stop()
+    #expect(running.ticking == nil)
+
+    let idle = await model(
+      MemoryLibrary(trackers: [TrackerToday(slug: "reading", name: "Reading", kind: .session)]))
+    idle.start()
+    await idle.refresh()
+    #expect(idle.ticking == nil)
+    idle.stop()
+  }
+
   @Test func theHornTurnsOneBandUpTheSpiralWhileATimerRuns() {
     var reduced = false
     let horn = HornTimer(reducesMotion: { reduced })

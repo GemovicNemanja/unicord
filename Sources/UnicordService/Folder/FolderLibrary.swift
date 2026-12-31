@@ -191,7 +191,8 @@ extension TrackerFile {
       entry.id.map { kept[$0]?.path == entry.path && kept[$0]?.line == entry.line } ?? true
     }
     open = open.filter { session in
-      kept[session.id].map { $0.path == session.path && $0.line == session.line } ?? false
+      guard let id = session.id else { return true }
+      return kept[id].map { $0.path == session.path && $0.line == session.line } ?? false
     }
     for entry in counted.sorted(by: { ($0.path, $0.line) < ($1.path, $1.line) }) {
       readings[entry.reading.day, default: []].append(entry.reading)
@@ -384,14 +385,15 @@ extension FolderLibrary {
           line.field("updated").flatMap(Self.milliseconds)
           ?? line.id.flatMap { ULID.milliseconds(of: $0) } ?? 0
         tracker.lines.append((line.id, rank, path, entry.line, reading))
-        // A timer started this very second has no span yet, and runs all the same.
-        if case .span(let start?, nil) = line.when, let id = line.id,
+        // A timer started this very second has no span yet, and runs all the same; so does one
+        // written by hand without an id, which is read and counted at once (`entries.md`, Ids).
+        if case .span(let start?, nil) = line.when,
           let started = Self.instant(start, under: date, boundary)
         {
           tracker.open.append(
             OpenSession(
-              id: id, path: path, line: entry.line, day: date, entry: line, started: started,
-              boundary: boundary))
+              id: line.id, path: path, line: entry.line, day: date, entry: line,
+              started: started, boundary: boundary))
         }
       }
     }
@@ -456,7 +458,7 @@ extension FolderLibrary {
     let frontmatter = tracker.frontmatter
     let running = tracker.running(on: device).map { session in
       RunningTimer(
-        id: session.id, started: session.started, staleAfter: tracker.maxOpenHours * 3600)
+        id: session.key, started: session.started, staleAfter: tracker.maxOpenHours * 3600)
     }
     var summary = TrackerToday(
       slug: tracker.slug, name: frontmatter["title"]?.string ?? tracker.slug,

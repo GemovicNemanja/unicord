@@ -57,7 +57,7 @@ import UnicordService
   /// The running timers the person said still run, by entry, asked about no more until the app
   /// quits.
   public private(set) var kept: Set<String> = []
-  /// Hears whether any timer runs after each read, so the menu bar icon shows it.
+  /// Hears after each read whether a timer the menu bar icon may show runs (`hornLit`).
   @ObservationIgnored public var onTimers: (@MainActor (Bool) -> Void)?
   /// The command that connects Claude Code to this app's CLI.
   public let connectCommand: String
@@ -67,7 +67,8 @@ import UnicordService
   @ObservationIgnored private let calendar: Calendar
   @ObservationIgnored private let locale: Locale
   @ObservationIgnored private var watching: Task<Void, Never>?
-  @ObservationIgnored private var ticking: Task<Void, Never>?
+  /// Tells the rows again every `retell` while the library is followed and a timer runs.
+  @ObservationIgnored var ticking: Task<Void, Never>?
   /// The trackers last read, whose running timers' words are told again as time passes.
   @ObservationIgnored private var trackers: [TrackerToday] = []
   /// How often a running timer's words are told again.
@@ -123,8 +124,12 @@ import UnicordService
   /// Whether anything waits in Needs you: a stale timer or a problem.
   public var needsYou: Bool { !staleTimers.isEmpty || !problems.isEmpty }
 
-  /// Whether a session timer runs on this Mac, which the menu bar icon shows.
+  /// Whether a session timer runs on this Mac.
   public var timerRunning: Bool { rows.contains { $0.running != nil } }
+
+  /// Whether the menu bar icon shows a timer running: never for a sensitive tracker's, which
+  /// would tell anyone who sees the menu bar that it runs (`PLAN.md` §7.4).
+  public var hornLit: Bool { rows.contains { $0.running != nil && !$0.sensitive } }
 
   /// The trackers still open today, in the library's order.
   public var openRows: [TrackerRow] { rows.filter { !$0.done } }
@@ -165,11 +170,21 @@ import UnicordService
         await self.refresh()
       }
     }
+  }
+
+  /// Ticks while the library is followed and a timer runs, and only then.
+  func tick() {
+    guard watching != nil, timerRunning else {
+      ticking?.cancel()
+      ticking = nil
+      return
+    }
+    guard ticking == nil else { return }
     ticking = Task { [weak self] in
       while !Task.isCancelled {
         try? await Task.sleep(for: Self.retell)
-        guard let self else { return }
-        if self.timerRunning { self.retell() }
+        guard let self, !Task.isCancelled else { return }
+        self.retell()
       }
     }
   }
@@ -195,7 +210,8 @@ import UnicordService
     let snapshot = await library.snapshot()
     trackers = snapshot.trackers
     retell()
-    onTimers?(timerRunning)
+    tick()
+    onTimers?(hornLit)
     dashboard = (await library.dashboards()).first.map { self.dashboard($0) }
     let folder = URL(filePath: snapshot.folder, directoryHint: .isDirectory)
     problems = snapshot.problems.enumerated().map { index, problem in

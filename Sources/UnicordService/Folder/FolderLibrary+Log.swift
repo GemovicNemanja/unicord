@@ -192,9 +192,13 @@ extension FolderLibrary {
             entry.when = .span(Self.stamp(minute, under: day, boundary), nil)
           }
           let body = read.body ?? bytes.count..<bytes.count
+          let entries = LogBody.parse(bytes, file: path, body: body).days.flatMap(\.entries)
+          // Decided again under the lock: a timer this log holds running is stopped first.
+          if starting, entries.contains(where: Self.runs) {
+            throw .invalid(path, [StopRefusal.running])
+          }
           let newest =
-            LogBody.parse(bytes, file: path, body: body).days.flatMap(\.entries)
-            .compactMap { try? $0.result.get().id }.compactMap(ULID.milliseconds)
+            entries.compactMap { try? $0.result.get().id }.compactMap(ULID.milliseconds)
             .filter { $0 <= now + 600_000 }.max() ?? 0
           let id = max(now, max(identity.highWaterMs, newest) + 1)
           entry.id = random { ULID.make(milliseconds: id, random: &$0) }
