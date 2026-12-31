@@ -32,6 +32,9 @@ import UnicordStore
       template: "health/medication", params: ["medicine": "First medicine"], daysBack: [0, 0, 1]),
     Use(template: "health/caffeine-and-alcohol", params: [:], daysBack: [0, 0]),
     Use(
+      template: "health/steps", params: ["distance": "true", "active_minutes": "true"],
+      daysBack: [0, 0]),
+    Use(
       template: "body/symptoms",
       params: ["triggers": "true", "treatments": "true", "location": "true"], daysBack: [0, 0, 0]),
     Use(template: "body/period", params: [:], daysBack: [1, 0]),
@@ -137,6 +140,11 @@ import UnicordStore
     #expect(intake.goals[0].remaining?.text == "305 mg" && intake.goals[0].value?.text == "95 mg")
     #expect(intake.goals[1].remaining?.number == 1 && intake.goals[1].value?.number == 1)
     #expect(intake.goals.map(\.comparator) == ["at_most", "at_most"])
+
+    // Steps: two readings today count the higher one, so 10230 meets the goal of 8000.
+    let steps = try #require(trackers["health/steps"])
+    #expect(steps.today?.text == "10230 steps" && steps.goal?.state == .met)
+    #expect(steps.goal?.target?.number == 8000 && steps.color == "green")
 
     // Daily habit: 2 of 7 days this week so far, the skipped day left out; a weekly streak that
     // has not closed a week yet.
