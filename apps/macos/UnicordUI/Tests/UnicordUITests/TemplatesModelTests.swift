@@ -246,7 +246,7 @@ import UnicordService
   @Test func presetsStartFromTheirTemplateAndAreNoCardsOfTheirOwn() async throws {
     let (model, root) = try await builtIn()
     defer { try? FileManager.default.removeItem(at: root) }
-    #expect(model.templates.count == 11 && model.countLine == "11 templates")
+    #expect(model.templates.count == 12 && model.countLine == "12 templates")
     #expect(model.presets.map(\.title) == ["Meditation", "Reading", "Journal"])
     let habit = try #require(model.templates.first { $0.title == "Daily habit" })
     #expect(model.presets.allSatisfy { $0.presetOf == habit.id && $0.place == habit.place })
