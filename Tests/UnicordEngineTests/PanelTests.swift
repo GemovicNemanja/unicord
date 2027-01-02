@@ -81,6 +81,16 @@ import UnicordFormat
     #expect(result.line != nil && result.cells.map(\.goal).contains(.missed))
   }
 
+  @Test func aPointTrackerSumsTheDurationItsEntriesWrite() throws {
+    let result = try Self.result(
+      "value: {kind: check}",
+      ["2026-12-15": ["07:10 done dur=10m", "21:30 done dur=15m"], "2026-12-16": ["07:10 done"]],
+      panel:
+        "{tracker: t, chart: bars, period: {rolling: \"2d\"}, bucket: day, field: dur, stat: sum}")
+    #expect(result.panel.drawn && result.panel.problems.isEmpty)
+    #expect(result.cells.map(\.bucket.value) == [1500, nil])
+  }
+
   @Test func aViewsTrendFollowsOnlyPanelsOfThePrimary() throws {
     let keys = """
       value: {kind: quantity, dimension: volume, unit: mL}

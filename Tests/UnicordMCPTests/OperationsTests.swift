@@ -268,8 +268,8 @@ struct Unexpected: Error, CustomStringConvertible {
       list.json.contains(
         #"{"ask_if":"{{goal_weight}}","default":"down","kind":"choice","label":"Toward it","name":"direction","options":["down","up","near"]}"#
       ))
-    #expect(list.json.contains(#""id":"habits/daily-habit@6#meditation","#))
-    #expect(list.json.contains(#""preset_of":"habits/daily-habit@6""#))
+    #expect(list.json.contains(#""id":"habits/daily-habit@7#meditation","#))
+    #expect(list.json.contains(#""preset_of":"habits/daily-habit@7""#))
     #expect(
       await operations.templateUse("habits/daily-habit#journal", params: [:]).value
         == "daily-habit")

@@ -33,25 +33,31 @@ import UnicordStore
     let listed = await (try builtIn(folders)).templates()
     let habits = listed.filter { $0.pack == "habits" }.map(\.id)
     #expect(
-      habits == [
-        "habits/daily-habit@6", "habits/daily-habit@6#meditation", "habits/daily-habit@6#reading",
-        "habits/daily-habit@6#journal", "habits/quit-or-cut-down@5",
-      ])
+      habits
+        == ["habits/daily-habit@7"]
+        + [
+          "meditation", "reading", "journal", "language-practice", "practise-an-instrument",
+          "study", "stretch", "brush-and-floss", "walk-the-dog", "tidy-up", "gratitude",
+          "weekly-review", "therapy-homework",
+        ].map { "habits/daily-habit@7#\($0)" } + ["habits/quit-or-cut-down@5"])
     let meditation = try #require(listed.first { $0.id.hasSuffix("#meditation") })
-    #expect(meditation.name == "Meditation" && meditation.presetOf == "habits/daily-habit@6")
+    #expect(meditation.name == "Meditation" && meditation.presetOf == "habits/daily-habit@7")
     func value(_ name: String) -> String? {
       meditation.params.first { $0.name == name }?.defaultValue
     }
-    #expect(value("name") == "Meditation" && value("measure") == "true")
-    #expect(value("measure_kind") == "minutes" && value("show_streak") == "false")
-    let kind = try #require(meditation.params.first { $0.name == "measure_kind" })
-    #expect(kind.askIf == "{{measure}}" && kind.optionLabels == ["Minutes", "A count"])
-    #expect(listed.first { $0.id == "habits/daily-habit@6" }?.presetOf == nil)
+    #expect(value("name") == "Meditation" && value("counts") == "minutes")
+    #expect(value("minutes") == "10m" && value("show_streak") == "false")
+    let minutes = try #require(meditation.params.first { $0.name == "minutes" })
+    #expect(minutes.askIf == "{{counts}} == minutes")
+    let counts = try #require(meditation.params.first { $0.name == "counts" })
+    #expect(counts.optionLabels == ["Done", "Times a day", "Minutes", "A count"])
+    #expect(listed.first { $0.id == "habits/daily-habit@7" }?.presetOf == nil)
     // What one tap logs follows the switches each starts with.
     let taps = Dictionary(uniqueKeysWithValues: listed.map { ($0.id, $0.presets) })
-    #expect(taps["habits/daily-habit@6"] == ["Done"])
-    #expect(taps["habits/daily-habit@6#meditation"] == ["Done · 10m"])
-    #expect(taps["habits/daily-habit@6#reading"] == ["Done · 20"])
+    #expect(taps["habits/daily-habit@7"] == ["Done", "Partly"])
+    #expect(taps["habits/daily-habit@7#brush-and-floss"] == ["Done once"])
+    #expect(taps["habits/daily-habit@7#meditation"] == ["Done · 10m"])
+    #expect(taps["habits/daily-habit@7#reading"] == ["Done · 20"])
     #expect(taps["health/water@5"] == ["Glass · 250 mL", "Bottle · 500 mL"])
   }
 
@@ -63,7 +69,7 @@ import UnicordStore
       try await library.useTemplate("habits/daily-habit#meditation", params: [:]) == "daily-habit")
     let text = try folders.text("trackers/daily-habit.md")
     #expect(
-      text.contains("\ntemplate: habits/daily-habit@6\n")
+      text.contains("\ntemplate: habits/daily-habit@7\n")
         && text.contains("\ntitle: \"Meditation\"\n"))
     #expect(text.contains("field: dur, at_least: \"10m\", partial_credit: true}]"))
     #expect(
@@ -71,7 +77,7 @@ import UnicordStore
     #expect(text.contains("streak: {enabled: false,") && !text.contains("cardinality"))
     // Its values are defaults: the person may still change them.
     _ = try await library.useTemplate(
-      "habits/daily-habit@6#meditation", params: ["name": "Sit", "minutes": "20m"])
+      "habits/daily-habit@7#meditation", params: ["name": "Sit", "minutes": "20m"])
     let changed = try folders.text("trackers/daily-habit-2.md")
     #expect(changed.contains("\ntitle: \"Sit\"\n") && changed.contains("at_least: \"20m\""))
     await #expect(throws: LibraryError.notFound("habits/daily-habit#running")) {
@@ -81,16 +87,16 @@ import UnicordStore
     #expect(errors.isEmpty, "\(errors.map(\.code))")
   }
 
-  @Test func asksAScheduleOnlyUnderItsSwitch() async throws {
+  @Test func asksAScheduleOnlyWhenItRepeatsOnSomeDays() async throws {
     let folders = try Folders()
     defer { folders.remove() }
     let library = try builtIn(folders)
-    // Without the switch the weekdays given are not asked, and the habit is due every day of
-    // the week, with a goal of seven days a week.
+    // Repeating every day, the weekdays given are not asked, and the habit is due every day,
+    // with a goal of seven days a week.
     _ = try await library.useTemplate(
       "habits/daily-habit", params: ["name": "Stretch", "weekdays": "mon"])
     let plain = try folders.text("trackers/daily-habit.md")
-    #expect(plain.contains("schedule:\n  - {from: 2026-12-15, count: 7, per: week}\n"))
+    #expect(plain.contains("schedule:\n  - {from: 2026-12-15, daily: true}\n"))
     #expect(plain.contains("{from: 2026-12-15, period: week, measure: days, at_least: 7}"))
     #expect(
       !plain.contains("partial_credit")
@@ -102,23 +108,23 @@ import UnicordStore
         "{from: 2026-12-15, weekdays: [\"mon\", \"fri\"]}"
       ),
       (["repeats": "every_few_days", "every_days": "3"], "{from: 2026-12-15, every_days: 3}"),
-      ([:], "{from: 2026-12-15, count: 3, per: week}"),
+      (["repeats": "days_a_week"], "{from: 2026-12-15, count: 3, per: week}"),
     ]
     for (number, item) in cases.enumerated() {
-      let params = item.params.merging(["name": "Walk", "schedule": "true", "skip_pause": "true"]) {
-        $1
-      }
+      let params = item.params.merging(["name": "Walk", "skip_pause": "true"]) { $1 }
       _ = try await library.useTemplate("habits/daily-habit", params: params)
       let text = try folders.text("trackers/daily-habit-\(number + 2).md")
       #expect(text.contains("schedule:\n  - \(item.line)\n"), "\(text)")
       #expect(text.contains("{id: skip, label: Skip today, value: skipped}"))
       // Only a number of days a week sets the weekly goal.
-      #expect(text.contains("measure: days, at_least: 3}") == item.params.isEmpty, "\(text)")
+      #expect(
+        text.contains("measure: days, at_least: 3}") == (item.params["repeats"] == "days_a_week"),
+        "\(text)")
     }
     await #expect(throws: LibraryError.invalidArguments("weekdays")) {
       try await library.useTemplate(
         "habits/daily-habit",
-        params: ["name": "Walk", "schedule": "true", "repeats": "weekdays", "weekdays": "monday"])
+        params: ["name": "Walk", "repeats": "weekdays", "weekdays": "monday"])
     }
   }
 

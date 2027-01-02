@@ -311,7 +311,7 @@ import UnicordService
         ]
       ),
       (
-        "habits/daily-habit", ["name": "Stretch", "schedule": "true", "days_per_week": "5"],
+        "habits/daily-habit", ["name": "Stretch", "repeats": "days_a_week", "days_per_week": "5"],
         // Three weeks met, two missed, two met, and two days of this week so far.
         [
           51, 50, 49, 48, 47, 44, 43, 42, 41, 40, 37, 36, 35, 34, 33, 16, 15, 14, 13, 12, 9, 8, 7,
