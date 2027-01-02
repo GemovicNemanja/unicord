@@ -196,7 +196,7 @@ import UnicordStore
     _ = try await library.useTemplate("body/symptoms", params: [:])
     #expect(
       try folders.text("trackers/symptoms.md").contains(
-        "symptom: {kind: choice, options: [\"headache\", \"fatigue\"], open: true"))
+        "symptom: {kind: choice, options: [\"headache\", \"back_pain\"], open: true"))
     _ = try await library.useTemplate(
       "body/symptoms", params: ["symptoms": "tinnitus, back_pain,\"dizzy\""])
     #expect(

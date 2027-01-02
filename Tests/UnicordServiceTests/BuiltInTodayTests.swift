@@ -45,7 +45,11 @@ import UnicordStore
       daysBack: [0, 0]),
     Use(
       template: "body/symptoms",
-      params: ["triggers": "true", "treatments": "true", "location": "true"], daysBack: [0, 0, 0]),
+      params: [
+        "location": "true", "feels": "true", "how_long": "true", "triggers": "true",
+        "treatments": "true", "crash_days": "true", "energy": "true",
+      ],
+      daysBack: [0, 0, 0, 1]),
     Use(template: "body/period", params: [:], daysBack: [1, 0]),
     Use(
       template: "body/digestion",

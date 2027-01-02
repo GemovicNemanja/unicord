@@ -485,6 +485,17 @@ import UnicordService
     }
   }
 
+  @Test func templatesSymptoms() async throws {
+    try await drawBuiltIn("templates-symptoms") { model in
+      model.togglePack("body")
+      model.open(named: "body/symptoms")
+      model.toggleMore()
+      await model.settle()
+      let presets = model.sheet.map { model.presets(of: $0.template) }
+      #expect(presets?.count == 6 && model.openSensitive)
+    }
+  }
+
   @Test func templatesHabitPreset() async throws {
     try await drawBuiltIn("templates-meditation") { model in
       model.togglePack("habits")

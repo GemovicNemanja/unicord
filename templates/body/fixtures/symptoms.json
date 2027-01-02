@@ -5,9 +5,39 @@
     {
       "name": "the-worst-of-a-day",
       "covers": "PLAN.md 4.5, roles: the tracker reduces its value by max within each symptom, so a headache of 6 and then 3 makes the day 6",
-      "input": { "json": { "clock": { "now": "2026-12-17T09:00:00+01:00", "zone": "Europe/Belgrade" }, "examples": { "2026-12-16": [1, 2] } } },
+      "input": { "json": { "clock": { "now": "2026-12-17T09:00:00+01:00", "zone": "Europe/Belgrade" }, "params": { "location": true, "feels": true, "how_long": true, "triggers": true, "treatments": true }, "examples": { "2026-12-16": [1, 2] } } },
       "query": { "call": "series", "tracker": "symptoms", "partition": "headache", "path": "value", "period": "day", "range": ["2026-12-16", "2026-12-17"] },
-      "expected": { "days": { "2026-12-16": 6, "2026-12-17": null } }
+      "expected": { "days": { "2026-12-16": 6, "2026-12-17": null } },
+      "variants": [
+        {
+          "name": "another-symptom-on-its-own",
+          "examples": { "2026-12-16": [1, 2, 3] },
+          "params": { "crash_days": true, "energy": true },
+          "query": { "call": "series", "tracker": "symptoms", "partition": "back_pain", "path": "value", "period": "day", "range": ["2026-12-16", "2026-12-16"] },
+          "expected": { "days": { "2026-12-16": 4 } }
+        }
+      ]
+    },
+    {
+      "name": "none-today-counts-as-logged",
+      "covers": "PLAN.md 5.5, Symptoms: None today writes 0 with no symptom, so its day is logged as 0 and counts among the days with data, while a day without a line stays missing; a week counts its days from the tracker's start, today only once it has data",
+      "input": { "json": { "clock": { "now": "2026-12-18T09:00:00+01:00", "zone": "Europe/Belgrade" }, "params": { "location": true, "feels": true, "how_long": true, "triggers": true }, "examples": { "2026-12-15": [1], "2026-12-16": [4] } } },
+      "query": { "call": "series", "tracker": "symptoms", "path": "value", "period": "day", "range": ["2026-12-15", "2026-12-17"] },
+      "expected": { "days": { "2026-12-15": 6, "2026-12-16": 0, "2026-12-17": null } },
+      "variants": [
+        {
+          "name": "the-week-so-far",
+          "query": { "call": "series", "tracker": "symptoms", "path": "value", "period": "week", "range": ["2026-12-14", "2026-12-20"] },
+          "expected": { "buckets": [{ "start": "2026-12-14", "end": "2026-12-20", "state": "open", "value": 6, "coverage": { "days": [2, 3] } }] }
+        }
+      ]
+    },
+    {
+      "name": "energy-of-a-day",
+      "covers": "PLAN.md 4.5, roles: energy is a scale field of its own, read apart from the symptom's rating",
+      "input": { "json": { "clock": { "now": "2026-12-17T09:00:00+01:00", "zone": "Europe/Belgrade" }, "params": { "location": true, "feels": true, "crash_days": true, "energy": true }, "examples": { "2026-12-16": [3] } } },
+      "query": { "call": "series", "tracker": "symptoms", "path": "energy", "period": "day", "range": ["2026-12-16", "2026-12-17"] },
+      "expected": { "days": { "2026-12-16": 3, "2026-12-17": null } }
     }
   ]
 }
