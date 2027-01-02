@@ -394,7 +394,8 @@ import UnicordService
       // A running timer keeps its row open, where its Stop is.
       hasGoal: goal != nil, done: goal?.state == .met && running == nil, place: place,
       actions: tracker.actions.filter(\.oneTap).map {
-        .init(id: $0.id, title: $0.label, starts: $0.timer == .start)
+        .init(
+          id: $0.id, title: UnitWords.amounts(in: $0.label), starts: $0.timer == .start)
       },
       sensitive: tracker.sensitive)
     row.running = running

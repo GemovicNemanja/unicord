@@ -133,7 +133,7 @@ import UnicordEngine
     let dashboards = await library.dashboards()
     #expect(dashboards.map(\.title) == ["My trackers"])
     let trackers = dashboards.first?.panels.map(\.tracker) ?? []
-    #expect(trackers == Array(repeating: water, count: 3) + Array(repeating: sleep, count: 5))
+    #expect(trackers == Array(repeating: water, count: 4) + Array(repeating: sleep, count: 5))
     // A session tracker's panels say so, and a scale's panel carries its range.
     let sleeps = dashboards.first?.panels.filter { $0.tracker == sleep } ?? []
     #expect(sleeps.allSatisfy(\.session) && sleeps.last?.scale == 1...5)
