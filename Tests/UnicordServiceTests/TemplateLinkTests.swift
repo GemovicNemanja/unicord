@@ -336,6 +336,40 @@ import UnicordStore
     Counts.
 
     """#,
+    "fourth": #"""
+    ---
+    unicord: 1
+    type: template
+    name: fourth
+    title: Fourth
+    version: 1
+    pack: test
+    of: tracker
+    tracker:
+      title: Fourth
+      value: {kind: count}
+      fields:
+        rating: {kind: scale, min: 1, max: 5}
+        load: {kind: quantity, unit: kg}
+        reach: {kind: quantity, unit: m}
+    examples:
+      - "- 1"
+      - "- 2"
+    panels:
+      - {chart: line, period: month, series: [value, {tracker: {template: test/second}, label: Second}]}
+      - chart: bars
+        series:
+          - rating
+          - tracker:
+              template: test/second
+            axis: right
+      - {chart: line, series: [value, {tracker: {template: test/second}, field: rating}]}
+      - {chart: line, series: [load, reach, {tracker: {template: test/second}}]}
+      - {chart: line, series: [value, {tracker: {template: test/fourth}}]}
+    ---
+    Counts.
+
+    """#,
   ]
 
   func pack(_ folders: Folders, _ names: [String]) throws -> FolderLibrary {
@@ -397,6 +431,61 @@ import UnicordStore
         == "third-2")
     let weekly = try folders.text("dashboards/weekly.md")
     #expect(weekly.hasSuffix("period: week\npanels:\n  - {tracker: third-2, chart: number}\n---\n"))
+  }
+
+  /// A series' link is written as the tracker made from the template it names, in flow and block
+  /// style, with the new tracker as the panel's; a series whose field its tracker lacks, scales
+  /// its series cannot share and a link to its own template each leave their panel out.
+  @Test func writesASeriesLinkAsTheTrackerMadeFromItsTemplate() async throws {
+    let folders = try Folders()
+    defer { folders.remove() }
+    let library = try pack(folders, ["second", "fourth"])
+    #expect(try await library.useTemplate("test/second", params: [:]) == "second")
+    #expect(try await use(library, "test/fourth") == "fourth")
+    let text = try folders.text("dashboards/my-trackers.md")
+    #expect(
+      text.contains(
+        "\npanels:\n"
+          + "  - {tracker: fourth, chart: line, period: month, series: [value, {tracker: second, "
+          + "label: Second}]}\n"
+          + "  - tracker: fourth\n    chart: bars\n    series:\n      - rating\n"
+          + "      - tracker: second\n        axis: right\n---\n"), "\(text)")
+    let errors = await library.snapshot().problems.filter { $0.severity == .error }
+    #expect(errors.isEmpty, "\(errors.map(\.code))")
+    let drawn = try #require(await library.dashboards().first { $0.name == "my-trackers" })
+    #expect(
+      drawn.panels.map { $0.series.map(\.tracker) } == [
+        ["fourth", "second"], ["fourth", "second"],
+      ])
+    #expect(drawn.panels.allSatisfy { $0.problems.isEmpty && $0.drawn })
+  }
+
+  /// Using the template a series links, after the one whose panel holds the link, offers that
+  /// panel drawing the newest tracker of each; using either alone offers neither.
+  @Test func eitherSideOffersASeriesLink() async throws {
+    let folders = try Folders()
+    defer { folders.remove() }
+    let library = try pack(folders, ["second", "fourth"])
+    #expect(try await use(library, "test/fourth") == "fourth")
+    #expect(try panels(folders).isEmpty)
+    #expect(try await use(library, "test/second") == "second")
+    #expect(
+      try panels(folders) == [
+        "{tracker: second, chart: number}",
+        "{tracker: fourth, chart: line, period: month, series: [value, {tracker: second, "
+          + "label: Second}]}",
+        "tracker: fourth",
+      ])
+    let text = try folders.text("dashboards/my-trackers.md")
+    #expect(text.hasSuffix("      - tracker: second\n        axis: right\n---\n"), "\(text)")
+    let errors = await library.snapshot().problems.filter { $0.severity == .error }
+    #expect(errors.isEmpty, "\(errors.map(\.code))")
+
+    let alone = try Folders()
+    defer { alone.remove() }
+    let other = try pack(alone, ["second", "fourth"])
+    #expect(try await use(other, "test/second") == "second")
+    #expect(try panels(alone) == ["{tracker: second, chart: number}"])
   }
 
   /// The newest tracker the folder keeps made from a template: the latest `created`, then the
