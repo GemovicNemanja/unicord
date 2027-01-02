@@ -68,10 +68,16 @@ import UnicordFormat
     #expect(goal.target?.unit == "mL")
     #expect(panels.count == 4, "\(panels.map(\.chart))")
 
-    // Today's ring: the pace of a day is its whole goal, and today stands 1000 mL behind it.
+    // Today's ring: at 22:30, 18.5 of the 24 hours since the 04:00 day start have passed, so the
+    // pace is that share of 2000 mL, and today's 1000 mL stands behind it.
     let ring = panels[0]
     #expect(ring.chart == "ring" && ring.value == 1000 && ring.show == ["pace"])
-    #expect(ring.pace == PanelToday.Pace(expected: 2000, elapsed: 1, days: 1, difference: -1000))
+    let share = 18.5 / 24
+    #expect(
+      ring.pace
+        == PanelToday.Pace(
+          expected: 2000 * share, elapsed: 1, days: 1, share: share,
+          difference: 1000 - 2000 * share))
 
     // The last 7 days, each day's total; Thursday holds none, Tuesday a logged zero.
     let week = panels[1].buckets.map(\.value)
@@ -118,10 +124,11 @@ import UnicordFormat
     let value = try #require(goal.value?.number)
     #expect(abs(value - 24.9) < 1e-9 && goal.state == .open)
 
+    // At 22:30 the pace is 18.5 of the day's 24 hours of 64 fl oz.
     let ring = panels[0]
     let pace = try #require(ring.pace)
-    #expect(pace.expected == 64 && pace.elapsed == 1 && pace.days == 1)
-    #expect(abs((pace.difference ?? 0) + 39.1) < 1e-9)
+    #expect(pace.expected == 64 * 18.5 / 24 && pace.elapsed == 1 && pace.days == 1)
+    #expect(abs((pace.difference ?? 0) - (24.9 - 64 * 18.5 / 24)) < 1e-9)
 
     // Tuesday's 1000 mL reads as 33.8 fl oz, short of the goal; Monday met it.
     let week = panels[1].buckets.suffix(3).map { $0.value.map { ($0 * 10).rounded() / 10 } }

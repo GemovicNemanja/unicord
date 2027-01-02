@@ -15,8 +15,6 @@ let templateCasesAheadOfCode: Set<String> = [
   "body/digestion/pain-and-bloating-each-on-its-own-scale",
   // Series of one partition.
   "body/symptoms/the-worst-of-a-day",
-  // A panel call: the pace of today's ring.
-  "health/water/pace-of-today",
   // A day metric reading a text field as the count of its present values.
   "mind/daily-questions/answers-written-in-a-day",
   // A series of a computed field.
@@ -374,9 +372,38 @@ struct TemplateRun {
       return try evaluate(formulas)
     case "today":
       return try today(formulas)
+    case "panel":
+      return try panel(formulas)
     default:
       return nil
     }
+  }
+
+  /// A `panel` call over the template's tracker, read as a dashboard's `panels` list writes it:
+  /// the codes it raises, whether it is drawn, and its pace.
+  func panel(_ formulas: Formulas) throws -> [String: JSONValue]? {
+    let text = try need(query["panel"]?.string)
+    let file = Array(
+      "---\nunicord: 1\ntype: dashboard\nid: \"00000000-0000-4000-8000-0000000000d0\"\nname: board\npanels:\n  - \(text)\n---\n"
+        .utf8)
+    let loaded = FileLoader.load(file, file: "dashboards/board.md")
+    guard loaded.diagnostics.isEmpty, let written = loaded.frontmatter?["panels"]?.items?.first
+    else { throw CaseError("the panel does not read: \(loaded.diagnostics.map(\.code))") }
+    let panel = Panel(written, dashboardPeriod: nil, rules: formulas.history.rules)
+    let result = formulas.panel(panel)
+    var answer: [String: JSONValue] = [
+      "problems": .array(panel.problems.map(JSONValue.string)), "drawn": .bool(panel.drawn),
+      "pace": .null,
+    ]
+    if let pace = result.pace {
+      answer["pace"] = .object([
+        "expected": .number(pace.expected),
+        "days": .array([.integer(pace.elapsed), .integer(pace.days)]),
+        "share": .number(pace.share),
+        "difference": pace.difference.map(JSONValue.number) ?? .null,
+      ])
+    }
+    return answer
   }
 
   /// An `evaluate` call at the day, period or `now` level: each formula's value, or no answer

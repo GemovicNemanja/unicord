@@ -58,10 +58,18 @@
     },
     {
       "name": "pace-of-today",
-      "covers": "panels.md, Pace: on today's ring a day's pace is its whole goal, and 750 mL stands 1250 mL behind it",
+      "covers": "panels.md, Pace: on today's ring a day's pace moves by the clock; at 18:00, 14 of the 24 hours since the 04:00 day start have passed, so 750 mL stands 416.667 mL behind 1166.67 mL, and 750 mL behind 1500 mL when the day starts at midnight",
       "input": { "json": { "clock": { "now": "2026-12-16T18:00:00+01:00", "zone": "Europe/Belgrade" }, "params": { "other_drinks": true, "caffeine": true }, "examples": { "2026-12-16": [1, 2] } } },
       "query": { "call": "panel", "tracker": "water", "panel": "{tracker: water, chart: ring, period: day, goal: daily, show: [pace]}" },
-      "expected": { "problems": [], "drawn": true, "pace": { "expected": 2000, "days": [1, 1], "difference": -1250 } }
+      "precision": 6,
+      "expected": { "problems": [], "drawn": true, "pace": { "expected": 1166.67, "days": [1, 1], "share": 0.583333, "difference": -416.667 } },
+      "variants": [
+        {
+          "name": "a-day-from-midnight",
+          "settings": { "time.day_starts_at": "00:00" },
+          "expected": { "pace": { "expected": 1500, "share": 0.75, "difference": -750 } }
+        }
+      ]
     },
     {
       "name": "days-a-week-at-the-goal",
