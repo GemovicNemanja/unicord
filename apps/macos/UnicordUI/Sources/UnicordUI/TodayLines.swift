@@ -135,10 +135,7 @@ struct TodayLines {
   }
 
   /// A goal's name as a title: its first letter capitalised, underscores read as spaces.
-  func title(_ name: String) -> String {
-    let words = name.replacing("_", with: " ")
-    return words.prefix(1).uppercased() + words.dropFirst()
-  }
+  func title(_ name: String) -> String { OptionWords.name(name) }
 
   /// A value as the locale writes it: a duration in hours and minutes, or a number with its unit;
   /// a value that is not a number reads as its own words.
@@ -152,7 +149,8 @@ struct TodayLines {
           .locale(locale))
     }
     // A unit stays on the line of its number.
-    return value.unit.map { self.number(number) + "\u{00A0}" + $0 } ?? self.number(number)
+    return value.unit.map { self.number(number) + "\u{00A0}" + UnitWords.word($0) }
+      ?? self.number(number)
   }
 
   /// A duration that may run to days, to the minute once it reaches one, as the locale writes
@@ -179,13 +177,14 @@ struct TodayLines {
   }
 
   /// A goal's state, the word first, for a goal whose numbers are not known: "Goal met · ≥ 8
-  /// glass / day".
+  /// glass / day", its units in words.
   static func goalWords(_ goal: GoalToday) -> String {
-    switch goal.state {
-    case .met: tr("Goal met · \(goal.label)")
-    case .open: goal.label
-    case .missed: tr("Missed · \(goal.label)")
-    case .uncertain: tr("No data · \(goal.label)")
+    let label = UnitWords.amounts(in: goal.label)
+    return switch goal.state {
+    case .met: tr("Goal met · \(label)")
+    case .open: label
+    case .missed: tr("Missed · \(label)")
+    case .uncertain: tr("No data · \(label)")
     }
   }
 }

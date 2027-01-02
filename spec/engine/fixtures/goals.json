@@ -192,7 +192,7 @@
       "input": {
         "json": {
           "clock": { "now": "2026-12-06T09:00:00+01:00", "zone": "Europe/Belgrade" },
-          "settings": { "time.week_starts_on": "mon" },
+          "settings": { "time.week_starts_on": "monday" },
           "trackers": {
             "amount": "value: {kind: count}\npolarity: limit\ncreated: 2026-12-01\ngoals:\n  limit:\n    - {from: 2026-12-01, period: day, at_most: 0, by: 2026-12-04, start_value: 10}\n"
           },

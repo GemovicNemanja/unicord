@@ -159,7 +159,7 @@ struct PanelWords {
 
   /// A tile's value in words with its unit, or nil when it is missing.
   func headline(_ panel: PanelToday) -> String? {
-    if let text = panel.text { return text.text }
+    if let text = panel.text { return UnitWords.amounts(in: text.text) }
     if let streak = panel.streak { return String(streak.current) }
     guard let value = panel.goal?.value ?? panel.value else { return nil }
     return amount(value, panel)
@@ -171,7 +171,8 @@ struct PanelWords {
     guard let value else { return MenuModel.missing }
     let lines = TodayLines(locale: locale)
     if panel.duration { return lines.amount(TodayValue(text: "", number: value, unit: "s")) }
-    return panel.unit.map { lines.number(value) + "\u{00A0}" + $0 } ?? lines.number(value)
+    return panel.unit.map { lines.number(value) + "\u{00A0}" + UnitWords.word($0) }
+      ?? lines.number(value)
   }
 
   // MARK: - Charts
@@ -220,7 +221,8 @@ struct PanelWords {
       guard let number = text.number, panel.duration || (text.unit != nil && text.unit != "s")
       else { return .number(value: text.text, unit: nil, caption: nil) }
       if panel.duration { return .number(value: lines.span(number), unit: nil, caption: nil) }
-      return .number(value: lines.number(number), unit: text.unit, caption: nil)
+      return .number(
+        value: lines.number(number), unit: text.unit.map(UnitWords.word), caption: nil)
     }
     if let streak = panel.streak {
       let best = streak.best > streak.current ? tr("best \(String(streak.best))") : nil
@@ -244,7 +246,8 @@ struct PanelWords {
     let soFar = open ? tr("so far") : nil
     if panel.duration { return .number(value: amount(value, panel), unit: nil, caption: soFar) }
     return .number(
-      value: lines.number(value), unit: panel.unit ?? (panel.countsDays ? tr("days") : nil),
+      value: lines.number(value),
+      unit: panel.unit.map(UnitWords.word) ?? (panel.countsDays ? tr("days") : nil),
       caption: soFar)
   }
 
@@ -292,7 +295,7 @@ struct PanelWords {
     }
     return .stacked(
       buckets: buckets,
-      groups: panel.groups.map { $0.name == "(none)" ? tr("Other") : $0.name })
+      groups: panel.groups.map { $0.name == "(none)" ? tr("Other") : OptionWords.name($0.name) })
   }
 
   func compared(_ panel: PanelToday) -> PanelCard.Content {
@@ -310,15 +313,17 @@ struct PanelWords {
     return .compared(buckets: buckets, series: [tr("Earlier"), tr("Now")])
   }
 
-  /// Days in weeks, the last `menuWeeks` of the span, Monday first: each a mark's shape or a step
-  /// of the value against the span's highest, gaps outlined.
+  /// Days in weeks, the last `menuWeeks` of the span, each week from the panel's week start: each
+  /// day a mark's shape or a step of the value against the span's highest, gaps outlined.
   func calendarGrid(_ panel: PanelToday) -> PanelCard.Content {
     let shown = Array(panel.buckets.suffix(Self.menuWeeks * 7))
     guard let first = shown.first.flatMap({ date($0.first) }) else {
       return .calendar(columns: [], rows: [], months: [])
     }
-    // The grid starts on the week's first day, the days before the span drawn as outside.
-    let lead = (calendar.component(.weekday, from: first) - calendar.firstWeekday + 7) % 7
+    // The grid starts on the week's first day, the days before the span drawn as outside. The
+    // service numbers weekdays from Monday, 1, and `Calendar` from Sunday, 1.
+    let weekStart = panel.weekStart % 7 + 1
+    let lead = (calendar.component(.weekday, from: first) - weekStart + 7) % 7
     let highest = shown.compactMap(\.value).max() ?? 0
     let cells =
       Array(
@@ -339,7 +344,7 @@ struct PanelWords {
       last = month
     }
     let symbols = calendar.veryShortWeekdaySymbols
-    let rows = (0..<7).map { symbols[(calendar.firstWeekday - 1 + $0) % 7] }
+    let rows = (0..<7).map { symbols[(weekStart - 1 + $0) % 7] }
     return .calendar(columns: columns, rows: rows, months: months)
   }
 

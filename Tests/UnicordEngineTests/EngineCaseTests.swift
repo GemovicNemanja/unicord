@@ -167,8 +167,10 @@ struct EngineRun {
   var settings: JudgementSettings {
     get throws {
       var settings = JudgementSettings()
+      // The setting's spelling, `monday`, not a file's `mon`, which the settings file refuses.
       if let word = setting("time.week_starts_on") {
-        settings.weekStartsOn = try need(Weekday(word: word), "a weekday: \(word)")
+        settings.weekStartsOn = try need(
+          Weekday.allCases.first { "\($0)" == word }, "a weekday as the setting writes it: \(word)")
       }
       if let value = setting("judgement.first_partial_period") {
         settings.firstPartialPeriod = try need(.init(rawValue: value), value)

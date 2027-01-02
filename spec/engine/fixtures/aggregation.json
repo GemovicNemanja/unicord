@@ -43,7 +43,7 @@
       "input": {
         "json": {
           "clock": { "now": "2026-12-21T09:00:00+01:00", "zone": "Europe/Belgrade" },
-          "settings": { "time.week_starts_on": "mon" },
+          "settings": { "time.week_starts_on": "monday" },
           "trackers": {
             "reading": "value: {kind: quantity, dimension: dimensionless}\naggregate:\n  value: {day: mean, period: mean, weight: entry}\ncreated: 2026-12-14\n"
           },
@@ -68,7 +68,7 @@
       "input": {
         "json": {
           "clock": { "now": "2026-12-21T09:00:00+01:00", "zone": "Europe/Belgrade" },
-          "settings": { "time.week_starts_on": "mon" },
+          "settings": { "time.week_starts_on": "monday" },
           "trackers": { "steps": "value: {kind: count}\naggregate:\n  value: {day: max, period: sum}\ngoals:\n  weekly:\n    - {from: 2026-10-01, period: week, at_least: 20000}\n" },
           "logs": { "steps": { "2026-12-14": ["08:00 3000", "20:00 9000"], "2026-12-15": ["21:00 6000"], "2026-12-17": ["12:00 4000", "18:00 2500"] } }
         }
@@ -156,7 +156,7 @@
       "input": {
         "json": {
           "clock": { "now": "2026-12-17T09:00:00+01:00", "zone": "Europe/Belgrade" },
-          "settings": { "time.week_starts_on": "mon" },
+          "settings": { "time.week_starts_on": "monday" },
           "trackers": {
             "session": "timing: session\nfields:\n  dist: {kind: quantity, unit: km, aggregate: sum}\n  effort: {kind: scale, min: 1, max: 10, aggregate: mean}\nday: {attribute_to: split}\ncreated: 2026-12-14\n"
           },
@@ -196,7 +196,7 @@
       "input": {
         "json": {
           "clock": { "now": "2026-12-21T09:00:00+01:00", "zone": "Europe/Belgrade" },
-          "settings": { "time.week_starts_on": "mon" },
+          "settings": { "time.week_starts_on": "monday" },
           "collections": {
             "boxes": { "definition": "fields:\n  every: {kind: count}\n", "items": { "a": "every: 3\n", "b": "every: 7\n" } }
           },
@@ -222,7 +222,7 @@
       "input": {
         "json": {
           "clock": { "now": "2026-12-21T09:00:00+01:00", "zone": "Europe/Belgrade" },
-          "settings": { "time.week_starts_on": "mon" },
+          "settings": { "time.week_starts_on": "monday" },
           "trackers": {
             "teams": "value: {kind: count}\nfields:\n  tries: {kind: count}\n  team: {kind: choice, options: [red, blue, green]}\npartition_by: team\nmetrics:\n  rate: {formula: \"sum(value) / sum(tries)\"}\ncreated: 2026-12-14\n"
           },
