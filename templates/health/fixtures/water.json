@@ -25,12 +25,13 @@
         },
         {
           "name": "a-missed-day-breaks-the-streak",
+          "params": { "show_streak": true },
           "query": { "call": "streak", "tracker": "water" },
           "expected": { "current": 0, "longest": 0, "units": { "2026-12-16": "missed", "2026-12-17": "open" } }
         },
         {
           "name": "a-met-day-starts-the-streak",
-          "params": { "daily_goal": 750 },
+          "params": { "daily_goal": 750, "show_streak": true },
           "query": { "call": "streak", "tracker": "water" },
           "expected": { "current": 1, "longest": 1, "units": { "2026-12-16": "satisfied", "2026-12-17": "open" } }
         }

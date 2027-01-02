@@ -32,11 +32,10 @@ Each public type and operation is listed here, with the spec section it implemen
   A chart of several holds each `Series` (its tracker's title and colour, label, chart, scale, unit, buckets, trend, comparison and summary), read by its own tracker over the panel's days, and is sensitive when any of its trackers is; `show: [pace]` gives a `Pace`.
 - **A template's panels** (`spec/format/template.md`, `panels`; `PLAN.md` §5.7): `useTemplate(_:params:panels:)` takes a `PanelsTarget` (`none`, `dashboard(name)` or `create(title:)`) and, in the same batch as the tracker, appends the template's settled `panels` to that dashboard or writes a new one; a dashboard whose `panels` is a flow list is left unchanged.
   The two-argument `useTemplate`, which MCP's `template_use` calls, writes none. `TemplateSummary.panels` counts the panels a use brings: the template's own, and the linked panels other templates offer it in the folder now.
-- **Links to other templates** (`spec/format/template.md`, Links to other templates): a use with a `PanelsTarget` writes each `{template: <pack>/<name>}` in a panel's `trackers` as the newest tracker the folder keeps made from that template (latest `created`, then first by name), the new tracker first of `trackers`.
+- **Links to other templates** (`spec/format/template.md`, Links to other templates): a use with a `PanelsTarget` writes each `{template: <pack>/<name>}` in a panel's `trackers`, and each one a series writes as its `tracker`, as the newest tracker the folder keeps made from that template (latest `created`, then first by name), the new tracker first of `trackers` or the panel's `tracker`.
   It passes over an archived tracker (`true` or a date) and, as the safer reading, one in `local.nosync/`, with `sync: false` or sensitive, since the dashboard syncs.
   It also writes the panels of every other built-in tracker template, bound by its defaults, that link the one used, when a tracker made from it exists.
-  A panel is left out when a link holds `@`, names no tracker template or its own, or finds no tracker, or when the engine's `Panel`, under the target dashboard's `period`, finds a `field`, `goal` or `bucket` that does not agree with a tracker of its `trackers`.
-  A series' `tracker` is left as written.
+  A panel is left out when a link holds `@`, names no tracker template or its own, or finds no tracker, or when the engine's `Panel`, under the target dashboard's `period`, finds a `field`, `goal` or `bucket` that does not agree with a tracker of its `trackers`, a series whose path its own tracker does not hold, or scales the series cannot share (`panel_axis_mismatch`).
 - **`TemplateCondition`** (`spec/format/template.md`, Switches): terms joined by `and` and `or`, `and` binding more tightly; `name` is its first term's param, under which the Templates window nests the param it asks, and `names` every param it names.
 - **`FolderLibrary`:** the library over a data folder and a local folder, with the built-in templates folder, the device's zone, a clock and a random source injected.
   It writes through `UnicordStore`'s managed write, only a line that binds to its tracker with no error (`EntryBind`), and lists every tracker file, a left-out one with its problems.
@@ -67,6 +66,9 @@ Each public type and operation is listed here, with the spec section it implemen
 - Tests in `Tests/UnicordServiceTests/` run every operation at every access level against disposable folders.
 - `SettingsSpecTests` reads `spec/settings` in place through `KeelFixtures`, whose `JSONValue` it compares: the template and the schema must agree with the catalogue, and every key must name a test that exists or wait in its `settingsKeysAheadOfCode` list. The pull request that honours a key takes it out of the list.
 - Every item of the protected list has a case from MCP, a hand edit and the settings file.
+- `TemplateCaseTests` runs every case and variant of each built-in template's manifest, `templates/<pack>/fixtures/<name>.json`, read in place through `KeelFixtures` (`spec/engine/fixtures.md`, Template cases).
+  Each uses the template in a disposable folder, its examples written into a log under their headings, and the folder read as the app reads it.
+  Every tracker template has a manifest, and a case the code does not compute yet waits in `templateCasesAheadOfCode`, each of which must exist and still fail.
 
 ## Gotchas
 
