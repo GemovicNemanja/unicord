@@ -28,22 +28,26 @@ public struct TemplatePreview: Sendable, Equatable {
   public var sensitive: Bool { trackers.contains(where: \.sensitive) }
 }
 
-/// Computes previews in a disposable folder under the temporary directory, removed before it
+/// Computes previews in a disposable folder under `scratch`, removed before it
 /// returns: the template used through the library, its example lines logged on earlier days with
 /// gaps, and the folder read as of now. It never opens the person's data folder.
 public struct TemplatePreviewer: Sendable {
   let templates: URL?
   let zone: TimeZone
   let now: @Sendable () -> Date
+  let scratch: URL
 
-  /// A previewer over the packs in `templates`, reading days in `zone` as of `now`.
+  /// A previewer over the packs in `templates`, reading days in `zone` as of `now`, with its
+  /// disposable folders under `scratch`.
   public init(
     templates: URL?, zone: TimeZone = .autoupdatingCurrent,
-    now: @escaping @Sendable () -> Date = { Date() }
+    now: @escaping @Sendable () -> Date = { Date() },
+    scratch: URL = FileManager.default.temporaryDirectory
   ) {
     self.templates = templates
     self.zone = zone
     self.now = now
+    self.scratch = scratch
   }
 
   /// The days back with no entry, so a chart shows its gaps.
@@ -62,7 +66,7 @@ public struct TemplatePreviewer: Sendable {
   /// the request was cancelled.
   public func preview(_ request: PreviewRequest) async -> TemplatePreview? {
     let files = FileManager.default
-    let root = files.temporaryDirectory.appending(
+    let root = scratch.appending(
       path: "unicord-preview-\(UUID())", directoryHint: .isDirectory)
     defer { try? files.removeItem(at: root) }
     let clock = Clock()
