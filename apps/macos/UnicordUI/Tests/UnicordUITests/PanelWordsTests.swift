@@ -172,6 +172,16 @@ import UnicordService
     #expect(cells.contains { $0.state == .done } && cells.contains { $0.state == .noEntry })
     #expect(cells.contains { $0.state == .ahead } && cells.contains { $0.isOpen })
     #expect(months.map(\.text).contains("Dec"))
+    #expect(columns[1].first?.spokenLabel.hasPrefix("Monday") == true)
+
+    // Its weeks start on the panel's week start, not the locale's first weekday.
+    panel.weekStart = 7
+    guard case .calendar(let sunday, let sundayRows, _) = words.calendarGrid(panel) else {
+      Issue.record("not a calendar")
+      return
+    }
+    #expect(sundayRows.first == "S" && sundayRows[1] == "M" && sundayRows.count == 7)
+    #expect(sunday.dropFirst().allSatisfy { $0.first?.spokenLabel.hasPrefix("Sunday") == true })
   }
 
   @Test func theMenuDrawsTheFirstDashboardsMenuPanelsAndKeepsSensitiveOnesApart() async {

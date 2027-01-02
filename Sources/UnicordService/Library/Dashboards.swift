@@ -254,6 +254,8 @@ public struct PanelToday: Sendable, Equatable, Codable {
   /// The bucket's period, nil when the whole span is one value.
   public var bucket: String?
   public var buckets: [Bucket] = []
+  /// The first day of its weeks, as an ISO weekday: 1 for Monday to 7 for Sunday.
+  public var weekStart = 1
   /// The whole span as one value, with its coverage; `uncertain` when it is not computed.
   public var value: Double?
   public var daysWithData = 0

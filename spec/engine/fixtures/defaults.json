@@ -29,7 +29,7 @@
       "input": {
         "json": {
           "clock": { "now": "2026-12-28T09:00:00+01:00", "zone": "Europe/Belgrade" },
-          "settings": { "time.week_starts_on": "mon" },
+          "settings": { "time.week_starts_on": "monday" },
           "trackers": {
             "practice": "value: {kind: check}\ncreated: 2026-12-01\ngoals:\n  weekly:\n    - {from: 2026-12-16, period: week, measure: entries, at_least: 3}\n"
           },
@@ -94,7 +94,7 @@
       "input": {
         "json": {
           "clock": { "now": "2026-12-21T09:00:00+01:00", "zone": "Europe/Belgrade" },
-          "settings": { "time.week_starts_on": "mon" },
+          "settings": { "time.week_starts_on": "monday" },
           "trackers": {
             "practice": "value: {kind: count}\ncreated: 2026-12-01\ngoals:\n  active-days:\n    - {from: 2026-12-01, period: week, measure: days, days_meeting: \"= value >= 1\", at_least: 5}\n"
           },
