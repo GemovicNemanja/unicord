@@ -72,6 +72,7 @@ extension FolderLibrary {
       panel.scale = low...high
     }
     panel.buckets = result.cells.map(Self.bucket)
+    panel.weekStart = result.weekStart.rawValue
     panel.value = result.whole.value
     (panel.daysWithData, panel.daysCounted) = (result.whole.daysWithData, result.whole.days)
     panel.uncertain = result.whole.uncertain || result.metric == .uncertain
