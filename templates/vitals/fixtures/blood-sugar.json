@@ -1,0 +1,48 @@
+{
+  "formatVersion": 1,
+  "description": "What the blood-sugar template's examples give: template cases (spec/engine/fixtures.md, Template cases).",
+  "cases": [
+    {
+      "name": "the-mean-of-the-day",
+      "covers": "PLAN.md 4.5, reducers: a day of 96 and then 132 counts as their mean, 114, in the unit the choice writes",
+      "input": { "json": { "clock": { "now": "2026-12-17T09:00:00+01:00", "zone": "Europe/Belgrade" }, "params": { "carbs": true, "insulin": true, "activity": true, "note": true }, "examples": { "2026-12-16": [1, 2] } } },
+      "query": { "call": "series", "tracker": "blood-sugar", "path": "value", "period": "day", "range": ["2026-12-16", "2026-12-17"] },
+      "expected": { "days": { "2026-12-16": { "q": 114, "unit": "mg/dL" }, "2026-12-17": null } },
+      "variants": [
+        {
+          "name": "in-mmol-per-litre",
+          "params": { "unit": "mmol_l" },
+          "expected": { "days": { "2026-12-16": { "q": 114, "unit": "mmol/L" }, "2026-12-17": null } }
+        }
+      ]
+    },
+    {
+      "name": "a-range-of-your-own",
+      "covers": "spec/engine/goals.md: the range the person chose is in the value's unit, and the closed day's mean, 114 mg/dL, is within 50 to 125",
+      "input": { "json": { "clock": { "now": "2026-12-17T09:00:00+01:00", "zone": "Europe/Belgrade" }, "params": { "carbs": true, "insulin": true, "activity": true, "note": true, "my_range": true, "range_low": 50, "range_high": 125 }, "examples": { "2026-12-16": [1, 2] } } },
+      "query": { "call": "goal", "tracker": "blood-sugar", "goal": "range", "range": ["2026-12-16", "2026-12-16"] },
+      "expected": { "periods": [{ "start": "2026-12-16", "end": "2026-12-16", "state": "met", "value": { "q": 114, "unit": "mg/dL" } }] },
+      "variants": [
+        {
+          "name": "above-a-lower-range",
+          "params": { "range_high": 105 },
+          "expected": { "periods": [{ "start": "2026-12-16", "end": "2026-12-16", "state": "missed", "value": { "q": 114, "unit": "mg/dL" } }] }
+        }
+      ]
+    },
+    {
+      "name": "the-mean-of-the-week",
+      "covers": "spec/engine/aggregation.md, weighting: the week's mean weighs each reading once, (96 + 132 + 96) / 3, as the pipeline's weight: entry says, with 2 of its 3 days so far logged",
+      "input": { "json": { "clock": { "now": "2026-12-17T09:00:00+01:00", "zone": "Europe/Belgrade" }, "params": { "carbs": true, "insulin": true, "activity": true, "note": true }, "examples": { "2026-12-14": [1, 2], "2026-12-16": [1] } } },
+      "query": { "call": "series", "tracker": "blood-sugar", "path": "value", "period": "week", "range": ["2026-12-14", "2026-12-20"] },
+      "expected": { "buckets": [{ "start": "2026-12-14", "end": "2026-12-20", "state": "open", "value": { "q": 108, "unit": "mg/dL" }, "coverage": { "days": [2, 3] } }] }
+    },
+    {
+      "name": "days-in-a-row-with-a-reading",
+      "covers": "spec/engine/schedules.md, streak units: with the threshold any, each day with a reading is satisfied and today is open",
+      "input": { "json": { "clock": { "now": "2026-12-17T09:00:00+01:00", "zone": "Europe/Belgrade" }, "params": { "show_streak": true }, "examples": { "2026-12-15": [3], "2026-12-16": [1] } } },
+      "query": { "call": "streak", "tracker": "blood-sugar" },
+      "expected": { "current": 2, "longest": 2, "units": { "2026-12-15": "satisfied", "2026-12-16": "satisfied", "2026-12-17": "open" } }
+    }
+  ]
+}
