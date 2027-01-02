@@ -96,6 +96,21 @@ import UnicordFormat
     #expect(history.daysMet(goal)?.met == 1 && history.daysMet(goal)?.judged == 2)
   }
 
+  @Test func todaysGoalOnAMetricTakesTheClockItIsGiven() throws {
+    let rules = try TodayNumbersTests.rules(Self.list)
+    let readings = try TodayNumbersTests.readings(Self.days, rules)
+    let today = TodayNumbersTests.today
+    #expect(
+      TodayNumbers.goals(rules: rules, readings: readings, today: today).map(\.state)
+        == [.uncertain])
+    let standings = TodayNumbers.goals(
+      rules: rules, readings: readings, today: today, boundary: TodayNumbersTests.boundary,
+      now: TodayNumbersTests.boundary.window(of: today).end)
+    // Today holds one of the four options so far: open, at a quarter of the goal.
+    #expect(standings.map(\.state) == [.open])
+    #expect(standings.first?.value == 0.25 && standings.first?.comparator == .atLeast(1))
+  }
+
   @Test func partialCreditOnAnyGoal() throws {
     let rules = try TodayNumbersTests.rules(
       "timing: session\nprimary: dur\ngoals:\n  daily: [{from: 2026-12-01, period: day, field: dur, at_least: \"10m\", partial_credit: true}]"

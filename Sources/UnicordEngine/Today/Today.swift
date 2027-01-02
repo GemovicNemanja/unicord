@@ -317,12 +317,15 @@ public enum TodayNumbers {
   }
 
   /// Every goal in force today, in the order the file writes them, each judged for the period
-  /// that holds today.
+  /// that holds today. A goal whose `field` names a day metric evaluates it at `now` across the
+  /// day `boundary` draws, and is uncertain without them.
   public static func goals(
     rules: TrackerRules, readings: [Day: [Reading]], today: Day,
-    settings: JudgementSettings = .defaults
+    settings: JudgementSettings = .defaults, boundary: DayBoundary? = nil, now: Instant? = nil
   ) -> [GoalStanding] {
-    let history = History(rules: rules, readings: readings, today: today, settings: settings)
+    let history = History(
+      rules: rules, readings: readings, today: today, settings: settings, boundary: boundary,
+      now: now)
     return rules.goals.compactMap { goal in
       guard let version = goal.version(on: today) else { return nil }
       guard let period = history.current(goal) else {
