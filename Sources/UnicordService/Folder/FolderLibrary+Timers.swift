@@ -19,9 +19,6 @@ struct OpenSession {
   let started: Int
   /// Where the days of its log start.
   let boundary: DayBoundary
-
-  /// What names it while it runs: its id, else its log and line.
-  var key: String { id ?? "\(path):\(line)" }
 }
 
 extension TrackerFile {
@@ -39,6 +36,8 @@ enum StopRefusal {
   static let gone = "the running session is no longer in its log"
   static let block = "the running session's row block never closes, so it is not moved"
   static let running = "a timer of this tracker is already running in this log"
+  static let duration =
+    "the running session has a dur= of its own, which its two ends would contradict, so it is not stopped"
 }
 
 extension FolderLibrary {
@@ -61,7 +60,8 @@ extension FolderLibrary {
   /// `updated=` on its line as written. Under `day.attribute_to: end`, a session stopped on a
   /// later logical day is filed under the stop's day with its id, every token, its block and a
   /// dated start: the new place first, then the old line removed, unless it changed since it was
-  /// moved. A line without an id stays in place, since no id would settle a duplicate.
+  /// moved. A line without an id moves only within its own log, where one replace leaves no
+  /// duplicate; across logs no id would settle one, so it stops where it is and says so.
   func stop(
     _ session: OpenSession, of tracker: TrackerFile, view: FolderView, device: String, now: Int
   ) throws(LibraryError) -> LoggedEntry {
@@ -70,24 +70,29 @@ extension FolderLibrary {
     let rollover = tracker.rollover
     return try batch { (write) throws(StoreError) -> LoggedEntry in
       let current = try write.read(session.path)
-      let found = try Self.locate(session, in: current, rollover: rollover)
+      let found = try Self.locate(session, in: current, trackerID: trackerID, rollover: rollover)
       let ended = Self.end(now, after: found.started)
       // The stop's day, in the clock of the log the session sits in, chooses where it is filed.
       let stopDay = found.boundary.day(containing: Instant(milliseconds: ended))
-      guard byEnd, stopDay > found.day, found.entry.id != nil, let current else {
+      let target =
+        byEnd && stopDay > found.day
+        ? try self.log(
+          for: stopDay, of: tracker, trackerID: trackerID, device: device, write: write)
+        : nil
+      guard let target, let current, found.entry.id != nil || target.path == session.path else {
         var text = ""
         try write.replace(session.path) { (bytes) throws(StoreError) -> [UInt8] in
-          let here = try Self.locate(session, in: bytes, rollover: rollover)
-          text = try self.stopped(here, ended: ended, now: now, under: here.day, tracker, view)
+          let here = try Self.locate(session, in: bytes, trackerID: trackerID, rollover: rollover)
+          text = try self.stopped(here, ended: ended, now: now, under: here.day, tracker, view).text
+          // A rewrite leaves the row block as it is, so one that never closes stops in place.
           guard let bytes,
             let next = LogBody.editing(entryAt: here.number, to: text, in: bytes, body: here.body)
-          else { throw .invalid(session.path, [StopRefusal.block]) }
+          else { throw .invalid(session.path, [StopRefusal.gone]) }
           return next.bytes
         }
-        return self.logged(text, tracker: tracker, day: found.day)
+        let kept = target == nil ? [] : [Self.diagnostic(EntryProblem("entry_id_missing"))]
+        return self.logged(text, tracker: tracker, day: found.day, warnings: kept)
       }
-      let target = try self.log(
-        for: stopDay, of: tracker, trackerID: trackerID, device: device, write: write)
       guard
         let moving = LogBody.editing(entryAt: found.number, to: nil, in: current, body: found.body)
       else { throw .invalid(session.path, [StopRefusal.block]) }
@@ -100,7 +105,7 @@ extension FolderLibrary {
         var block = moving.block
         if target.path == session.path {
           // One log holds both days: the old place is emptied in the same replace.
-          source = try Self.locate(session, in: bytes, rollover: rollover)
+          source = try Self.locate(session, in: bytes, trackerID: trackerID, rollover: rollover)
           guard
             let removed = LogBody.editing(
               entryAt: source.number, to: nil, in: bytes, body: source.body)
@@ -109,18 +114,19 @@ extension FolderLibrary {
           header.body = FileReader.read(bytes, file: target.path).body ?? bytes.count..<bytes.count
         }
         source.boundary = header.boundary
-        text = try self.stopped(source, ended: ended, now: now, under: stopDay, tracker, view)
-        guard let line = try? EntryLine.parse(text) else {
-          throw .invalid(target.path, ["entry_invalid"])
-        }
+        let stopped = try self.stopped(
+          source, ended: ended, now: now, under: stopDay, tracker, view)
+        text = stopped.text
         return LogBody.inserting(
-          line, date: stopDay.description, weekday: Digits.weekday(stopDay),
+          stopped.line, date: stopDay.description, weekday: Digits.weekday(stopDay),
           rollover: header.boundary.rollover.seconds, to: bytes, body: header.body, block: block,
           written: text)
       }
       let warnings =
         target.path == session.path
-        ? [] : Self.remove(found, block: moving.block, of: session, rollover: rollover, write)
+        ? []
+        : Self.remove(
+          found, block: moving.block, of: session, trackerID: trackerID, rollover: rollover, write)
       return self.logged(text, tracker: tracker, day: stopDay, warnings: warnings)
     }
   }
@@ -140,12 +146,12 @@ extension FolderLibrary {
 
   /// Finds `session` running in `bytes`: by its id, or a line without one by its place and
   /// content; refused when the log no longer holds it running.
-  static func locate(_ session: OpenSession, in bytes: [UInt8]?, rollover: ClockTime)
-    throws(StoreError) -> Located
-  {
+  static func locate(
+    _ session: OpenSession, in bytes: [UInt8]?, trackerID: String, rollover: ClockTime
+  ) throws(StoreError) -> Located {
     let path = session.path
     guard let bytes else { throw .invalid(path, [StopRefusal.gone]) }
-    let header = try header(bytes, at: path, trackerID: nil, rollover: rollover)
+    let header = try header(bytes, at: path, trackerID: trackerID, rollover: rollover)
     let lines = bytes.split(separator: 0x0A, omittingEmptySubsequences: false)
     for day in LogBody.parse(bytes, file: path, body: header.body).days {
       guard let date = Day(day.date) else { continue }
@@ -156,6 +162,9 @@ extension FolderLibrary {
           case .span(let start?, nil) = line.when,
           let started = instant(start, under: date, header.boundary)
         else { continue }
+        guard lines.indices.contains(entry.line - 1) else {
+          throw .invalid(path, [StopRefusal.gone])
+        }
         let raw = lines[entry.line - 1]
         let text = String(
           decoding: (raw.last == 0x0D ? raw.dropLast() : raw).dropFirst(2), as: UTF8.self)
@@ -167,21 +176,34 @@ extension FolderLibrary {
     throw .invalid(path, [StopRefusal.gone])
   }
 
-  /// Removes the session `moved` took from its log, the second write of a move. When it fails,
-  /// the session is stopped in its new place and the old line stays, a duplicate the id rule
-  /// settles (`log.md`, Checks across entries): the stop says so instead of failing.
+  /// Removes the session `moved` took from its log, the second write of a move. The session is
+  /// already stopped in its new place, so a failure here is told, not thrown: nothing when the
+  /// old line is gone; else the old line stays, a duplicate the id rule settles (`log.md`, Checks
+  /// across entries), with the problems that kept the log from being written.
   static func remove(
-    _ moved: Located, block: [UInt8], of session: OpenSession, rollover: ClockTime,
-    _ write: ManagedWrite
+    _ moved: Located, block: [UInt8], of session: OpenSession, trackerID: String,
+    rollover: ClockTime, _ write: ManagedWrite
   ) -> [EntryDiagnostic] {
+    let duplicate = diagnostic(EntryProblem("entry_duplicate_id"))
     do {
       try write.replace(session.path) { (bytes) throws(StoreError) -> [UInt8] in
-        let here = try locate(session, in: bytes, rollover: rollover)
+        let here = try locate(session, in: bytes, trackerID: trackerID, rollover: rollover)
         return try removing(moved, block: block, at: here, from: bytes ?? [])
       }
       return []
+    } catch .invalid(_, [StopRefusal.gone]) {
+      // Gone as a running session: a duplicate only while its id is still in the log.
+      let id = moved.entry.id.map { Array(("^" + $0).utf8) } ?? []
+      let bytes = (try? write.read(session.path)).flatMap { $0 } ?? []
+      let held = !id.isEmpty && bytes.indices.contains { bytes[$0...].starts(with: id) }
+      return held ? [duplicate] : []
+    } catch .invalid(_, let codes) {
+      // Changed by hand since it was moved, or a log the write refuses: each problem is told
+      // by its code, a refusal in words only as the duplicate it leaves.
+      let told = codes.filter { $0 != "entry_changed" && !$0.contains(" ") }
+      return [duplicate] + told.map { diagnostic(EntryProblem($0)) }
     } catch {
-      return [diagnostic(EntryProblem("entry_duplicate_id", part: session.path))]
+      return [duplicate]
     }
   }
 
@@ -277,26 +299,35 @@ extension FolderLibrary {
   }
 
   /// The stopped session's line as written, filed under `day` of a log whose days its
-  /// `boundary` sets: only its time, now with the end, `updated=` and `ed=` change
-  /// (`edits.md`: a managed write never reformats a line). It binds only to check it, refused for
-  /// an error the running line did not have, so a line with a problem still stops.
+  /// `boundary` sets, with the line it reads as: only its time, now with the end, an open last
+  /// pause, `updated=` and `ed=` change (`edits.md`: a managed write never reformats a line), and
+  /// its start stays as written while it stays under its heading. It binds only to check it,
+  /// refused for an error the running line did not have, so a line with a problem still stops;
+  /// a `dur=` of its own is refused, since both ends would contradict it.
   func stopped(
     _ session: Located, ended: Int, now: Int, under day: Day, _ tracker: TrackerFile,
     _ view: FolderView
-  ) throws(StoreError) -> String {
+  ) throws(StoreError) -> (text: String, line: EntryLine) {
     let line = session.entry
-    let span = EntryLine.When.span(
-      Self.stamp(session.started, under: day, session.boundary),
-      Self.stamp(ended, under: day, session.boundary))
+    guard line.field("dur") == nil else { throw .invalid(session.path, [StopRefusal.duration]) }
+    let start =
+      day == session.day
+      ? nil : Self.stamp(session.started, under: day, session.boundary, device: zone)
+    let end = Self.stamp(ended, under: day, session.boundary, device: zone)
+    let wall = session.boundary.zone.wallClock(at: Instant(milliseconds: ended)).time.seconds
+    let pauseEnd = EntryLine.Stamp(hour: wall / 3600, minute: wall / 60 % 60, second: wall % 60)
     let previous = line.field("updated").flatMap(Self.milliseconds) ?? 0
     let minted = line.id.flatMap(ULID.milliseconds(of:)) ?? 0
     let updated = Self.utc(max(now, previous + 1, minted + 1))
-    let editor =
-      (line.field("by") ?? Self.actionWriter) == Self.actionWriter ? nil : Self.actionWriter
+    // A line without an id or a `by=` was written by hand (`entries.md`, IDs).
+    let writer = line.field("by") ?? (line.id == nil ? "hand" : Self.actionWriter)
+    let editor = writer == Self.actionWriter ? nil : Self.actionWriter
     let text: String
     let stopped: EntryLine
     do {
-      text = try Self.restamped(session.text, span: span.text, updated: updated, editor: editor)
+      text = try Self.restamped(
+        session.text, start: start?.text, end: end.text, pauseEnd: pauseEnd.text,
+        updated: updated, editor: editor)
       stopped = try EntryLine.parse(text)
     } catch {
       throw .invalid(session.path, [error.code])
@@ -310,15 +341,17 @@ extension FolderLibrary {
     let before = Set(refused(line, session.day))
     let added = refused(stopped, day).filter { !before.contains($0) }
     guard added.isEmpty else { throw .invalid(tracker.path, added) }
-    return text
+    return (text, stopped)
   }
 
-  /// `content`, an entry line's content as written, with its time written as `span` and its
+  /// `content`, a running entry line's content as written, with its end written, its start as
+  /// `start` or as written when nil, an open last span of `pause=` ended at `pauseEnd`, and its
   /// `updated=` and `ed=` set, `ed=` removed when `editor` is nil; every other byte as it was. A
   /// token it adds goes before the note.
-  static func restamped(_ content: String, span: String, updated: String, editor: String?)
-    throws(EntryLineError) -> String
-  {
+  static func restamped(
+    _ content: String, start: String?, end: String, pauseEnd: String, updated: String,
+    editor: String?
+  ) throws(EntryLineError) -> String {
     var rest = Substring(content)
     var id = ""
     if let space = rest.lastIndex(of: " "), rest[rest.index(after: space)...].hasPrefix("^") {
@@ -332,12 +365,20 @@ extension FolderLibrary {
     var cursor = rest.startIndex
     for token in try EntryLine.tokens(rest) {
       let start = rest[cursor...].firstIndex { $0 != " " } ?? rest.endIndex
+      guard let after = rest.index(start, offsetBy: token.count, limitedBy: rest.endIndex) else {
+        throw .invalid(content)
+      }
       parts.append((rest[cursor..<start], token))
-      cursor = rest.index(start, offsetBy: token.count)
+      cursor = after
     }
-    // A running session's time is its first part.
-    guard !parts.isEmpty else { throw .timeInvalid }
-    parts[0].token = span
+    // A running session's time is its first part, `a..`.
+    guard let first = parts.first?.token, first.hasSuffix("..") else { throw .timeInvalid }
+    parts[0].token = (start.map { $0 + ".." } ?? first) + end
+    if let pause = parts.firstIndex(where: { $0.token.hasPrefix("pause=") }),
+      parts[pause].token.hasSuffix("..")
+    {
+      parts[pause].token += pauseEnd
+    }
     func place(_ name: String, _ value: String?, after previous: String?) {
       if let found = parts.firstIndex(where: { $0.token.hasPrefix(name + "=") }) {
         if let value { parts[found].token = name + "=" + value } else { parts.remove(at: found) }
@@ -354,25 +395,29 @@ extension FolderLibrary {
   }
 
   /// How a writer writes the instant `at` under the heading of `day` in a log whose days
-  /// `boundary` sets (`PLAN.md` §3.5, Clocks): its time of day, its seconds only when not zero;
-  /// with its date when it falls outside the day's window; and with its offset when the zone shows
-  /// that time twice and it is the later of the two.
-  static func stamp(_ at: Int, under day: Day, _ boundary: DayBoundary) -> EntryLine.Stamp {
-    let instant = Instant(milliseconds: at)
-    let wall = boundary.zone.wallClock(at: instant)
+  /// `boundary` sets (`entries.md`, Time): its time of day, its seconds only when not zero; with
+  /// the offset of the `device` zone's clock when that offset is not the log zone's, as while
+  /// travelling, or the zone's offset when the zone shows that time twice; and with its date when
+  /// the clock alone would name another instant under the heading.
+  static func stamp(_ at: Int, under day: Day, _ boundary: DayBoundary, device: Zone)
+    -> EntryLine.Stamp
+  {
+    let moment = Instant(milliseconds: at)
+    let whole = at - ((at % 1000) + 1000) % 1000
+    let travelling = device.offsetSeconds(at: moment) != boundary.zone.offsetSeconds(at: moment)
+    let clock = travelling ? device : boundary.zone
+    let wall = clock.wallClock(at: moment)
     let seconds = wall.time.seconds
     var stamp = EntryLine.Stamp(
       hour: seconds / 3600, minute: seconds / 60 % 60, second: seconds % 60)
-    let window = boundary.window(of: day)
-    if instant < window.start || instant >= window.end { stamp.date = wall.day.description }
-    let whole = Instant(milliseconds: at - ((at % 1000) + 1000) % 1000)
-    if case .ambiguous(let earlier, _) = boundary.zone.resolve(wall.day, wall.time),
-      earlier != whole
-    {
-      let offset = boundary.zone.offsetSeconds(at: instant)
+    var twice = false
+    if case .ambiguous = boundary.zone.resolve(wall.day, wall.time) { twice = true }
+    if travelling || twice {
+      let offset = clock.offsetSeconds(at: moment)
       let size = abs(offset)
       stamp.offset = (offset < 0 ? "-" : "+") + Digits.clock(size - size % 60)
     }
+    if instant(stamp, under: day, boundary) != whole { stamp.date = wall.day.description }
     return stamp
   }
 

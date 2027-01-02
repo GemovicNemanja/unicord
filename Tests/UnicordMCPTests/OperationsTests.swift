@@ -104,6 +104,23 @@ import UnicordService
     #expect(!answer.json.unicodeScalars.contains("\u{202E}"))
   }
 
+  @Test func aRunningTimerStaysOutOfEveryAnswer() async throws {
+    let timer = RunningTimer(id: "focus@1766217600000", started: 1_766_217_600_000, staleAfter: 60)
+    let library = MemoryLibrary(trackers: [
+      TrackerToday(
+        slug: "focus", name: "Focus", kind: .session,
+        actions: [ActionSummary(id: "stop", label: "Stop", oneTap: true, timer: .stop)],
+        running: timer)
+    ])
+    let operations = Operations(library: library)
+    for json in [await operations.trackerList().json, await operations.today().json] {
+      try Self.validates(json)
+      for word in ["running", "timer", "started", "stale", timer.id] {
+        #expect(!json.contains(word))
+      }
+    }
+  }
+
   @Test func everyLibraryErrorHasARegistryCode() {
     let failures: [LibraryError] = [
       .notFound("x"), .invalidArguments("x"), .validationFailed("x"), .nameUnavailable("x"),

@@ -150,7 +150,7 @@ struct Action {
     let stop = Action(id: "stop", label: "Stop", write: .stop)
     // A start on an `exclusive` tracker also ends the running sessions of its group in the same
     // batch (`edits.md`, Exclusive sessions), which this library does not write: not one-tap.
-    let exclusive = rules.session && tracker["exclusive"] != nil
+    let exclusive = rules.session && tracker["exclusive"].map { $0.bool != false } == true
     if let declared = tracker["actions"]?.items {
       guard rules.session, running else {
         return declared.compactMap { declaredAction($0, required: required, exclusive: exclusive) }

@@ -458,7 +458,8 @@ extension FolderLibrary {
     let frontmatter = tracker.frontmatter
     let running = tracker.running(on: device).map { session in
       RunningTimer(
-        id: session.key, started: session.started, staleAfter: tracker.maxOpenHours * 3600)
+        id: session.id ?? "\(tracker.slug)@\(session.started)", started: session.started,
+        staleAfter: tracker.maxOpenHours * 3600)
     }
     var summary = TrackerToday(
       slug: tracker.slug, name: frontmatter["title"]?.string ?? tracker.slug,

@@ -92,9 +92,6 @@ extension FolderLibrary {
       part: problem.part, fix: problem.fix)
   }
 
-  /// Files one entry under today's heading of this device's log of the tracker, through one
-  /// managed write, once it binds to the tracker: the device identity, the id minted above the
-  /// high-water mark, the line inserted in time order.
   /// The device `device.json` in the local folder names, read without the lock to choose which
   /// logs to open; nil when there is none or it does not decode.
   static func device(in local: URL) -> String? {
@@ -103,6 +100,9 @@ extension FolderLibrary {
     return try? JSONDecoder().decode(DeviceIdentity.self, from: data).device
   }
 
+  /// Files one entry under today's heading of this device's log of the tracker, through one
+  /// managed write, once it binds to the tracker: the device identity, the id minted above the
+  /// high-water mark, the line inserted in time order.
   /// With `starting`, the entry is a session timer started now: its time is the open span from
   /// this minute, written in the clock of the log it goes to.
   func write(_ given: EntryLine, to name: String, starting: Bool = false) -> LogOutcome {
@@ -133,7 +133,7 @@ extension FolderLibrary {
     let day = today(tracker, now: now)
     if starting {
       let boundary = DayBoundary(zone: zone, rollover: tracker.rollover)
-      given.when = .span(Self.stamp(minute, under: day, boundary), nil)
+      given.when = .span(Self.stamp(minute, under: day, boundary, device: zone), nil)
     }
     let binding = EntryBind.bind(
       given, tracker: tracker.frontmatter, registry: view.registry, day: day.description)
@@ -189,13 +189,15 @@ extension FolderLibrary {
             let fileRollover =
               Value(node)["rollover"]?.string.flatMap { ClockTime($0) } ?? tracker.rollover
             let boundary = DayBoundary(zone: fileZone, rollover: fileRollover)
-            entry.when = .span(Self.stamp(minute, under: day, boundary), nil)
+            entry.when = .span(Self.stamp(minute, under: day, boundary, device: self.zone), nil)
           }
           let body = read.body ?? bytes.count..<bytes.count
           let entries = LogBody.parse(bytes, file: path, body: body).days.flatMap(\.entries)
-          // Decided again under the lock: a timer this log holds running is stopped first.
-          if starting, entries.contains(where: Self.runs) {
-            throw .invalid(path, [StopRefusal.running])
+          // Decided under the lock for every line that starts a timer, a start or a line logged
+          // as `a..`: a timer this log holds running is stopped first.
+          // Told by the tracker's path: a log's names this device.
+          if case .span(_?, nil) = entry.when, entries.contains(where: Self.runs) {
+            throw .invalid(tracker.path, [StopRefusal.running])
           }
           let newest =
             entries.compactMap { try? $0.result.get().id }.compactMap(ULID.milliseconds)

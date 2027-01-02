@@ -185,6 +185,9 @@ struct EntryBlockEditTests {
     "```yaml\ntext: kept\n```\n",
     // Line ends of CRLF.
     "  ```yaml\r\n  text: kept\r\n  ```\r\n",
+    // Three backticks deeper inside a literal text close nothing; a closing fence may end in
+    // spaces.
+    "  ```yaml\n  text: |\n    ```\n    more\n  ```  \n",
   ])
   func aBlockGoesWholeWithItsEntry(block: String) throws {
     let after = "- 22:00 1 ^b\n"
@@ -195,12 +198,43 @@ struct EntryBlockEditTests {
     #expect(rewritten.bytes == Self.head + "- 21:00..22:00 ^a\n" + block + after)
   }
 
-  @Test func aBlockThatNeverClosesIsNeitherRemovedNorRewritten() {
+  @Test func aBlockThatNeverClosesIsNotRemovedButItsLineIsRewritten() throws {
     let body = "- 21:00.. ^a\n  ```yaml\n  text: open\n- 22:00 1 ^b\n"
     #expect(editing(body) == nil)
-    #expect(editing(body, to: "21:00..22:00 ^a") == nil)
+    let rewritten = try #require(editing(body, to: "21:00..22:00 ^a"))
+    #expect(rewritten.bytes == Self.head + body.replacing("21:00.. ", with: "21:00..22:00 "))
+    #expect(rewritten.block == "")
     // An entry without a block takes nothing under it.
     #expect(editing("- 21:00.. ^a\n- 22:00 1 ^b\n")?.block == "")
+  }
+
+  @Test func aBlockEndsAtTheNextHeadingAndTakesNothingAfterIt() {
+    // It never closes before the heading, so the next day's closed block is not its.
+    let body =
+      "- 21:00.. ^a\n  ```yaml\n  text: open\n\n## 2026-12-15 Tue\n\n- 09:00 1 ^b\n"
+      + "  ```yaml\n  text: b\n  ```\n"
+    #expect(editing(body) == nil)
+    // A closing fence at another indent closes nothing.
+    #expect(editing("- 21:00.. ^a\n  ```yaml\n  text: x\n```\n- 22:00 1 ^b\n") == nil)
+    // A fence of another language under the line is not its row block, and is not taken.
+    #expect(editing("- 21:00.. ^a\n  ```json\n  {}\n  ```\n") == nil)
+  }
+
+  @Test func theReaderEndsABlockAtItsOwnIndentOrTheNextHeading() {
+    func ids(_ body: String) -> [String?] {
+      let bytes = Array((Self.head + body).utf8)
+      let range = "---\nx: 1\n---\n".utf8.count..<bytes.count
+      return LogBody.parse(bytes, file: "log.md", body: range).days.flatMap(\.entries).map {
+        try? $0.result.get().id
+      }
+    }
+    let a = "01m9w80x1gc32nj3vjxvs95yam"
+    let b = "01m9w80x1gc32nj3vjxvs95yan"
+    #expect(
+      ids("- 21:00 ^\(a)\n  ```yaml\n  text: |\n    ```\n  ```\n- 22:00 ^\(b)\n") == [a, b])
+    #expect(
+      ids("- 21:00 ^\(a)\n  ```yaml\n  text: open\n## 2026-12-15 Tue\n- 09:00 ^\(b)\n")
+        == [a, b])
   }
 
   @Test(arguments: [

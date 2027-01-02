@@ -17,7 +17,7 @@ import UnicordStore
   /// logged, and `log` its own log of December written as `body` under a header with `header`.
   func setUp(
     _ folders: Folders, _ clock: TestClock, keys: String = "",
-    header: String = "rollover: \"04:00\"\n",
+    header: String = "rollover: \"04:00\"\n", tz: String = "Europe/Belgrade",
     period: String = "2026-12", body: String, lineEnd: String = "\n"
   ) async throws -> (library: FolderLibrary, path: String, device: String) {
     let library = try timers.library(folders, clock)
@@ -33,7 +33,7 @@ import UnicordStore
       tracker: "00000000-0000-4000-8000-0000000000a1"
       period: "\(period)"
       device: \(device)
-      tz: Europe/Belgrade
+      tz: \(tz)
       \(header)---
       \(body)
       """
@@ -81,8 +81,11 @@ import UnicordStore
 
   @Test func aLineIsRestampedPartByPart() throws {
     let stamp = "2026-12-20T09:00:00.000Z"
-    func restamped(_ content: String, editor: String? = nil) throws -> String {
-      try FolderLibrary.restamped(content, span: "09:00..10:00", updated: stamp, editor: editor)
+    func restamped(_ content: String, start: String? = nil, editor: String? = nil) throws
+      -> String
+    {
+      try FolderLibrary.restamped(
+        content, start: start, end: "10:00", pauseEnd: "10:00", updated: stamp, editor: editor)
     }
     #expect(try restamped("09:00.. ^\(Self.id)") == "09:00..10:00 updated=\(stamp) ^\(Self.id)")
     #expect(
@@ -93,6 +96,16 @@ import UnicordStore
         == "09:00..10:00 ed=menu updated=\(stamp) note=\"a // b\"")
     #expect(try restamped("09:00..   ") == "09:00..10:00 updated=\(stamp)   ")
     #expect(throws: EntryLineError.self) { try restamped("09:00.. \"open") }
+    // The start stays as written unless it is given; an open last pause ends with the session.
+    #expect(try restamped("9:00:00.. x") == "9:00:00..10:00 x updated=\(stamp)")
+    #expect(
+      try restamped("09:00.. pause=09:10..09:20,09:41..", start: "2026-12-19T09:00")
+        == "2026-12-19T09:00..10:00 pause=09:10..09:20,09:41..10:00 updated=\(stamp)")
+    #expect(
+      try restamped("09:00.. pause=09:10..09:20")
+        == "09:00..10:00 pause=09:10..09:20 updated=\(stamp)")
+    // Only a running time is restamped.
+    #expect(throws: EntryLineError.timeInvalid) { try restamped("09:00..09:30 x") }
   }
 
   @Test func aStartOnAnExclusiveTrackerIsNotOneTap() async throws {
@@ -111,6 +124,9 @@ import UnicordStore
     try timers.tracker(
       folders, "focus", "exclusive: true\nactions:\n  - {id: go, label: Go, start: true}\n")
     #expect(try await timers.focus(library).actions.map(\.oneTap) == [false])
+    try timers.tracker(
+      folders, "focus", "exclusive: false\nactions:\n  - {id: go, label: Go, start: true}\n")
+    #expect(try await timers.focus(library).actions.map(\.oneTap) == [true])
   }
 
   @Test func aStartUnderTheLockFindsATimerAlreadyRunning() async throws {
@@ -153,7 +169,7 @@ import UnicordStore
     #expect(stopped.line.hasPrefix("09:00..09:30 updated="))
   }
 
-  @Test func aLineWithoutAnIdRunsAndStopsWhereItIs() async throws {
+  @Test func aLineWithoutAnIdMovesWithinItsLog() async throws {
     let folders = try Folders()
     defer { folders.remove() }
     let clock = TestClock(SessionTimerTests.at("2026-12-20", 22, 0))
@@ -165,15 +181,40 @@ import UnicordStore
         - 21:00.. #late
 
         """)
+    let started = SessionTimerTests.at("2026-12-20", 21, 0)
     let running = try #require(try await timers.focus(library).running)
-    #expect(
-      running.id == "\(path):11" && running.started == SessionTimerTests.at("2026-12-20", 21, 0))
+    // Named by its tracker and start, never by its log, whose name holds the device's.
+    #expect(running.id == "focus@\(started)" && running.started == started)
     clock.set(SessionTimerTests.at("2026-12-21", 7, 0))
     let stopped = try await library.perform(action: "stop", tracker: "focus")
-    // No id would settle a duplicate, so it is not moved to the stop's day: its end gets a date.
-    #expect(stopped.line == "21:00..2026-12-21T07:00 #late updated=2026-12-21T06:00:00.000Z")
-    #expect(stopped.day == "2026-12-20")
-    #expect(try folders.text(path).hasSuffix("## 2026-12-20 Sun\n\n- \(stopped.line)\n"))
+    // One replace moves it, so no duplicate can be left; the hand wrote it, so the menu is its
+    // editor.
+    #expect(
+      stopped.line
+        == "2026-12-20T21:00..07:00 #late updated=2026-12-21T06:00:00.000Z ed=menu")
+    #expect(stopped.day == "2026-12-21" && stopped.warnings.isEmpty)
+    #expect(
+      try folders.text(path).hasSuffix(
+        "## 2026-12-20 Sun\n\n## 2026-12-21 Mon\n\n- \(stopped.line)\n"))
+  }
+
+  @Test func aLineWithoutAnIdStopsWhereItIsAcrossLogsAndSaysSo() async throws {
+    let folders = try Folders()
+    defer { folders.remove() }
+    let clock = TestClock(SessionTimerTests.at("2026-12-31", 22, 0))
+    let (library, path, device) = try await setUp(
+      folders, clock, keys: "day: {attribute_to: end}\n",
+      body: "## 2026-12-31 Thu\n\n- 21:00.. #late\n")
+    clock.set(SessionTimerTests.at("2027-01-01", 7, 0))
+    let stopped = try await library.perform(action: "stop", tracker: "focus")
+    #expect(
+      stopped.line
+        == "21:00..2027-01-01T07:00 #late updated=2027-01-01T06:00:00.000Z ed=menu")
+    #expect(stopped.day == "2026-12-31" && stopped.warnings.map(\.code) == ["entry_id_missing"])
+    #expect(try folders.text(path).hasSuffix("## 2026-12-31 Thu\n\n- \(stopped.line)\n"))
+    #expect(
+      !FileManager.default.fileExists(
+        atPath: folders.data.appending(path: "trackers/focus/2027-01.\(device).md").path))
   }
 
   @Test func aLogWithoutARolloverMovesItsSessionByTheTrackers() async throws {
@@ -304,15 +345,21 @@ import UnicordStore
       started: SessionTimerTests.at("2026-12-20", 9, 0), boundary: boundary)
     let rollover = try #require(ClockTime("04:00"))
     let found = try FolderLibrary.locate(
-      session, in: Array((header + "- 09:00.. #a\n").utf8), rollover: rollover)
+      session, in: Array((header + "- 09:00.. #a\n").utf8), trackerID: "x", rollover: rollover)
     #expect(found.number == 9 && found.text == "09:00.. #a")
     for changed in ["- 09:00.. #b\n", "- 09:00..10:00 #a\n", "\n- 09:00.. #a\n"] {
       #expect(throws: StoreError.invalid("log.md", [StopRefusal.gone])) {
-        try FolderLibrary.locate(session, in: Array((header + changed).utf8), rollover: rollover)
+        try FolderLibrary.locate(
+          session, in: Array((header + changed).utf8), trackerID: "x", rollover: rollover)
       }
     }
     #expect(throws: StoreError.invalid("log.md", [StopRefusal.gone])) {
-      try FolderLibrary.locate(session, in: nil, rollover: rollover)
+      try FolderLibrary.locate(session, in: nil, trackerID: "x", rollover: rollover)
+    }
+    // A log of another tracker holds none of its sessions.
+    #expect(throws: StoreError.self) {
+      try FolderLibrary.locate(
+        session, in: Array((header + "- 09:00.. #a\n").utf8), trackerID: "y", rollover: rollover)
     }
   }
 
@@ -325,8 +372,10 @@ import UnicordStore
     let (library, path, _) = try await setUp(folders, clock, body: body)
     let (session, tracker, _) = try session(library, at: clock.read())
     let url = folders.data.appending(path: path)
+    let trackerID = try #require(tracker.id)
     let moved = try FolderLibrary.locate(
-      session, in: Array(try Data(contentsOf: url)), rollover: tracker.rollover)
+      session, in: Array(try Data(contentsOf: url)), trackerID: trackerID,
+      rollover: tracker.rollover)
     let movedBlock = Array(block.utf8)
     let original = try folders.text(path)
     for edit in [("09:00.. ^", "09:00.. #edited ^"), ("text: kept", "text: edited")] {
@@ -334,7 +383,8 @@ import UnicordStore
       try Data(text.utf8).write(to: url)
       let warnings = try library.batch { (write) throws(StoreError) -> [EntryDiagnostic] in
         FolderLibrary.remove(
-          moved, block: movedBlock, of: session, rollover: tracker.rollover, write)
+          moved, block: movedBlock, of: session, trackerID: trackerID, rollover: tracker.rollover,
+          write)
       }
       #expect(warnings.map(\.code) == ["entry_duplicate_id"])
       #expect(try folders.text(path) == text)
@@ -342,10 +392,29 @@ import UnicordStore
     // Unchanged, it is removed with its block; its heading stays.
     try Data(original.utf8).write(to: url)
     let warnings = try library.batch { (write) throws(StoreError) -> [EntryDiagnostic] in
-      FolderLibrary.remove(moved, block: movedBlock, of: session, rollover: tracker.rollover, write)
+      FolderLibrary.remove(
+        moved, block: movedBlock, of: session, trackerID: trackerID, rollover: tracker.rollover,
+        write)
     }
     #expect(warnings.isEmpty)
     #expect(try folders.text(path).hasSuffix("## 2026-12-20 Sun\n\n"))
+    // Each failure is its own outcome: removed by hand, no duplicate is left; stopped by hand, the
+    // id is still there; a log whose header no longer reads says why too.
+    func removing(_ text: String) throws -> [String] {
+      try Data(text.utf8).write(to: url)
+      return try library.batch { (write) throws(StoreError) -> [EntryDiagnostic] in
+        FolderLibrary.remove(
+          moved, block: movedBlock, of: session, trackerID: trackerID,
+          rollover: tracker.rollover, write)
+      }.map(\.code)
+    }
+    #expect(try removing(original.replacing(body, with: "## 2026-12-20 Sun\n\n")).isEmpty)
+    #expect(
+      try removing(original.replacing("09:00.. ^", with: "09:00..09:30 ^"))
+        == ["entry_duplicate_id"])
+    #expect(
+      try removing(original.replacing("tz: Europe/Belgrade", with: "tz: Nowhere/Else"))
+        == ["entry_duplicate_id", "log_header_invalid"])
   }
 
   @Test func stampsAndInstantsReadEveryForm() throws {
@@ -374,12 +443,27 @@ import UnicordStore
       offsetSeconds: 7200
     ).milliseconds
     let second = first + 3_600_000
-    let early = FolderLibrary.stamp(first, under: october, boundary)
-    let late = FolderLibrary.stamp(second, under: october, boundary)
-    #expect(early.text == "02:30" && late.text == "02:30+01:00")
+    let early = FolderLibrary.stamp(first, under: october, boundary, device: zone)
+    let late = FolderLibrary.stamp(second, under: october, boundary, device: zone)
+    // Each clock the zone shows twice takes its offset.
+    #expect(early.text == "02:30+02:00" && late.text == "02:30+01:00")
     #expect(try instant(late.text, under: october) == second)
     #expect(try instant(early.text, under: october) == first)
     // Outside the day's window a stamp takes its date.
-    #expect(FolderLibrary.stamp(eight, under: october, boundary).text == "2026-12-20T09:00")
+    #expect(
+      FolderLibrary.stamp(eight, under: october, boundary, device: zone).text == "2026-12-20T09:00")
+    // A device whose offset is not the log zone's writes its own clock with its offset, dated
+    // when the clock alone would name another instant under the heading.
+    let york = try #require(Zone(identifier: "America/New_York"))
+    let travelling = FolderLibrary.stamp(eight, under: day, boundary, device: york)
+    // 03:00 is before the 04:00 rollover, so alone it would fall on the next date.
+    #expect(travelling.text == "2026-12-20T03:00-05:00")
+    #expect(try instant(travelling.text) == eight)
+    let night = SessionTimerTests.at("2026-12-20", 23, 0)
+    #expect(FolderLibrary.stamp(night, under: day, boundary, device: york).text == "17:00-05:00")
+    let dawn = SessionTimerTests.at("2026-12-20", 5, 0)
+    #expect(
+      FolderLibrary.stamp(dawn, under: day, boundary, device: york).text
+        == "2026-12-19T23:00-05:00")
   }
 }

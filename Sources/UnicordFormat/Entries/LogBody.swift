@@ -25,13 +25,16 @@ public struct LogBody: Sendable {
     let source = SourceFile(bytes, file: file)
     var log = LogBody()
     var skippingDay = false
-    var fence: String?
+    // The indent of the row block's opening fence while inside one.
+    var fence: Int?
     var inComment = false
     for line in lines(bytes, in: body) {
       let text = line.text
-      if let open = fence {
-        if text.drop(while: { $0 == " " }) == open { fence = nil }
-        continue
+      if let indent = fence {
+        // A block that never closes runs to the next heading (`entries.md`, Rows).
+        let heading = text.hasPrefix("## ")
+        if heading || closes(line, indent) { fence = nil }
+        if !heading { continue }
       }
       if inComment {
         if text.contains("-->") { inComment = false }
@@ -41,8 +44,8 @@ public struct LogBody: Sendable {
         inComment = !text.contains("-->")
         continue
       }
-      if text.drop(while: { $0 == " " }).hasPrefix("```"), line.indent <= 3, !log.days.isEmpty {
-        fence = "```"
+      if opens(line), !log.days.isEmpty {
+        fence = line.indent
         continue
       }
       if text.hasPrefix("## ") {
@@ -170,8 +173,10 @@ public struct LogBody: Sendable {
   /// The bytes of the log with the entry line at line `number` written as `content`, its row
   /// block and every other byte left as they were; or with `content` nil, without that line and
   /// its row block, whose heading stays even with nothing left under it (`edits.md`). Each gives
-  /// that block as it was, for a moved entry's new place. Nil when no entry line is there, or when
-  /// its block never closes, so no edit leaves part of a block behind.
+  /// the block as it was, for a moved entry's new place; a rewrite leaves a block that never
+  /// closes as it is and gives none. Nil when no entry line is there, and for a removal when a
+  /// fence under the line opens no row block of `yaml` or the block never closes, so no edit
+  /// leaves part of a block behind or takes lines that are not its.
   public static func editing(
     entryAt number: Int, to content: String?, in bytes: [UInt8], body: Range<Int>
   ) -> (bytes: [UInt8], block: [UInt8])? {
@@ -182,16 +187,36 @@ public struct LogBody: Sendable {
     var end = line.end
     // A row block is a fence directly under the line, read through its closing fence as `parse`
     // reads it, blank lines included (`entries.md`, Rows).
-    if let open = all.dropFirst(index + 1).first, open.indent <= 3,
-      open.text.drop(while: { $0 == " " }).hasPrefix("```")
-    {
-      let close = all.dropFirst(index + 2).first { $0.text.drop(while: { $0 == " " }) == "```" }
-      guard let close else { return nil }
-      end = close.end
+    if index + 1 < all.count, opens(all[index + 1]) {
+      let open = all[index + 1]
+      let rest = all[(index + 2)...].prefix { !$0.text.hasPrefix("## ") }
+      if bare(open) == "```yaml", let close = rest.first(where: { closes($0, open.indent) }) {
+        end = close.end
+      } else if content == nil {
+        return nil
+      }
     }
     let block = Array(bytes[line.end..<end])
     let kept = content.map { Array(("- " + $0).utf8) + bytes[line.span.upperBound..<end] } ?? []
     return (Array(bytes[..<line.span.lowerBound]) + kept + bytes[end...], block)
+  }
+
+  /// Whether a line opens a fenced block: three backticks indented zero to three spaces.
+  static func opens(_ line: Line) -> Bool {
+    line.indent <= 3 && line.text.dropFirst(line.indent).hasPrefix("```")
+  }
+
+  /// Whether a line closes a block whose fence is indented `indent` spaces: three backticks at
+  /// that indent, trailing spaces allowed (`entries.md`, Rows).
+  static func closes(_ line: Line, _ indent: Int) -> Bool {
+    line.indent == indent && bare(line) == "```"
+  }
+
+  /// A line's text without its indent and trailing spaces.
+  static func bare(_ line: Line) -> Substring {
+    var text = line.text.dropFirst(line.indent)
+    while text.last == " " { text = text.dropLast() }
+    return text
   }
 
   /// A moved block in the line ends of the file it moves to, ending in one.
