@@ -142,7 +142,7 @@ import Testing
       DayBoundary.rollover(tracker: ClockTime("05:00"), settings: settings) == ClockTime("05:00"))
   }
 
-  @Test func timeWeekStartsOnIsHonoured() throws {
+  @Test func aWeekStartsOnTheWeekStartInForce() throws {
     let day = try #require(Day("2026-12-18"))
     for (week, first) in [
       (Weekday.monday, "2026-12-14"), (.sunday, "2026-12-13"), (.friday, "2026-12-18"),
