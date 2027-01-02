@@ -108,6 +108,7 @@ import UnicordStore
         session, of: file, view: view, device: device,
         now: SessionTimerTests.at("2027-01-01", 7, 0))
       #expect(stopped.day == "2026-12-31" && stopped.warnings.map(\.code) == [code])
+      #expect(stopped.stayed?.code == "validation_failed")
       #expect(try folders.text(path).hasSuffix("- \(stopped.line)\n"))
       if let text { #expect(try folders.text(january) == text) }
     }
@@ -316,7 +317,9 @@ import UnicordStore
       withIntermediateDirectories: true)
     clock.set(SessionTimerTests.at("2027-01-01", 7, 0))
     let stopped = try await library.perform(action: "stop", tracker: "focus")
-    #expect(stopped.day == "2026-12-31" && stopped.warnings.map(\.code) == ["storage_failed"])
+    // The disk's refusal is the stop's `stayed` error, never a format diagnostic.
+    #expect(stopped.day == "2026-12-31" && stopped.warnings.isEmpty)
+    #expect(stopped.stayed?.code == "storage_failed")
     #expect(try folders.text(path).hasSuffix("- \(stopped.line)\n"))
   }
 
@@ -336,11 +339,70 @@ import UnicordStore
         == before.replacing("- 21:00.. ^\(Self.id)", with: "- \(stopped.line)"))
   }
 
-  @Test func aStopTellsEveryReasonByItsCode() {
-    #expect(StopRefusal.code(StopRefusal.gone) == "entry_changed")
+  @Test func onlyFormatCodesBecomeAStopsWarnings() {
+    #expect(StopRefusal.code(StopRefusal.gone) == nil)
     #expect(StopRefusal.code(StopRefusal.tracker) == "log_tracker_unknown")
     #expect(StopRefusal.code("log_header_invalid") == "log_header_invalid")
-    #expect(StopRefusal.code("some reason in words") == "entry_invalid")
+    #expect(StopRefusal.code("entry_changed") == nil)
+    #expect(StopRefusal.code("storage_failed") == nil)
+    #expect(StopRefusal.code("some reason in words") == nil)
+  }
+
+  /// A running line with a row block, an entry directly over it and a block of no entry directly
+  /// under its block: taking it out would hand that block to the entry above.
+  static func overOrphan(_ day: String) -> String {
+    "## \(day)\n\n- 19:00..20:00 ^\(other)\n- 21:00.. ^\(id)\n  ```yaml\n  text: kept\n  ```\n"
+      + "  ```yaml\n  text: orphan\n  ```\n"
+  }
+
+  @Test func aMoveThatWouldHandOverAnOrphanStopsOnTheStartDay() async throws {
+    // Across logs, and within one log.
+    for (start, stop, stopHour) in [
+      ("2026-12-31 Thu", "2027-01-01", 7), ("2026-12-30 Wed", "2026-12-31", 7),
+    ] {
+      let folders = try Folders()
+      defer { folders.remove() }
+      let day = String(start.prefix(10))
+      let clock = TestClock(SessionTimerTests.at(day, 22, 0))
+      let (library, path, device) = try await stops.setUp(
+        folders, clock, keys: "day: {attribute_to: end}\n", body: Self.overOrphan(start))
+      let before = try folders.text(path)
+      clock.set(SessionTimerTests.at(stop, stopHour, 0))
+      let stopped = try await library.perform(action: "stop", tracker: "focus")
+      #expect(stopped.day == day && stopped.warnings.map(\.code) == ["block_orphan"])
+      #expect(stopped.stayed == .validationFailed("\(path): block_orphan"))
+      #expect(
+        try folders.text(path)
+          == before.replacing("- 21:00.. ^\(Self.id)", with: "- \(stopped.line)"))
+      #expect(
+        !FileManager.default.fileExists(
+          atPath: folders.data.appending(path: "trackers/focus/2027-01.\(device).md").path))
+    }
+  }
+
+  @Test func aRemovalThatWouldHandOverAnOrphanLeavesADuplicate() async throws {
+    let folders = try Folders()
+    defer { folders.remove() }
+    let clock = TestClock(SessionTimerTests.at("2026-12-31", 22, 0))
+    let owned = "- 21:00.. ^\(Self.id)\n  ```yaml\n  text: kept\n  ```\n"
+    let (library, path, _) = try await stops.setUp(
+      folders, clock, body: "## 2026-12-31 Thu\n\n- 19:00..20:00 ^\(Self.other)\n" + owned)
+    let (session, tracker, _) = try stops.session(library, at: clock.read())
+    let trackerID = try #require(tracker.id)
+    let url = folders.data.appending(path: path)
+    let moved = try FolderLibrary.locate(
+      session, in: Array(try Data(contentsOf: url)), trackerID: trackerID,
+      rollover: tracker.rollover)
+    // After the move's first write, an orphan block appears under the old line's block.
+    let text = try folders.text(path) + "  ```yaml\n  text: orphan\n  ```\n"
+    try Data(text.utf8).write(to: url)
+    let warnings = try library.batch { (write) throws(StoreError) -> [EntryDiagnostic] in
+      FolderLibrary.remove(
+        moved, block: Array("  ```yaml\n  text: kept\n  ```\n".utf8), of: session,
+        trackerID: trackerID, rollover: tracker.rollover, write)
+    }
+    #expect(warnings.map(\.code) == ["entry_duplicate_id", "block_orphan"])
+    #expect(try folders.text(path) == text)
   }
 
   @Test func aTimerCountedNowhereBlocksNoStart() async throws {

@@ -359,6 +359,9 @@ struct EntryBlockEditTests {
     #expect(editing(removal, at: 7) == nil)
     #expect(editing(removal, at: 7, to: "21:00..22:00 ^\(Self.a)") != nil)
     #expect(editing(owned, at: 6)?.bytes == Self.head + orphan)
+    // A commented-out line that reads like an entry is no entry to hand the orphan to.
+    let commented = "<!-- a note\n- x -->\n" + owned
+    #expect(editing(commented, at: 8)?.bytes == Self.head + "<!-- a note\n- x -->\n" + orphan)
   }
 
   @Test func aBlockUnderAHeadingNotReadIsSkippedWithItsDay() {

@@ -37,14 +37,12 @@ enum StopRefusal {
   static let running = "a timer of this tracker is already running on this Mac"
   static let tracker = "the log does not name this tracker's id, so nothing is written"
 
-  /// The registry code that says a refusal given in words, for a stop's warnings: an answer's
-  /// codes come only from the registries (`spec/format/diagnostics.json`, `spec/mcp/errors.json`).
-  static func code(_ reason: String) -> String {
-    switch reason {
-    case gone: "entry_changed"
-    case tracker: "log_tracker_unknown"
-    default: reason.contains(" ") ? "entry_invalid" : reason
-    }
+  /// The code of `spec/format/diagnostics.json` that says a refusal, for a stop's warnings; nil
+  /// for one the format registry has no code for, which only the stop's `stayed` error tells.
+  /// A log naming another tracker is told by the nearest code the registry has.
+  static func code(_ reason: String) -> String? {
+    let code = reason == tracker ? "log_tracker_unknown" : reason
+    return EntryProblem.registered(code) ? code : nil
   }
 }
 
@@ -84,7 +82,9 @@ extension FolderLibrary {
       let ended = Self.end(now, after: found.started)
       // The stop's day, in the clock of the log the session sits in, chooses where it is filed.
       let stopDay = found.boundary.day(containing: Instant(milliseconds: ended))
-      func inPlace(_ warnings: [EntryDiagnostic]) throws(StoreError) -> LoggedEntry {
+      func inPlace(_ warnings: [EntryDiagnostic], stayed: StoreError? = nil) throws(StoreError)
+        -> LoggedEntry
+      {
         var text = ""
         try write.replace(session.path) { (bytes) throws(StoreError) -> [UInt8] in
           let here = try Self.locate(session, in: bytes, trackerID: trackerID, rollover: rollover)
@@ -95,24 +95,32 @@ extension FolderLibrary {
           else { throw .invalid(session.path, [StopRefusal.gone]) }
           return next.bytes
         }
-        return self.logged(text, tracker: tracker, day: found.day, warnings: warnings)
+        var entry = self.logged(text, tracker: tracker, day: found.day, warnings: warnings)
+        entry.stayed = stayed.map(Self.mapped)
+        return entry
       }
-      // The codes of a refused move, as the warnings of a stop on the start day.
-      func told(_ codes: [String]) -> [EntryDiagnostic] {
-        codes.map { Self.diagnostic(EntryProblem(StopRefusal.code($0))) }
+      // A refused move: a stop on the start day, with the refusal as its `stayed` error and the
+      // format codes among its reasons as its warnings.
+      func refused(_ error: StoreError) throws(StoreError) -> LoggedEntry {
+        switch error {
+        case .invalid(_, let codes):
+          try inPlace(
+            codes.compactMap(StopRefusal.code).map { Self.diagnostic(EntryProblem($0)) },
+            stayed: error)
+        case .storage: try inPlace([], stayed: error)
+        default: throw error
+        }
       }
       guard byEnd, stopDay > found.day, let current else { return try inPlace([]) }
       let target: (path: String, fresh: [UInt8])
       do throws(StoreError) {
         target = try self.log(
           for: stopDay, of: tracker, trackerID: trackerID, device: device, write: write)
-      } catch .invalid(_, let codes) {
-        return try inPlace(told(codes))
-      } catch .storage {
-        return try inPlace(told(["storage_failed"]))
+      } catch .invalid(let path, let codes) {
+        return try refused(.invalid(path, codes))
       }
       guard found.entry.id != nil || target.path == session.path else {
-        return try inPlace([Self.diagnostic(EntryProblem("entry_id_missing"))])
+        return try refused(.invalid(session.path, ["entry_id_missing"]))
       }
       var text = ""
       let moved: [UInt8]
@@ -151,10 +159,8 @@ extension FolderLibrary {
           try Self.filed(stopped.line, under: stopDay, in: filed, at: target.path)
           return filed
         }
-      } catch .invalid(_, let codes) {
-        return try inPlace(told(codes))
-      } catch .storage {
-        return try inPlace(told(["storage_failed"]))
+      } catch {
+        return try refused(error)
       }
       let warnings =
         target.path == session.path
@@ -248,8 +254,9 @@ extension FolderLibrary {
       return held ? [duplicate] : []
     } catch .invalid(_, let codes) {
       // Changed by hand since it was moved, or a log the write refuses: each problem is told
-      // by its code, a refusal in words by the registry code that says it.
-      let told = codes.map(StopRefusal.code).filter { $0 != "entry_changed" }
+      // by its format code; `entry_changed` and a refusal in words have none, so only the
+      // duplicate they leave is told.
+      let told = codes.compactMap(StopRefusal.code)
       return [duplicate] + told.map { diagnostic(EntryProblem($0)) }
     } catch {
       return [duplicate]

@@ -211,6 +211,7 @@ import UnicordStore
       stopped.line
         == "21:00..2027-01-01T07:00 #late updated=2027-01-01T06:00:00.000Z ed=menu")
     #expect(stopped.day == "2026-12-31" && stopped.warnings.map(\.code) == ["entry_id_missing"])
+    #expect(stopped.stayed?.code == "validation_failed")
     #expect(try folders.text(path).hasSuffix("## 2026-12-31 Thu\n\n- \(stopped.line)\n"))
     #expect(
       !FileManager.default.fileExists(

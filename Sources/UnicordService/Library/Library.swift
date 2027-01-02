@@ -457,23 +457,28 @@ public struct LoggedEntry: Sendable, Equatable, Codable {
   public var day: String
   /// The positional value as bound, nil when the library does not bind lines.
   public var value: LoggedValue?
-  /// Diagnostics of the line that did not keep it from being written.
+  /// Diagnostics of the line that did not keep it from being written, each with its code from
+  /// `spec/format/diagnostics.json`.
   public var warnings: [EntryDiagnostic]
+  /// Why a stop on a later day stayed on its start day: the refused move, as the error whose code
+  /// `spec/mcp/errors.json` names; nil when nothing was refused.
+  public var stayed: LibraryError?
 
   public init(
     tracker: String, line: String, day: String, value: LoggedValue? = nil,
-    warnings: [EntryDiagnostic] = []
+    warnings: [EntryDiagnostic] = [], stayed: LibraryError? = nil
   ) {
     self.tracker = tracker
     self.line = line
     self.day = day
     self.value = value
     self.warnings = warnings
+    self.stayed = stayed
   }
 }
 
 /// Why a library call did nothing. Each case carries its code from `spec/mcp/errors.json`.
-public enum LibraryError: Error, Sendable, Equatable {
+public enum LibraryError: Error, Sendable, Equatable, Codable {
   /// No tracker, action or template by that name.
   case notFound(String)
   /// An argument cannot be used: a parameter without a value, or an empty line.

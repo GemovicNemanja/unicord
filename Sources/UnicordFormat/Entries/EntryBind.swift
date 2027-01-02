@@ -19,6 +19,11 @@ public struct EntryProblem: Sendable, Equatable {
     self.part = part
     self.fix = fix
   }
+
+  /// Whether `spec/format/diagnostics.json` names `code`.
+  public static func registered(_ code: String) -> Bool {
+    DiagnosticRegistry.entries[code] != nil
+  }
 }
 
 /// The positional value an entry holds, as bound.

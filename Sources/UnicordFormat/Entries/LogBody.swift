@@ -237,8 +237,8 @@ public struct LogBody: Sendable {
       }
     }
     // A removal never leaves the entry above it directly over a block that is under no entry.
-    if content == nil, index > 0, all[index - 1].text.hasPrefix("- "), last + 1 < all.count,
-      opens(all[last + 1])
+    if content == nil, index > 0, all[index - 1].text.hasPrefix("- "),
+      !fenced(all).contains(index - 1), last + 1 < all.count, opens(all[last + 1])
     {
       return nil
     }
