@@ -231,6 +231,59 @@ import UnicordStore
     #expect(try await Self.snapshot(folders)["count"]?.today?.number == 8)
   }
 
+  @Test func derivesOneActionPerSlotDueTodayAndLogsIt() async throws {
+    let folders = try Folders()
+    defer { folders.remove() }
+    try Self.write(
+      folders, "teeth", id: "00000000-0000-4000-8000-000000000012",
+      keys: """
+        value: {kind: check}
+        schedule:
+          - {from: 2026-12-01, daily: true, at: ["21:30", "07:30"], window_minutes: 60}
+        """,
+      days: [("2026-12-15", ["07:40 done"])])
+    try Self.write(
+      folders, "drops", id: "00000000-0000-4000-8000-000000000013",
+      keys: """
+        value: {kind: count}
+        schedule:
+          - {from: 2026-12-01, weekdays: [tue], at: ["09:00"], window_minutes: 30}
+        """,
+      days: [])
+    try Self.write(
+      folders, "walks", id: "00000000-0000-4000-8000-000000000014",
+      keys: """
+        value: {kind: check}
+        schedule:
+          - {from: 2026-12-01, weekdays: [mon], at: ["09:00"], window_minutes: 30}
+        """,
+      days: [])
+    let trackers = try await Self.snapshot(folders)
+    // A check repeats as `done`; a count needs the panel; the 15th, a Tuesday, has no Monday slot.
+    #expect(
+      trackers["teeth"]?.actions == [
+        ActionSummary(id: "slot-0730", label: "07:30", oneTap: true),
+        ActionSummary(id: "slot-2130", label: "21:30", oneTap: true),
+      ])
+    #expect(
+      trackers["drops"]?.actions == [ActionSummary(id: "slot-0900", label: "09:00", oneTap: false)]
+    )
+    #expect(trackers["walks"]?.actions == [])
+
+    let identity = DeviceIdentity(
+      device: "mac-7f3a", created: "2026-06-01T08:00:00.000Z", highWaterMs: 0)
+    try JSONEncoder().encode(identity).write(to: folders.local.appending(path: "device.json"))
+    let library = try FolderLibrary(
+      data: folders.data, local: folders.local, templates: nil, zone: "Europe/Belgrade",
+      clock: { FolderLibraryTests.now }, random: Seeded(), watch: FolderWatch.Source.manual().source
+    )
+    let entry = try await library.perform(action: "slot-2130", tracker: "teeth")
+    #expect(entry.day == "2026-12-15" && entry.line.contains("done"))
+    await #expect(throws: LibraryError.invalidArguments("slot-0900")) {
+      try await library.perform(action: "slot-0900", tracker: "drops")
+    }
+  }
+
   @Test func showsStreaksOfDuePredicatesAndLeavesOutIntervals() async throws {
     let folders = try Folders()
     defer { folders.remove() }

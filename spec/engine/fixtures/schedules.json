@@ -1,6 +1,6 @@
 {
   "formatVersion": 1,
-  "description": "Streak defaults, slot matching by window, every_days, due predicates and interval schedules, due windows and the overdue state on fixed-day, quota and interval versions, Today states, goals that count days, streak units with skips, pauses, quotas, forgiveness, freezes and grace days, and the all-goals-met reading (schedules.md, defaults.md).",
+  "description": "Streak defaults, slot matching by window, slot states in Today and in formulas, times a day counted by entries, every_days, due predicates and interval schedules, due windows and the overdue state on fixed-day, quota and interval versions, Today states, goals that count days, streak units with skips, pauses, quotas, forgiveness, freezes and grace days, and the all-goals-met reading (schedules.md, defaults.md).",
   "cases": [
     {
       "name": "streak-defaults-without-forgiveness",
@@ -78,6 +78,183 @@
               { "slot": "09:00", "state": "onTime", "entry": "2026-12-15#1" }
             ]
           }
+        }
+      ]
+    },
+    {
+      "name": "slot-states-in-today-order",
+      "covers": "schedules.md, slots and Today states: an entry in no window is early or late at the nearest open slot, an open slot is upcoming until its window ends and overdue after, overdue rows come first and slots of one state go in clock order",
+      "input": {
+        "json": {
+          "clock": { "now": "2026-12-15T13:40:00+01:00", "zone": "Europe/Belgrade" },
+          "trackers": {
+            "doses": "value: {kind: check}\ncreated: 2026-12-01\nschedule:\n  - {from: 2026-12-01, daily: true, at: [\"20:00\", \"08:00\", \"13:00\"], window_minutes: 30}\n"
+          },
+          "logs": { "doses": { "2026-12-15": ["07:10 done", "13:20 done"] } }
+        }
+      },
+      "query": { "call": "today", "tracker": "doses" },
+      "expected": {
+        "today": [
+          { "tracker": "doses", "slot": "20:00", "state": "upcoming" },
+          { "tracker": "doses", "slot": "08:00", "state": "early", "entry": "2026-12-15#1" },
+          { "tracker": "doses", "slot": "13:00", "state": "onTime", "entry": "2026-12-15#2" }
+        ]
+      },
+      "variants": [
+        {
+          "name": "a-second-entry-in-a-taken-window-is-extra",
+          "clock": { "now": "2026-12-15T21:00:00+01:00", "zone": "Europe/Belgrade" },
+          "logs": { "doses": { "2026-12-15": ["08:05 done", "08:10 done"] } },
+          "expected": {
+            "today": [
+              { "slot": "13:00", "state": "overdue" },
+              { "slot": "20:00", "state": "overdue" },
+              { "slot": "08:00", "state": "onTime", "entry": "2026-12-15#1" }
+            ]
+          }
+        },
+        {
+          "name": "upcoming-to-the-end-of-its-window",
+          "clock": { "now": "2026-12-15T08:30:00+01:00", "zone": "Europe/Belgrade" },
+          "logs": { "doses": {} },
+          "expected": {
+            "today": [
+              { "slot": "08:00", "state": "upcoming" },
+              { "slot": "13:00", "state": "upcoming" },
+              { "slot": "20:00", "state": "upcoming" }
+            ]
+          }
+        },
+        {
+          "name": "a-skipped-entry-takes-no-slot",
+          "clock": { "now": "2026-12-15T09:00:00+01:00", "zone": "Europe/Belgrade" },
+          "logs": { "doses": { "2026-12-15": ["08:00 skipped"] } },
+          "expected": {
+            "today": [
+              { "slot": "08:00", "state": "overdue" },
+              { "slot": "13:00", "state": "upcoming" },
+              { "slot": "20:00", "state": "upcoming" }
+            ]
+          }
+        },
+        {
+          "name": "late-at-the-nearest-open-slot",
+          "clock": { "now": "2026-12-15T21:00:00+01:00", "zone": "Europe/Belgrade" },
+          "logs": { "doses": { "2026-12-15": ["09:40 done", "15:00 done"] } },
+          "expected": {
+            "today": [
+              { "slot": "20:00", "state": "overdue" },
+              { "slot": "08:00", "state": "late", "entry": "2026-12-15#1" },
+              { "slot": "13:00", "state": "late", "entry": "2026-12-15#2" }
+            ]
+          }
+        },
+        {
+          "name": "no-rows-on-a-day-not-due",
+          "trackers": {
+            "doses": "value: {kind: check}\ncreated: 2026-12-01\nschedule:\n  - {from: 2026-12-01, weekdays: [mon], at: [\"08:00\"], window_minutes: 30}\n"
+          },
+          "expected": { "today": [] }
+        }
+      ]
+    },
+    {
+      "name": "slot-state-and-time-read-in-formulas",
+      "covers": "schedules.md, slots: slot_state and slot_time read a day's i-th slot in clock order from 1; a slot left unmet is missed once its day closes, a later slot of today is upcoming, and a slot the day lacks is null",
+      "input": {
+        "json": {
+          "clock": { "now": "2026-12-15T12:00:00+01:00", "zone": "Europe/Belgrade" },
+          "trackers": {
+            "twice": "value: {kind: check}\ncreated: 2026-12-01\nschedule:\n  - {from: 2026-12-01, daily: true, at: [\"08:00\", \"20:00\"], window_minutes: 60}\n"
+          },
+          "logs": { "twice": { "2026-12-14": ["20:10 done"], "2026-12-15": ["08:20 done"] } }
+        }
+      },
+      "query": {
+        "call": "evaluate",
+        "tracker": "twice",
+        "level": "now",
+        "formulas": {
+          "skipped_morning": "slot_state(@self, date('2026-12-14'), 1)",
+          "evening": "slot_state(@self, date('2026-12-14'), 2)",
+          "this_morning": "slot_state(@self, today(), 1)",
+          "tonight": "slot_state(@self, today(), 2)",
+          "third": "slot_state(@self, today(), 3)",
+          "tonight_at": "slot_time(@self, today(), 2)"
+        }
+      },
+      "expected": {
+        "values": {
+          "skipped_morning": "missed",
+          "evening": "onTime",
+          "this_morning": "onTime",
+          "tonight": "upcoming",
+          "third": null,
+          "tonight_at": { "datetime": "2026-12-15T19:00:00Z" }
+        }
+      },
+      "variants": [
+        {
+          "name": "a-slot-after-midnight-in-a-spring-gap",
+          "clock": { "now": "2026-03-29T12:00:00+02:00", "zone": "Europe/Belgrade" },
+          "trackers": {
+            "twice": "value: {kind: check}\ncreated: 2026-03-01\nschedule:\n  - {from: 2026-03-01, daily: true, at: [\"02:30\"], window_minutes: 60}\n"
+          },
+          "logs": { "twice": {} },
+          "query": {
+            "call": "evaluate",
+            "tracker": "twice",
+            "level": "now",
+            "formulas": { "at": "slot_time(@self, date('2026-03-28'), 1)" }
+          },
+          "expected": { "values": { "at": { "datetime": "2026-03-29T01:00:00Z" } } }
+        },
+        {
+          "name": "a-slot-after-midnight-in-an-autumn-overlap",
+          "clock": { "now": "2026-10-25T12:00:00+01:00", "zone": "Europe/Belgrade" },
+          "trackers": {
+            "twice": "value: {kind: check}\ncreated: 2026-10-01\nschedule:\n  - {from: 2026-10-01, daily: true, at: [\"02:30\"], window_minutes: 60}\n"
+          },
+          "logs": { "twice": {} },
+          "query": {
+            "call": "evaluate",
+            "tracker": "twice",
+            "level": "now",
+            "formulas": { "at": "slot_time(@self, date('2026-10-24'), 1)" }
+          },
+          "expected": { "values": { "at": { "datetime": "2026-10-25T00:30:00Z" } } }
+        }
+      ]
+    },
+    {
+      "name": "times-a-day-counted-by-entries",
+      "covers": "goals.md and schedules.md, slots: a day goal with measure: entries counts the day's entries, so two of three slots taken reads 2 of 3 while the day is open",
+      "input": {
+        "json": {
+          "clock": { "now": "2026-12-15T18:00:00+01:00", "zone": "Europe/Belgrade" },
+          "trackers": {
+            "brush": "value: {kind: check}\ncreated: 2026-12-01\nschedule:\n  - {from: 2026-12-01, daily: true, at: [\"07:30\", \"13:00\", \"21:30\"], window_minutes: 60}\ngoals:\n  times:\n    - {from: 2026-12-01, period: day, measure: entries, at_least: 3}\n"
+          },
+          "logs": { "brush": { "2026-12-15": ["07:40 done", "13:10 done"] } }
+        }
+      },
+      "query": { "call": "goal", "tracker": "brush", "goal": "times", "range": ["2026-12-15", "2026-12-15"] },
+      "expected": {
+        "periods": [{ "start": "2026-12-15", "end": "2026-12-15", "state": "open", "value": 2, "target": 3, "remaining": 1 }]
+      },
+      "variants": [
+        {
+          "name": "met-with-the-third",
+          "clock": { "now": "2026-12-15T22:00:00+01:00", "zone": "Europe/Belgrade" },
+          "logs": { "brush": { "2026-12-15": ["07:40 done", "13:10 done", "21:40 done"] } },
+          "expected": { "periods": [{ "state": "met", "value": 3, "remaining": 0 }] }
+        },
+        {
+          "name": "a-skipped-slot-is-not-an-entry",
+          "clock": { "now": "2026-12-15T22:00:00+01:00", "zone": "Europe/Belgrade" },
+          "logs": { "brush": { "2026-12-15": ["07:40 done", "13:00 skipped", "21:40 done"] } },
+          "expected": { "periods": [{ "state": "open", "value": 2, "remaining": 1 }] }
         }
       ]
     },

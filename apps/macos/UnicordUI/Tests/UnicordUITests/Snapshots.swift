@@ -455,7 +455,7 @@ import UnicordService
   @Test func templatesGrid() async throws {
     try await drawBuiltIn("templates-grid") { model in
       let medication = model.cards.first { $0.key.hasPrefix("health/medication@") }?.value
-      #expect(model.shown.count == 7 && medication?.sensitive == true)
+      #expect(model.shown.count == 9 && medication?.sensitive == true)
     }
   }
 

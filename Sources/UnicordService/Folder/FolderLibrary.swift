@@ -395,6 +395,15 @@ extension FolderLibrary {
     DayBoundary(zone: zone, rollover: tracker.rollover).day(containing: Instant(milliseconds: now))
   }
 
+  /// A tracker's formulas over its readings, at `now` and in the device's zone.
+  func formulas(_ tracker: TrackerFile, now: Int) -> Formulas {
+    let history = History(
+      rules: tracker.rules, readings: tracker.readings, today: today(tracker, now: now),
+      settings: tracker.judgement)
+    let boundary = DayBoundary(zone: zone, rollover: tracker.rollover)
+    return Formulas(history: history, boundary: boundary, now: Instant(milliseconds: now))
+  }
+
   public func snapshot() async -> LibrarySnapshot {
     let now = clock()
     let view = read(now: now)
@@ -408,10 +417,8 @@ extension FolderLibrary {
     let day = today(tracker, now: now)
     let reduced = TodayNumbers.today(rules: rules, readings: tracker.readings, today: day)
     let value = reduced.uncertain ? nil : reduced.number.map { Display.value($0, rules) }
-    let history = History(
-      rules: rules, readings: tracker.readings, today: day, settings: tracker.judgement)
-    let boundary = DayBoundary(zone: zone, rollover: tracker.rollover)
-    let formulas = Formulas(history: history, boundary: boundary, now: Instant(milliseconds: now))
+    let formulas = formulas(tracker, now: now)
+    let history = formulas.history
     // A streak of intervals has no words in the menu, so it is left out.
     let streak = formulas.streak().flatMap { $0.interval ? nil : $0 }
     let standings = TodayNumbers.goals(
@@ -447,7 +454,8 @@ extension FolderLibrary {
         StreakToday(
           current: $0.current, best: $0.longest, unit: $0.unit.rawValue, runs: $0.runs.count)
       },
-      actions: Action.list(frontmatter, rules).map(\.summary), problemCount: tracker.problems,
+      actions: Action.list(frontmatter, rules, formulas).map(\.summary),
+      problemCount: tracker.problems,
       schema: TrackerSchema(frontmatter, examples: examples(frontmatter["template"]?.string)))
     summary.metrics = rules.metrics.filter { $0.level != .period }.map { metric in
       // A day metric without a value today shows the latest day of the last 30 that has one.

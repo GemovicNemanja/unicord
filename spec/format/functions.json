@@ -108,7 +108,7 @@
     {"name": "lookup", "family": "lookups", "signature": "lookup(c, key, field) | lookup(c, x, field, by: 'path', interp: 'linear' | 'step', where: pred)", "meaning": "An item's field by slug, or by a numeric or date key with interpolation.", "readsData": true},
     {"name": "next_due", "family": "engine", "signature": "next_due(@t)", "meaning": "The next due date, or instant for sub-day schedules; null when none within 366 days.", "readsData": true},
     {"name": "is_due", "family": "engine", "signature": "is_due(@t, d)", "meaning": "Whether day d is due.", "readsData": true},
-    {"name": "slot_state", "family": "engine", "signature": "slot_state(@t, d, i)", "meaning": "The state of the i-th slot of day d: done, late, missed, skipped or pending.", "readsData": true},
+    {"name": "slot_state", "family": "engine", "signature": "slot_state(@t, d, i)", "meaning": "The state of the i-th slot of day d in clock order: onTime, early, late, upcoming, overdue or missed.", "readsData": true},
     {"name": "slot_time", "family": "engine", "signature": "slot_time(@t, d, i)", "meaning": "The scheduled instant of the i-th slot of day d.", "readsData": true},
     {"name": "streak_current", "family": "engine", "signature": "streak_current(@t)", "meaning": "The current streak, in streak units.", "readsData": true},
     {"name": "streak_longest", "family": "engine", "signature": "streak_longest(@t)", "meaning": "The longest streak, in streak units.", "readsData": true},

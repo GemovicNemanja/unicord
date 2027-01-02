@@ -34,7 +34,7 @@ extension FolderLibrary {
       throw .notFound(tracker)
     }
     guard
-      let found = Action.list(file.frontmatter, file.rules).first(where: {
+      let found = Action.list(file.frontmatter, file.rules, formulas(file, now: now)).first(where: {
         $0.summary.id == action
       })
     else { throw .notFound(action) }

@@ -1,0 +1,53 @@
+{
+  "formatVersion": 1,
+  "description": "What the food template's examples give: template cases (spec/engine/fixtures.md, Template cases).",
+  "cases": [
+    {
+      "name": "keeps-count-without-a-goal",
+      "covers": "PLAN.md 6.4, missing is not zero: each day's calories are the sum of its entries, 650 + 320 = 970 kcal and 540 kcal; with no goal nothing is judged",
+      "input": { "json": { "clock": { "now": "2026-12-17T09:00:00+01:00", "zone": "Europe/Belgrade" }, "params": { "track": "both", "meal": true, "carbs_fat": true, "fibre": true }, "examples": { "2026-12-15": [1, 2], "2026-12-16": [3] } } },
+      "query": { "call": "series", "tracker": "food", "path": "calories", "period": "day", "range": ["2026-12-15", "2026-12-16"] },
+      "expected": { "days": { "2026-12-15": { "q": 970, "unit": "kcal" }, "2026-12-16": { "q": 540, "unit": "kcal" } } },
+      "variants": [
+        {
+          "name": "protein-on-its-own",
+          "query": { "call": "series", "tracker": "food", "path": "protein", "period": "day", "range": ["2026-12-16", "2026-12-16"] },
+          "expected": { "days": { "2026-12-16": { "q": 32, "unit": "g" } } }
+        },
+        {
+          "name": "fibre-a-day",
+          "query": { "call": "series", "tracker": "food", "path": "fibre", "period": "day", "range": ["2026-12-16", "2026-12-16"] },
+          "expected": { "days": { "2026-12-16": { "q": 9, "unit": "g" } } }
+        }
+      ]
+    },
+    {
+      "name": "at-most-a-number-a-day",
+      "covers": "PLAN.md 6.5, goals: a closed day of 970 kcal against an at_most goal of 2000 kcal is met with credit 1",
+      "input": { "json": { "clock": { "now": "2026-12-17T09:00:00+01:00", "zone": "Europe/Belgrade" }, "params": { "calorie_goal": 2000 }, "examples": { "2026-12-15": [1, 2] } } },
+      "query": { "call": "goal", "tracker": "food", "goal": "calories", "range": ["2026-12-15", "2026-12-15"] },
+      "expected": { "periods": [{ "start": "2026-12-15", "end": "2026-12-15", "state": "met", "value": { "q": 970, "unit": "kcal" }, "target": { "q": 2000, "unit": "kcal" }, "credit": 1 }] },
+      "variants": [
+        {
+          "name": "at-least-a-number-a-day",
+          "params": { "calorie_goal": 2000, "direction": "at_least" },
+          "expected": { "periods": [{ "state": "missed", "value": { "q": 970, "unit": "kcal" }, "target": { "q": 2000, "unit": "kcal" }, "credit": 0.485 }] }
+        }
+      ]
+    },
+    {
+      "name": "a-weekly-budget",
+      "covers": "PLAN.md 6.5, goals: with a weekly budget the week is judged, not each day; 1510 kcal of 14000 kcal so far leaves the open week open",
+      "input": { "json": { "clock": { "now": "2026-12-17T09:00:00+01:00", "zone": "Europe/Belgrade" }, "params": { "track": "both", "meal": true, "carbs_fat": true, "fibre": true, "weekly_budget": true, "weekly_goal": 14000 }, "examples": { "2026-12-15": [1, 2], "2026-12-16": [3] } } },
+      "query": { "call": "goal", "tracker": "food", "goal": "calories-week", "range": ["2026-12-14", "2026-12-20"] },
+      "expected": { "periods": [{ "start": "2026-12-14", "end": "2026-12-20", "state": "open", "value": { "q": 1510, "unit": "kcal" } }] }
+    },
+    {
+      "name": "a-week-averages-the-days-logged",
+      "covers": "evaluation.md, period metrics: calories_a_day over a week is its 1510 kcal over the 2 days with calories, 755 kcal; days without an entry are not counted",
+      "input": { "json": { "clock": { "now": "2026-12-22T09:00:00+01:00", "zone": "Europe/Belgrade" }, "params": { "track": "both", "meal": true, "carbs_fat": true, "fibre": true }, "examples": { "2026-12-15": [1, 2], "2026-12-16": [3] } } },
+      "query": { "call": "series", "tracker": "food", "path": "calories_a_day", "period": "week", "range": ["2026-12-14", "2026-12-20"] },
+      "expected": { "buckets": [{ "start": "2026-12-14", "end": "2026-12-20", "state": "closed", "value": { "q": 755, "unit": "kcal" } }] }
+    }
+  ]
+}
