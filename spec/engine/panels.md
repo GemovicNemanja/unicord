@@ -1,6 +1,6 @@
 # Panels
 
-What the engine computes for one panel of a dashboard ([`spec/format/dashboard.md`](../format/dashboard.md) says what a panel may write): the days it covers, its buckets, the whole span as one value, the goal it draws, a trend, a comparison, groups, and the numbers its one summary sentence states. Every value comes from the entries; a chart draws what it is given and computes nothing a person reads.
+What the engine computes for one panel of a dashboard ([`spec/format/dashboard.md`](../format/dashboard.md) says what a panel may write): the days it covers, its buckets, the whole span as one value, the goal it draws and its pace, a trend, a comparison, groups, the series of a chart of several, and the numbers its one summary sentence states. Every value comes from the entries; a chart draws what it is given and computes nothing a person reads.
 
 ## Resolution
 
@@ -22,6 +22,20 @@ What the engine computes for one panel of a dashboard ([`spec/format/dashboard.m
 - **Judgement per bucket.** When the panel's `goal` judges periods as long as its bucket, each bucket carries that period's state as [`goals.md`](goals.md) judges it.
 - **Today's period.** The goal's period holding today, judged so far, gives `progress` and `ring` their value, target and what is left.
 - **The line.** The goal's comparator in force today is drawn over the buckets only when the goal judges the panel's own path by its value, and the panel draws either the path's own reducer or the whole span.
+
+## Series
+
+A panel with `series`, or with `trackers` on `line` or `bars`, draws two to four values on one chart ([`spec/format/dashboard.md`](../format/dashboard.md#series)), each a series over the panel's buckets.
+
+- **The shared days.** The span and the buckets are the panel's tracker's, or, for a panel that names none, its first series' tracker's, whose `view` it also takes. Each series reads its own tracker over those days, with that tracker's start, today and coverage, so a day missing from one series is a gap in it alone.
+- **What each reads.** A series' path, `stat` and `trend` are its own, else the panel's; its entries meet both its `where` and the panel's. `trackers` gives each tracker one series of the panel's keys. A series of a partitioned tracker reads its partitions together.
+- **Scales.** Each series takes the scale it names, else, in the order written, the scale already holding its dimension, else `left` while `left` holds none, else `right`. A duration is in time, a count of entries or of days and a metric have no unit, and a unit the registry does not know is a dimension of its own. A scale holding two dimensions is `panel_axis_mismatch`, and nothing is drawn.
+- **Each series' numbers** are a panel's: each bucket with its value, coverage and mark, the whole span, its trend, its comparison when the panel's `compare` asks for one, and its summary. The goal's judgement per bucket and its line belong to the series it judges.
+- **Problems.** A tracker a series names that is not given is `link_unresolved`, and nothing is drawn. These are `panel_invalid`: a path a series' tracker does not hold, and a panel of series that also names `trackers`, `tag` or `formula`, is grouped, draws a chart other than `line` and `bars`, or has a goal that judges none of its series.
+
+## Pace
+
+`show: [pace]` on `progress` and `ring` gives where the goal's period holding today should be by now (`PLAN.md` §6.5): the target in force times the period's days elapsed, today counted, over its days, so on the period's last day it is the whole target. With it comes the value so far less that pace, above zero ahead of it and below behind it, and none while the period has no value. Pace is given for a calendar period other than `lifetime` whose value adds up: entries, days or distinct values counted, or a value reduced by `sum`, `count` or `union_duration`, and never a stock; a range target has none.
 
 ## Marks
 
@@ -61,4 +75,4 @@ Over the closed buckets from the tracker's start: how many there are, how many h
 
 ## What is not computed
 
-A query with another `source`, `having`, a column with `expr` or `rank`, or a stat this section does not list; several sources (`trackers`, `tag`, `formula`), a nested path, a stat other than the reducers and `distinct_days` (`streak` gives the tracker's streak, `records` its records), `table` without a query or records, records on another chart, `ahead` and `marks` are not computed: such a panel draws nothing, and nothing is guessed.
+A query with another `source`, `having`, a column with `expr` or `rank`, or a stat this section does not list; a `tag` or a `formula` as the source, `trackers` on a chart other than `line` and `bars`, `stat: streak` or `records` with series, a nested path, a stat other than the reducers and `distinct_days` (`streak` gives the tracker's streak, `records` its records), `table` without a query or records, records on another chart, `ahead` and `marks` are not computed: such a panel draws nothing, and nothing is guessed.

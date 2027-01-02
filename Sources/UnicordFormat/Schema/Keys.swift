@@ -75,7 +75,7 @@ enum ReservedNames {
       "a rule": [definitions.appending("rule"), definitions.appending("alert")],
       "a period": [definitions.appending("period", "oneOf", "1")],
       "a dashboard panel": [dashboard.appending("$defs", "panel")],
-      "a dashboard panel's series": [],
+      "a dashboard panel's series": [dashboard.appending("$defs", "series", "oneOf", "1")],
       "a dashboard or a dashboard panel": [dashboard, dashboard.appending("$defs", "panel")],
       "a dashboard panel's chart": [dashboard.appending("$defs", "panel", "properties", "chart")],
     ]

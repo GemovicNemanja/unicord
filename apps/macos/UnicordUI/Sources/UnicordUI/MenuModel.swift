@@ -282,9 +282,11 @@ import UnicordService
     let places = Dictionary(
       rows.map { ($0.id, $0.place) }, uniquingKeysWith: { first, _ in first })
     // A number the engine does not compute has nothing behind it, so it is left out, not shown
-    // as missing.
+    // as missing; so is a chart of several series, which no card draws.
     let cards = dashboard.panels.enumerated()
-      .filter { $1.drawn && $1.surfaces.contains("menu") && !Self.uncomputed($1) }
+      .filter {
+        $1.drawn && $1.surfaces.contains("menu") && !Self.uncomputed($1) && $1.series.isEmpty
+      }
       .map { index, panel in
         words.card(panel, id: "\(dashboard.name)-\(index)", place: places[panel.tracker] ?? index)
       }

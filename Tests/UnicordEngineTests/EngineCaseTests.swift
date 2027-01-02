@@ -5,7 +5,7 @@ import UnicordFormat
 
 @testable import UnicordEngine
 
-/// The `goal`, `streak`, `evaluate`, `series` and `today` cases the engine does not compute yet, each named `<case>` or
+/// The `goal`, `streak`, `evaluate`, `series`, `today` and `panel` cases the engine does not compute yet, each named `<case>` or
 /// `<case>/<variant>`. Each must exist, and must still fail: one that passes is taken out.
 let engineCasesAheadOfCode: Set<String> = [
   // Universes and archived items.
@@ -52,11 +52,11 @@ let engineCasesAheadOfCode: Set<String> = [
   "split-session/duration-split",
 ]
 
-// Every `goal`, `streak`, `evaluate`, `series` and `today` case of the engine manifests, and each of their variants,
+// Every `goal`, `streak`, `evaluate`, `series`, `today` and `panel` case of the engine manifests, and each of their variants,
 // run through the real parser into the engine's judgement and formulas (spec/engine/fixtures.md). Cases of other calls are
 // run by the suites that compute them.
 @Suite struct EngineCaseTests {
-  static let calls: Set<String> = ["goal", "streak", "evaluate", "series", "today"]
+  static let calls: Set<String> = ["goal", "streak", "evaluate", "series", "today", "panel"]
 
   static func groups() throws -> [String] {
     let folder = try SpecFolder.enclosing().path("engine/fixtures")
@@ -253,6 +253,7 @@ struct EngineRun {
   // MARK: The calls
 
   func answer() throws -> [String: JSONValue]? {
+    if query["call"]?.string == "panel" { return try panel() }
     // A formula case without a tracker reads no history: an empty tracker stands in.
     var run = self
     if query["tracker"] == nil {
@@ -338,14 +339,84 @@ struct EngineRun {
     }
   }
 
-  /// The formulas of the query's tracker, at the clock's instant and on its log's days.
-  func formulas(_ history: History) throws -> Formulas {
+  /// The formulas of the query's tracker, or of `slug`, at the clock's instant and on its log's
+  /// days.
+  func formulas(_ history: History, of slug: String? = nil) throws -> Formulas {
     let (now, zone) = try clock
-    let log = context["log_files"]?[try need(query["tracker"]?.string)]
+    let log = context["log_files"]?[try slug ?? need(query["tracker"]?.string)]
     let boundary = DayBoundary(
       zone: try log?["tz"]?.string.map(Stamp.zone) ?? zone,
       rollover: try log?["rollover"]?.string.map { try need(ClockTime($0)) } ?? dayStartsAt)
     return Formulas(history: history, boundary: boundary, now: now)
+  }
+
+  /// A `panel` call: the panel read as a dashboard's `panels` list writes it, over every tracker
+  /// of the scenario, the one it names, or else its first series' or first of `trackers`, giving
+  /// its days.
+  func panel() throws -> [String: JSONValue]? {
+    let text = try need(query["panel"]?.string)
+    let file = Array(
+      "---\nunicord: 1\ntype: dashboard\nid: \"\(Self.dashboardID)\"\nname: board\npanels:\n  - \(text)\n---\n"
+        .utf8)
+    let loaded = FileLoader.load(file, file: "dashboards/board.md")
+    guard loaded.diagnostics.isEmpty, let written = loaded.frontmatter?["panels"]?.items?.first
+    else { throw CaseError("the panel does not read: \(loaded.diagnostics.map(\.code))") }
+    var histories: [String: History] = [:]
+    var formulas: [String: Formulas] = [:]
+    for slug in context["trackers"]?.object?.keys.sorted() ?? [] {
+      histories[slug] = try history(slug)
+      formulas[slug] = try self.formulas(try need(histories[slug]), of: slug)
+    }
+    let first =
+      written["tracker"] ?? written["series"]?.items?.first?["tracker"]
+      ?? written["trackers"]?.items?.first
+    let main = try need(first?.string.flatMap { formulas[$0] }, "the panel's tracker")
+    let panel = Panel(
+      written, dashboardPeriod: nil, rules: main.history.rules,
+      trackers: histories.mapValues(\.rules))
+    let result = main.panel(panel, trackers: formulas)
+    var answer: [String: JSONValue] = [
+      "problems": .array(panel.problems.map(JSONValue.string)), "drawn": .bool(panel.drawn),
+      "series": .array(
+        result.series.map { series in
+          var members: [String: JSONValue] = [
+            "tracker": .string(series.series.tracker), "axis": .string(series.series.axis.rawValue),
+            "chart": .string(series.series.chart.rawValue),
+            "buckets": .array(
+              series.cells.map { cell in
+                var bucket = Self.json(cell.bucket, unit: series.duration ? "s" : series.unit)
+                if let goal = cell.goal { bucket["goal"] = .string(goal.rawValue) }
+                return .object(bucket)
+              }),
+          ]
+          if let label = series.series.label { members["label"] = .string(label) }
+          return .object(members)
+        }),
+      "pace": .null,
+    ]
+    if let pace = result.pace {
+      answer["pace"] = .object([
+        "expected": .number(pace.expected),
+        "days": .array([.integer(pace.elapsed), .integer(pace.days)]),
+        "difference": pace.difference.map(JSONValue.number) ?? .null,
+      ])
+    }
+    return answer
+  }
+
+  static let dashboardID = "00000000-0000-4000-8000-0000000000d0"
+
+  /// A bucket as a `series` call gives it, its value in `unit`.
+  static func json(_ bucket: SeriesBucket, unit: String?) -> [String: JSONValue] {
+    var value = JSONValue.null
+    if let number = bucket.value, !bucket.uncertain {
+      value = unit.map { .object(["q": .number(number), "unit": .string($0)]) } ?? .number(number)
+    }
+    return [
+      "start": .string(bucket.first.description), "end": .string(bucket.last.description),
+      "state": .string(bucket.state.rawValue), "value": value,
+      "coverage": .object(["days": .array([.integer(bucket.daysWithData), .integer(bucket.days)])]),
+    ]
   }
 
   /// A `series` call: each bucket of the period over the range, and each logical day's value. A
