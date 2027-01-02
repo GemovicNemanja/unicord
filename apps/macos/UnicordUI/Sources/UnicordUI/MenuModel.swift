@@ -307,7 +307,9 @@ import UnicordService
       value: tracker.today?.text, lines: TodayLines(locale: locale).lines(tracker),
       fraction: goal?.level == true ? nil : goal?.fraction.map { min(max($0, 0), 1) },
       hasGoal: goal != nil, done: goal?.state == .met, place: place,
-      actions: tracker.actions.filter(\.oneTap).map { .init(id: $0.id, title: $0.label) },
+      actions: tracker.actions.filter(\.oneTap).map {
+        .init(id: $0.id, title: UnitWords.amounts(in: $0.label))
+      },
       sensitive: tracker.sensitive)
   }
 

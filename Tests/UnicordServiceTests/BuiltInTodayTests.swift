@@ -21,7 +21,9 @@ import UnicordStore
   }
 
   static let uses = [
-    Use(template: "health/water", params: ["other_drinks": "true"], daysBack: [0, 0]),
+    Use(
+      template: "health/water", params: ["other_drinks": "true", "caffeine": "true"],
+      daysBack: [0, 0]),
     Use(template: "health/sleep", params: [:], daysBack: [1, 0]),
     Use(
       template: "health/weight", params: ["body_fat": "true", "measurements": "true"],

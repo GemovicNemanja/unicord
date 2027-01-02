@@ -3,8 +3,9 @@
 # tests budget, source patterns, test patterns, separated by tabs. `make size` reports them; raising
 # one is a plan change. Generic code lives in Keel's packages and its own budgets; the minus figures
 # in each row's note, the line above it, are what moved there.
-# Sources/UnicordFormat: +200 core, +70 second layer, +540 the expression parser and earlier growth; -700 YAML subset
-Sources/UnicordFormat	4050	3000	Sources/UnicordFormat/**/*.swift ! **/*Tests/**	Tests/UnicordFormatTests/**/*.swift
+# Sources/UnicordFormat: +200 core, +70 second layer, +540 the expression parser and earlier growth, +150 row blocks read
+# to their own fence and session stops rewritten in place; -700 YAML subset
+Sources/UnicordFormat	4200	3000	Sources/UnicordFormat/**/*.swift ! **/*Tests/**	Tests/UnicordFormatTests/**/*.swift
 # Sources/UnicordEngine: +1410 core, +120 A4, +790 second layer, +400 the template expansion (two series on one
 # panel 150; segments between a predicate's moments, with the day-of-segment axis 250); tests +500 for its fixtures
 Sources/UnicordEngine	6780	5200	Sources/UnicordEngine/**/*.swift ! **/*Tests/**	Tests/UnicordEngineTests/**/*.swift
@@ -17,9 +18,10 @@ Sources/UnicordStore	2050	1700	Sources/UnicordStore/**/*.swift ! **/*Tests/**	Te
 # 130, session timers 120)
 # Its tests take 300 more: the first build's folder tests of refused lines, template use and numbers;
 # and 1350 more: template use, today's numbers and every built-in template's panels and query groups; and 1000
-# more for the expansion: the twelve new templates against disposable folders and its service tickets; and 150
-# more: the panels a use binds and the values a use refuses before it writes.
-Sources/UnicordService	3150	4000	Sources/UnicordService/**/*.swift ! **/*Tests/**	Tests/UnicordServiceTests/**/*.swift
+# more for the expansion: the twelve new templates against disposable folders and its service tickets.
+# Then +750 source for the deepened templates, template values checked on use, session stops and moves, and the
+# week start read; tests +3350 for those and for running every built-in template's fixture cases.
+Sources/UnicordService	3900	7200	Sources/UnicordService/**/*.swift ! **/*Tests/**	Tests/UnicordServiceTests/**/*.swift
 # Sources/UnicordMCP: +10 core; -530 transport, eras, validator, bundler
 Sources/UnicordMCP	450	400	Sources/UnicordMCP/**/*.swift ! **/*Tests/**	Tests/UnicordMCPTests/**/*.swift
 # Sources/unicord: -30 stdio loop
