@@ -48,7 +48,7 @@ import UnicordStore
   /// A fence of another kind under the line, which is not its row block (`entries.md`, Rows).
   static let foreign = "  ```json\n  {}\n  ```\n"
 
-  @Test func aLineOverAFenceOfAnotherKindStopsInPlace() async throws {
+  @Test func aFenceOfAnotherKindStaysWhenItsLineMoves() async throws {
     let folders = try Folders()
     defer { folders.remove() }
     let clock = TestClock(SessionTimerTests.at("2026-12-31", 22, 0))
@@ -59,19 +59,71 @@ import UnicordStore
     // On its own day the line is rewritten and the fence left as it is.
     clock.set(SessionTimerTests.at("2026-12-31", 23, 0))
     let today = try await library.perform(action: "stop", tracker: "focus")
-    #expect(today.warnings.isEmpty)
     #expect(
       try folders.text(path) == before.replacing("- 21:00.. ^\(Self.id)", with: "- \(today.line)"))
-    // On a later day moving the line would leave the fence behind: it stays on its start day.
+    // On a later day the line moves and the fence, not its, stays where it was.
     try Data(before.utf8).write(to: folders.data.appending(path: path))
     clock.set(SessionTimerTests.at("2027-01-01", 7, 0))
     let later = try await library.perform(action: "stop", tracker: "focus")
-    #expect(later.day == "2026-12-31" && later.warnings.map(\.code) == ["block_orphan"])
-    #expect(later.line.hasPrefix("21:00..2027-01-01T07:00 "))
-    #expect(try folders.text(path).hasSuffix("- \(later.line)\n" + Self.foreign))
+    #expect(later.day == "2027-01-01" && later.warnings.isEmpty)
     #expect(
-      !FileManager.default.fileExists(
-        atPath: folders.data.appending(path: "trackers/focus/2027-01.\(device).md").path))
+      try folders.text("trackers/focus/2027-01.\(device).md").hasSuffix("- \(later.line)\n"))
+    #expect(try folders.text(path).hasSuffix("## 2026-12-31 Thu\n\n" + Self.foreign))
+  }
+
+  @Test func aMoveRefusedBeforeAnythingIsRemovedStopsOnTheStartDay() async throws {
+    let folders = try Folders()
+    defer { folders.remove() }
+    let clock = TestClock(SessionTimerTests.at("2026-12-31", 22, 0))
+    let (library, path, device) = try await stops.setUp(
+      folders, clock, keys: "day: {attribute_to: end}\n",
+      body: "## 2026-12-31 Thu\n\n- 21:00.. ^\(Self.id)\n")
+    let january = "trackers/focus/2027-01.\(device).md"
+    let url = folders.data.appending(path: january)
+    func header(_ tz: String, _ body: String) -> String {
+      "---\nunicord: 1\ntype: log\ntracker: \"00000000-0000-4000-8000-0000000000a1\"\n"
+        + "period: \"2027-01\"\ndevice: \(device)\ntz: \(tz)\n---\n" + body
+    }
+    let before = try folders.text(path)
+    // The lookup refuses the target log; then its write refuses its header; then the new line
+    // would land inside a comment left open, where it would not read.
+    var (session, tracker, view) = try stops.session(library, at: clock.read())
+    tracker.logs.append(LogFile(path: january, device: device, period: "2027-01", writable: false))
+    let cases: [(TrackerFile, String?, String)] = [
+      (tracker, nil, "log_identity_mismatch"),
+      (
+        try stops.session(library, at: clock.read()).1, header("Nowhere/Else", ""),
+        "log_header_invalid"
+      ),
+      (
+        try stops.session(library, at: clock.read()).1,
+        header("Europe/Belgrade", "## 2027-01-01 Fri\n\n<!-- open\n"), "entry_invalid"
+      ),
+    ]
+    for (file, text, code) in cases {
+      try Data(before.utf8).write(to: folders.data.appending(path: path))
+      if let text { try Data(text.utf8).write(to: url) }
+      (session, _, view) = try stops.session(library, at: clock.read())
+      let stopped = try library.stop(
+        session, of: file, view: view, device: device,
+        now: SessionTimerTests.at("2027-01-01", 7, 0))
+      #expect(stopped.day == "2026-12-31" && stopped.warnings.map(\.code) == [code])
+      #expect(try folders.text(path).hasSuffix("- \(stopped.line)\n"))
+      if let text { #expect(try folders.text(january) == text) }
+    }
+  }
+
+  @Test func aLineIsNeverLoggedWhereItWouldNotRead() async throws {
+    let folders = try Folders()
+    defer { folders.remove() }
+    let clock = TestClock(SessionTimerTests.at("2026-12-20", 9, 0))
+    let (library, path, _) = try await stops.setUp(
+      folders, clock, body: "## 2026-12-20 Sun\n\n<!-- open\n")
+    let before = try folders.text(path)
+    await #expect(throws: LibraryError.validationFailed("\(path): entry_invalid")) {
+      try await library.log(tracker: "focus", line: "07:00..08:00")
+    }
+    #expect(try folders.text(path) == before)
   }
 
   @Test func aLineWithoutAnIdWhoseTargetLogIsRefusedStopsInPlace() async throws {
@@ -87,7 +139,9 @@ import UnicordStore
     let stopped = try library.stop(
       session, of: tracker, view: view, device: device,
       now: SessionTimerTests.at("2027-01-01", 7, 0))
-    #expect(stopped.day == "2026-12-31" && stopped.warnings.map(\.code) == ["entry_id_missing"])
+    // The lookup's own reason is told.
+    #expect(
+      stopped.day == "2026-12-31" && stopped.warnings.map(\.code) == ["log_identity_mismatch"])
     #expect(try folders.text(path).hasSuffix("- \(stopped.line)\n"))
   }
 
@@ -123,10 +177,15 @@ import UnicordStore
     clock.set(SessionTimerTests.at("2026-12-20", 10, 0, 50))
     let clamped = try await library.perform(action: "stop", tracker: "focus")
     #expect(clamped.line.hasPrefix("09:00..10:00 pause=10:00:30..10:00:30 updated="))
-    // A pause across midnight is not clamped.
     let boundary = DayBoundary(
       zone: try #require(Zone(identifier: "Europe/Belgrade")),
       rollover: try #require(ClockTime("04:00")))
+    // A pause left running overnight ends at the stop.
+    let overnight = try EntryLine.parse("10:00.. pause=11:30..")
+    #expect(
+      FolderLibrary.pauseEnd(overnight, ended: SessionTimerTests.at("2026-12-21", 7, 0), boundary)
+        == "07:00")
+    // A pause across midnight is not clamped.
     let night = try EntryLine.parse("22:00.. pause=23:50..")
     #expect(
       FolderLibrary.pauseEnd(night, ended: SessionTimerTests.at("2026-12-21", 0, 10), boundary)
@@ -224,6 +283,46 @@ import UnicordStore
       return
     }
     #expect(detail == "trackers/focus.md: \(StopRefusal.running)")
+  }
+
+  @Test func aTimerCountedNowhereBlocksNoStart() async throws {
+    let folders = try Folders()
+    defer { folders.remove() }
+    let clock = TestClock(SessionTimerTests.at("2026-12-31", 22, 0))
+    let (library, _, device) = try await stops.setUp(
+      folders, clock, body: "## 2026-12-31 Thu\n\n- 21:00.. ^\(Self.id)\n")
+    func log(_ period: String, header: String, _ body: String) throws {
+      let text =
+        "---\nunicord: 1\ntype: log\ntracker: \"00000000-0000-4000-8000-0000000000a1\"\n"
+        + "period: \"\(header)\"\ndevice: \(device)\ntz: Europe/Belgrade\n---\n" + body
+      try Data(text.utf8).write(
+        to: folders.data.appending(path: "trackers/focus/\(period).\(device).md"))
+    }
+    // A copy left running by a removal that failed, whose id is counted at its new, later place.
+    try log(
+      "2027-01", header: "2027-01",
+      "## 2027-01-01 Fri\n\n- 2026-12-31T21:00..07:00 updated=2027-01-01T06:00:00.000Z ^\(Self.id)\n"
+    )
+    clock.set(SessionTimerTests.at("2027-01-01", 9, 0))
+    #expect(try await timers.focus(library).running == nil)
+    #expect(try await timers.focus(library).actions.map(\.timer) == [.start])
+    _ = try await library.perform(action: "start", tracker: "focus")
+  }
+
+  @Test func aTimerInALogNeverWrittenIsNotThisDevicesToStop() async throws {
+    let folders = try Folders()
+    defer { folders.remove() }
+    let clock = TestClock(SessionTimerTests.at("2026-12-31", 22, 0))
+    let (library, path, device) = try await stops.setUp(
+      folders, clock, body: "## 2026-12-31 Thu\n\n- 21:00.. ^\(Self.id)\n")
+    var (_, tracker, _) = try stops.session(library, at: clock.read())
+    #expect(tracker.running(on: device)?.path == path)
+    // As a log whose name and header disagree is read: never written, so never stopped and
+    // never in a start's way, which reads the same running set under the lock.
+    tracker.logs = tracker.logs.map {
+      LogFile(path: $0.path, device: $0.device, period: $0.period, writable: false)
+    }
+    #expect(tracker.running(on: device) == nil)
   }
 
   @Test func exclusiveFalseIsNotExclusive() async throws {

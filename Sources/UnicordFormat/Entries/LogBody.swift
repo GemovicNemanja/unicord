@@ -46,11 +46,16 @@ public struct LogBody: Sendable {
       }
       if opens(line), !log.days.isEmpty {
         let block = fence(at: index - 1, in: all)
-        if block.close == nil, let owner = entryIndex, owner == index - 2 {
-          let day = log.days.count - 1
-          let last = log.days[day].entries.count - 1
-          log.days[day].entries[last].result = .failure(.invalid("a row block left open"))
-          log.diagnostics.append(source.diagnostic(.entryInvalid, span: all[owner].span))
+        if let owner = entryIndex, owner == index - 2 {
+          if block.close == nil {
+            let day = log.days.count - 1
+            let last = log.days[day].entries.count - 1
+            log.days[day].entries[last].result = .failure(.invalid("a row block left open"))
+            log.diagnostics.append(source.diagnostic(.entryInvalid, span: all[owner].span))
+          }
+        } else {
+          // Not directly under an entry line: kept and never read (`entries.md`, Rows).
+          log.diagnostics.append(source.diagnostic(.blockOrphan, span: line.span))
         }
         index = block.next
         continue
@@ -227,12 +232,13 @@ public struct LogBody: Sendable {
     return (Array(bytes[..<line.span.lowerBound]) + kept + bytes[end...], block)
   }
 
-  /// Whether a line opens a fenced block: three backticks or more, indented zero to three spaces.
+  /// Whether a line opens a row block: three backticks and `yaml`, indented zero to three
+  /// spaces (`entries.md`, Rows).
   static func opens(_ line: Line) -> Bool {
-    line.indent <= 3 && line.text.dropFirst(line.indent).hasPrefix("```")
+    line.indent <= 3 && bare(line) == "```yaml"
   }
 
-  /// A fenced block: the index of its opening fence's line, of its closing fence's, nil when it
+  /// A row block: the index of its opening fence's line, of its closing fence's, nil when it
   /// never closes, and of the first line after it.
   struct Fence {
     let open: Int
@@ -240,39 +246,42 @@ public struct LogBody: Sendable {
     let next: Int
   }
 
-  /// The fenced block opening at `all[open]`. It closes at a line of at least as many backticks
-  /// and nothing else, at the opening fence's indent, trailing spaces allowed; a `## ` line is
-  /// its content, except a date heading that comes before any closing fence, where a block that
-  /// never closes ends (`entries.md`, Rows).
+  /// The row block opening at `all[open]`. It closes at three backticks at the opening fence's
+  /// indent, trailing spaces allowed; one that never closes runs to the next heading, any line
+  /// that starts with `## ` (`entries.md`, Rows; `log.md`, The body).
   static func fence(at open: Int, in all: [Line]) -> Fence {
     let indent = all[open].indent
-    let ticks = bare(all[open]).prefix { $0 == "`" }.count
     var index = open + 1
     while index < all.count {
-      let text = bare(all[index])
-      if all[index].indent == indent, text.count >= ticks, text.allSatisfy({ $0 == "`" }) {
+      if all[index].indent == indent, bare(all[index]) == "```" {
         return Fence(open: open, close: index, next: index + 1)
       }
-      if heading(all[index].text) != nil { return Fence(open: open, close: nil, next: index) }
+      if all[index].text.hasPrefix("## ") { return Fence(open: open, close: nil, next: index) }
       index += 1
     }
     return Fence(open: open, close: nil, next: all.count)
   }
 
-  /// The indices of the lines inside fenced blocks, fences included, which no heading or entry
-  /// is read from.
+  /// The indices of the lines inside row blocks, fences included, which no heading or entry is
+  /// read from; a block opens, as `parse` reads it, outside a comment and after the first day.
   static func fenced(_ all: [Line]) -> Set<Int> {
     var inside: Set<Int> = []
     var index = 0
     var headed = false
+    var inComment = false
     while index < all.count {
-      if headed, opens(all[index]) {
+      let text = all[index].text
+      if inComment {
+        inComment = !text.contains("-->")
+      } else if text.hasPrefix("<!--") {
+        inComment = !text.contains("-->")
+      } else if headed, opens(all[index]) {
         let block = fence(at: index, in: all)
         inside.formUnion(index..<block.next)
         index = block.next
         continue
       }
-      headed = headed || heading(all[index].text) != nil
+      headed = headed || (!inComment && heading(text) != nil)
       index += 1
     }
     return inside

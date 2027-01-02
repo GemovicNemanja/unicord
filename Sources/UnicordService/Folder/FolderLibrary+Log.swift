@@ -176,17 +176,13 @@ extension FolderLibrary {
           throw .invalid(path, ["log_header_invalid"])
         }
         // Decided under the lock for every line that starts a timer, a start or a line logged
-        // as `a..`: a timer any log of this device holds running is stopped first. Told by the
-        // tracker's path, since a log's names this device.
-        if Self.runs(entry) {
-          for other in own where other.path != path {
-            guard let bytes = try write.read(other.path) else { continue }
-            let body = FileReader.read(bytes, file: other.path).body ?? bytes.count..<bytes.count
-            let log = LogBody.parse(bytes, file: other.path, body: body)
-            if log.days.flatMap(\.entries).contains(where: Self.runs) {
-              throw .invalid(tracker.path, [StopRefusal.running])
-            }
-          }
+        // as `a..`: a timer of the tracker that runs on this device, as the menu offers Stop for
+        // it, is stopped first. Told by the tracker's path, since a log's names this device.
+        if Self.runs(entry),
+          read(now: now, logsOf: identity.device).tracker(named: name)?.running(
+            on: identity.device) != nil
+        {
+          throw .invalid(tracker.path, [StopRefusal.running])
         }
         try write.replace(path) { (current) throws(StoreError) -> [UInt8] in
           // A missing or empty log takes the new-file form; any other log must be this tracker's.
@@ -208,9 +204,6 @@ extension FolderLibrary {
           }
           let body = read.body ?? bytes.count..<bytes.count
           let entries = LogBody.parse(bytes, file: path, body: body).days.flatMap(\.entries)
-          if Self.runs(entry), entries.contains(where: Self.runs) {
-            throw .invalid(tracker.path, [StopRefusal.running])
-          }
           let newest =
             entries.compactMap { try? $0.result.get().id }.compactMap(ULID.milliseconds)
             .filter { $0 <= now + 600_000 }.max() ?? 0
@@ -220,9 +213,11 @@ extension FolderLibrary {
             throw .invalid(path, ["entry_invalid"])
           }
           try identity.raise(to: id, write)
-          return LogBody.inserting(
+          let written = LogBody.inserting(
             entry, date: day.description, weekday: Digits.weekday(day), rollover: rollover,
             to: bytes, body: body)
+          try Self.filed(entry, under: day, in: written, at: path)
+          return written
         }
         return entry
       }

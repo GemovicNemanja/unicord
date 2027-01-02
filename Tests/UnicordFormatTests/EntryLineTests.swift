@@ -216,8 +216,10 @@ struct EntryBlockEditTests {
     #expect(editing(body) == nil)
     // A closing fence at another indent closes nothing.
     #expect(editing("- 21:00.. ^a\n  ```yaml\n  text: x\n```\n- 22:00 1 ^b\n") == nil)
-    // A fence of another language under the line is not its row block, and is not taken.
-    #expect(editing("- 21:00.. ^a\n  ```json\n  {}\n  ```\n") == nil)
+    // A fence of another language under the line is not its row block, and stays.
+    let json = "  ```json\n  {}\n  ```\n"
+    #expect(editing("- 21:00.. ^a\n" + json)?.bytes == Self.head + json)
+    #expect(editing("- 21:00.. ^a\n" + json)?.block == "")
   }
 
   func read(_ body: String) -> LogBody {
@@ -235,12 +237,15 @@ struct EntryBlockEditTests {
   @Test func theReaderEndsABlockAtItsOwnFence() {
     let (a, b) = (Self.a, Self.b)
     #expect(ids("- 21:00 ^\(a)\n  ```yaml\n  text: |\n    ```\n  ```\n- 22:00 ^\(b)\n") == [a, b])
-    // A `## ` line that is no date heading, before the closing fence, is the block's content.
-    let heading = "- 21:00 ^\(a)\n  ```yaml\n  text: |\n## notes\n    ## more\n  ```\n"
-    #expect(ids(heading + "- 22:00 ^\(b)\n") == [a, b])
-    #expect(read(heading).days.map(\.date) == ["2026-12-14"])
-    // Opened with four backticks, it closes only at four or more.
-    #expect(ids("- 21:00 ^\(a)\n  ````yaml\n  ```\n  ````\n- 22:00 ^\(b)\n") == [a, b])
+    // A fence closes at three backticks at its own indent, trailing spaces allowed.
+    #expect(ids("- 21:00 ^\(a)\n```yaml\ntext: x\n```  \n- 22:00 ^\(b)\n") == [a, b])
+    // Every line that starts with `## ` is a heading (`log.md`, The body), so it ends a block
+    // that has not closed, whose entry is left out; the fence after it is stray text.
+    let heading = "- 21:00 ^\(a)\n  ```yaml\n  text: |\n## 2026-12-15 Tue\n  ```\n- 22:00 ^\(b)\n"
+    #expect(ids(heading) == [nil, b])
+    #expect(read(heading).days.map(\.date) == ["2026-12-14", "2026-12-15"])
+    let notes = "- 21:00 ^\(a)\n  ```yaml\n## notes\n  ```\n"
+    #expect(read(notes).diagnostics.map(\.code) == [.entryInvalid, .dayHeadingInvalid])
   }
 
   @Test(arguments: [
@@ -258,6 +263,27 @@ struct EntryBlockEditTests {
     #expect(log.diagnostics.first?.line == 6)
   }
 
+  @Test func aBlockUnderNoEntryIsAnOrphan() {
+    // Closed or not, a block with no entry line directly over it is kept and never read.
+    let open = read("- 21:00 ^\(Self.a)\n\n  ```yaml\n  text: x\n")
+    #expect(open.diagnostics.map(\.code) == [.blockOrphan])
+    #expect(open.diagnostics.first?.line == 8)
+    #expect(ids("- 21:00 ^\(Self.a)\n\n  ```yaml\n  text: x\n") == [Self.a])
+    let closed = read("day note\n  ```yaml\n  text: x\n  ```\n- 22:00 ^\(Self.b)\n")
+    #expect(closed.diagnostics.map(\.code) == [.blockOrphan])
+    #expect(closed.days.flatMap(\.entries).count == 1)
+  }
+
+  @Test func aFenceInsideACommentOpensNothing() throws {
+    let body = "- 21:00 ^\(Self.a)\n<!--\n```yaml\n-->\n"
+    let bytes = Array((Self.head + body).utf8)
+    let range = "---\nx: 1\n---\n".utf8.count..<bytes.count
+    let appended = LogBody.appending(
+      "22:00 ^\(Self.b)", date: "2026-12-14", weekday: "Mon", to: bytes, body: range)
+    #expect(String(decoding: appended, as: UTF8.self) == Self.head + body + "- 22:00 ^\(Self.b)\n")
+    #expect(read(body + "- 22:00 ^\(Self.b)\n").days.flatMap(\.entries).count == 2)
+  }
+
   @Test func aBlockThatNeverClosesEndsAtTheNextDateHeading() {
     let body =
       "- 21:00 ^\(Self.a)\n  ```yaml\n  text: open\n## 2026-12-15 Tue\n- 09:00 ^\(Self.b)\n"
@@ -266,9 +292,9 @@ struct EntryBlockEditTests {
   }
 
   @Test func aNewEntryNeverLandsInsideABlock() throws {
-    // A block with a blank line inside, a fence at column 0 and lines that read like entries and
-    // headings.
-    let block = "```yaml\n- 23:00 looks like one\n\n## notes\n```\n"
+    // A block with a blank line inside, a fence at column 0 and lines that read like an entry
+    // and, but for their indent, a heading.
+    let block = "```yaml\n- 23:00 looks like one\n\n  ## not at the start\n```\n"
     let body = "- 21:00 ^\(Self.a)\n" + block
     let bytes = Array((Self.head + body).utf8)
     let range = "---\nx: 1\n---\n".utf8.count..<bytes.count
