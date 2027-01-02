@@ -19,10 +19,11 @@ import UnicordStore
     pack: test
     of: tracker
     params:
-      spot: {kind: choice, options: [none, target, formula, metric, define, valid, when, where, child, list, having, segment, registry, whole, every, due, expr, of, open_while, satisfied, scale, unless, value_of, weight, while], default: none, label: Spot}
+      spot: {kind: choice, options: [none, target, formula, metric, define, valid, when, where, child, list, having, segment, whole, every, due, expr, of, open_while, satisfied, scale, unless, value_of, weight, while, mark], default: none, label: Spot}
       word: {kind: text, max_length: 20, default: walk, label: Word}
       limit: {kind: text, max_length: 20, required: false, label: Limit}
       words: {kind: list, of: {kind: text}, required: false, label: Words}
+      kept: {kind: text, max_length: 20, required: false, label: Kept}
     tracker:
       title: Spots
       value: {kind: count}
@@ -55,7 +56,7 @@ import UnicordStore
         s: [{from: "{{created}}", every_days: "{{limit}}", only_if: "{{spot}} == every"}]
       rules:
         - {id: noted, "on": entry, when: "note == '{{word}}'", then: warn, say: Noted, only_if: "{{spot}} == when"}
-    registry: {define: {"has(x)": "x == '{{word}}'"}, only_if: "{{spot}} == registry"}
+    registry: {define: {"has(x)": "x == '{{kept}}'", "one(x)": "x == 1"}}
     examples:
       - "- 1"
       - "- 2"
@@ -63,6 +64,7 @@ import UnicordStore
       - {chart: bars, period: week}
       - {source: entries, group_by: note, having: "count > len('{{word}}')", only_if: "{{spot}} == having"}
       - {chart: strip, segments: {between: "note == '{{word}}'"}, only_if: "{{spot}} == segment"}
+      - {chart: line, marks: [{value: "{{limit}}"}], only_if: "{{spot}} == mark"}
     ---
     Spots.
     """#
@@ -113,6 +115,8 @@ import UnicordStore
     params:
       word: {kind: text, max_length: 20, default: walks, label: Word}
       question: {kind: text, max_length: 60, default: How was it?, label: Question}
+      said: {kind: text, max_length: 20, default: fine, label: Said}
+      then: {kind: text, max_length: 20, default: rest, label: Then}
       laps: {kind: quantity, dimension: count, required: false, label: Laps}
       share: {kind: quantity, dimension: [dimensionless, mass], required: false, label: Share}
     tracker:
@@ -124,6 +128,12 @@ import UnicordStore
           kind: text
           label: Don't forget {{word}}
         asked: {kind: text, label: "{{question}}"}
+        quoted:
+          kind: text
+          label: 'It''s {{said}}'
+        listed:
+          kind: text
+          label: Walks [more], 'then {{then}}
       rules:
         - {id: asked, "on": entry, when: "value > 0", then: warn, say: "You wrote {{question}}"}
     examples:
@@ -201,7 +211,7 @@ import UnicordStore
     let library = try library(folders)
     let spots = [
       "target", "formula", "metric", "define", "valid", "when", "where", "child", "having",
-      "segment", "registry", "due", "expr", "of", "open_while", "satisfied", "scale", "unless",
+      "segment", "due", "expr", "of", "open_while", "satisfied", "scale", "unless",
       "value_of", "weight", "while",
     ]
     for spot in spots {
@@ -210,13 +220,18 @@ import UnicordStore
           "test/spots", params: ["spot": spot], panels: .create(title: "Spots"))
       }
     }
+    // The registry's own definitions are written whatever the switches say.
+    await #expect(throws: LibraryError.invalidArguments("kept")) {
+      try await library.useTemplate("test/spots", params: ["kept": "walk"])
+    }
     await #expect(throws: LibraryError.invalidArguments("words")) {
       try await library.useTemplate("test/spots", params: ["spot": "list", "words": "a,b"])
     }
     // A text bound whole as a target or a schedule's parameter would read as a formula.
-    for spot in ["whole", "every"] {
+    for spot in ["whole", "every", "mark"] {
       await #expect(throws: LibraryError.invalidArguments("limit"), "\(spot)") {
-        try await library.useTemplate("test/spots", params: ["spot": spot, "limit": "= 1 + 1"])
+        try await library.useTemplate(
+          "test/spots", params: ["spot": spot, "limit": "= 1 + 1"], panels: .create(title: "Spots"))
       }
     }
     // A required collection's text is checked by the kinds of the template used.
@@ -244,6 +259,24 @@ import UnicordStore
     #expect(errors.isEmpty, "\(errors.map(\.code))")
   }
 
+  @Test func readsAQuotedScalarToItsEndAndAFlowIndicatorOnlyInAFlow() async throws {
+    let folders = try Folders()
+    defer { folders.remove() }
+    let library = try library(folders)
+    // Outside a flow collection a `[` or a `,` starts nothing, so the `'` after it is plain.
+    await #expect(throws: LibraryError.invalidArguments("then")) {
+      try await library.useTemplate("test/quotes", params: ["then": "a #b"])
+    }
+    #expect(nothingWritten(folders))
+    // A `''` is a quote inside a single-quoted scalar, which still holds what follows it.
+    _ = try await library.useTemplate("test/quotes", params: ["said": "it's a: b"])
+    let text = try folders.text("trackers/quotes.md")
+    #expect(text.contains("label: 'It''s it''s a: b'\n"), "\(text)")
+    #expect(text.contains("label: Walks [more], 'then rest\n"), "\(text)")
+    let errors = await library.snapshot().problems.filter { $0.severity == .error }
+    #expect(errors.isEmpty, "\(errors.map(\.code))")
+  }
+
   @Test func readsAQuantityByTheDimensionItsParamDeclares() async throws {
     let folders = try Folders()
     defer { folders.remove() }
@@ -267,6 +300,19 @@ import UnicordStore
       "vitals/a-reading-each-day", params: ["name": "Pulse", "unit": "bpm", "goal": "60 bpm"])
     let written = try folders.text("trackers/\(pulse).md")
     #expect(!written.contains("60 bpm") && written.contains("60"), "\(written)")
+    // A unit with an offset is a scale, not a width: converting one to another is refused, and
+    // the value's own unit is kept.
+    let warm = try await library.useTemplate(
+      "vitals/a-reading-each-day",
+      params: ["name": "Warmth", "unit": "degF", "goal": "98.6 degF", "band": "1 degF"])
+    #expect(try folders.text("trackers/\(warm).md").contains("98.6"))
+    for (name, given) in [("band", "1 degC"), ("goal", "37 degC")] {
+      await #expect(throws: LibraryError.invalidArguments(name), "\(given)") {
+        try await library.useTemplate(
+          "vitals/a-reading-each-day",
+          params: ["name": "Heat", "unit": "degF", "goal": "98.6"].merging([name: given]) { $1 })
+      }
+    }
     // Another unit, known or not, is not the value's.
     for (template, params, name) in [
       ("vitals/blood-sugar", ["my_range": "true", "range_low": "50 kg"], "range_low"),

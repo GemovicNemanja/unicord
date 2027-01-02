@@ -160,11 +160,19 @@ enum TemplateParam {
     if spec["dimension"]?.string == "dimensionless" {
       // A dimensionless param stands for a number in the tracker value's unit, such as a range
       // of its readings: a quantity in that unit, or one that converts to it, is written as that
-      // number, and any other unit, known or not, is refused.
-      guard let valueUnit,
-        let converted = parts[1] == valueUnit
-          ? number : units.convert(number, from: parts[1], to: valueUnit)
-      else { throw .invalidArguments(name) }
+      // number, and any other unit, known or not, is refused. Such a number may be a width as
+      // well as a reading, so a unit whose scale has an offset converts to no other.
+      guard let valueUnit else { throw .invalidArguments(name) }
+      let converted: Double
+      if parts[1] == valueUnit {
+        converted = number
+      } else {
+        guard let source = units.resolve(parts[1]), let target = units.resolve(valueUnit),
+          source.offset == 0, target.offset == 0,
+          let value = units.convert(number, from: source, to: target)
+        else { throw .invalidArguments(name) }
+        converted = value
+      }
       try bounded(converted, name: name, spec: spec)
       return Display.number(converted)
     }

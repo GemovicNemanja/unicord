@@ -194,27 +194,54 @@ struct BuiltIn {
 
   /// The scalar the end of `line` is inside: a double-quoted one, whose `\` escapes, a
   /// single-quoted one, whose `''` is a quote, or none. A quote opens a scalar only where one
-  /// starts: after the indentation or a `- `, or after `: `, `[`, `{` or `,` and any spaces; one
-  /// inside a plain scalar, as in `Don't`, is a character of it.
+  /// starts: after the indentation or a leading `- `, after `: `, or inside a flow collection
+  /// after `[`, `{` or `,` and any spaces; one inside a plain scalar, as in `Don't`, is a
+  /// character of it.
   static func quoting(_ line: Substring) -> Quoting {
     var inside = Quoting.plain
     var starts = true
+    var dashStarts = false
+    var depth = 0
     var previous: Character = " "
-    var characters = line.makeIterator()
-    while let character = characters.next() {
+    let characters = Array(line)
+    var index = 0
+    while index < characters.count {
+      let character = characters[index]
       switch (inside, character) {
-      case (.double, "\\"): _ = characters.next()
-      case (.double, "\""), (.single, "'"): inside = .plain
+      case (.double, "\\"): index += 1
+      case (.double, "\""): inside = .plain
+      case (.single, "'"):
+        if index + 1 < characters.count, characters[index + 1] == "'" {
+          index += 1
+        } else {
+          inside = .plain
+        }
       case (.plain, "\""), (.plain, "'"):
         if starts { inside = character == "\"" ? .double : .single }
         starts = false
       case (.plain, " "):
-        starts = starts || previous == ":" || previous == "-" || previous == ","
-      case (.plain, "["), (.plain, "{"), (.plain, ","): starts = true
+        starts =
+          starts || previous == ":" || (previous == "-" && dashStarts)
+          || (previous == "," && depth > 0)
+      case (.plain, "-"):
+        dashStarts = starts
+        starts = false
+      case (.plain, "["), (.plain, "{"):
+        if starts || depth > 0 {
+          depth += 1
+          starts = true
+        } else {
+          starts = false
+        }
+      case (.plain, "]"), (.plain, "}"):
+        depth = max(0, depth - 1)
+        starts = false
+      case (.plain, ","): starts = depth > 0
       case (.plain, _): starts = false
       default: break
       }
       previous = character
+      index += 1
     }
     return inside
   }

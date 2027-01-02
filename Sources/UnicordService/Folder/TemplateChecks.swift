@@ -30,7 +30,8 @@ extension BuiltIn {
   ])
 
   /// The properties whose string is a target or a schedule's parameter, where a string that
-  /// starts with `=` is an expression (`spec/format/judgement.md`).
+  /// starts with `=` is an expression (`spec/format/judgement.md`). A panel mark's `value` is one
+  /// too.
   static let targetKeys: Set<String> = [
     "after_last", "after_last_days", "at_least", "at_most", "between", "count", "days_meeting",
     "due_window_days", "every_days", "exactly", "lead", "start_value", "warn_at", "window_minutes",
@@ -124,7 +125,9 @@ extension BuiltIn {
       case .property(let key, let under):
         expression = expression || BuiltIn.expressionKeys.contains(key)
         holed = key == "say" || key == "format" || (key == "label" && under == "on_each")
-        target = key == "target" || BuiltIn.targetKeys.contains(key)
+        target =
+          key == "target" || BuiltIn.targetKeys.contains(key)
+          || (key == "value" && under == "marks")
       case .named(let map):
         expression = expression || BuiltIn.formulaMapKeys.contains(map)
       }
