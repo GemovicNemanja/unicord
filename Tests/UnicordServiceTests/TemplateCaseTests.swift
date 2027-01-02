@@ -17,6 +17,8 @@ let templateCasesAheadOfCode: Set<String> = [
   "body/symptoms/the-worst-of-a-day",
   // A weekly goal judged by a period metric.
   "health/caffeine-and-alcohol/drinks-worked-out-from-size-and-strength/a-weekly-limit",
+  // A panel call: the pace of today's ring.
+  "health/water/pace-of-today",
   // A day metric reading a text field as the count of its present values.
   "mind/daily-questions/answers-written-in-a-day",
   // A series of a computed field.
@@ -370,9 +372,65 @@ struct TemplateRun {
       return ["periods": .array(periods.map(EngineAnswer.json))]
     case "series":
       return try series(formulas)
+    case "evaluate":
+      return try evaluate(formulas)
+    case "today":
+      return try today(formulas)
     default:
       return nil
     }
+  }
+
+  /// An `evaluate` call at the day, period or `now` level: each formula's value, or no answer
+  /// when one does not parse or is uncertain.
+  func evaluate(_ formulas: Formulas) throws -> [String: JSONValue]? {
+    let history = formulas.history
+    let level: Formulas.Level
+    switch query["level"]?.string {
+    case "day": level = .day(try need(Day(try need(query["date"]?.string))))
+    case "now" where query["period"] == nil: level = .now
+    case "period":
+      let day = try need(Day(try need(query["date"]?.string)))
+      let period = try need(Period(rawValue: try need(query["period"]?.string)))
+      level = .period(try need(history.calendar(nil).span(of: period, containing: day)))
+    default: return nil
+    }
+    var values: [String: JSONValue] = [:]
+    for (name, text) in try need(query["formulas"]?.object) {
+      guard
+        let expression = try? Expression.parse(
+          try need(text.string), units: history.rules.units.registry)
+      else { return nil }
+      let value = formulas.evaluate(expression, at: level)
+      if value == .uncertain { return nil }
+      values[name] = EngineAnswer.json(value)
+    }
+    return ["values": .object(values)]
+  }
+
+  /// A `today` call: the tracker's Today rows in their order, a slot's row with its clock and its
+  /// own state.
+  func today(_ formulas: Formulas) throws -> [String: JSONValue]? {
+    guard let rows = formulas.due() else { return nil }
+    let slug = try need(query["tracker"]?.string)
+    return [
+      "today": .array(
+        rows.map { row in
+          var members: [String: JSONValue] = [
+            "tracker": .string(slug),
+            "state": .string(row.slot?.state.rawValue ?? row.state.rawValue),
+          ]
+          if let slot = row.slot {
+            let minutes = slot.time.seconds / 60
+            members["slot"] = .string(String(format: "%02d:%02d", minutes / 60, minutes % 60))
+          }
+          if row.unit != formulas.history.today {
+            members["unit"] = .string(row.unit.description)
+          }
+          if let entry = row.entry { members["entry"] = .string("\(entry.day)#\(entry.index + 1)") }
+          return .object(members)
+        })
+    ]
   }
 
   func range() throws -> (Day, Day) {
@@ -562,6 +620,19 @@ enum EngineAnswer {
     let definition = history.rules.definition.at(["fields", path])
     if definition?["kind"]?.string == "duration" { return "s" }
     return definition?["unit"]?.string
+  }
+
+  /// A formula's value: a quantity with its unit, a date, a number, a yes-or-no or a text.
+  static func json(_ value: FormulaValue) -> JSONValue {
+    switch value {
+    case .number(let number, let unit?): .object(["q": .number(number), "unit": .string(unit)])
+    case .number(let number, nil): .number(number)
+    case .bool(let flag): .bool(flag)
+    case .text(let text): .string(text)
+    case .date(let day): .object(["date": .string(day.description)])
+    case .list(let items): .array(items.map(json))
+    case .instant, .clock, .null, .uncertain: .null
+    }
   }
 
   static func json(_ period: JudgedPeriod) -> JSONValue {

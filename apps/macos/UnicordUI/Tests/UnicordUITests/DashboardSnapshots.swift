@@ -11,11 +11,12 @@ import UnicordService
   typealias Shots = Snapshots
 
   /// One template's use: its params and the lines logged, each on a day counted back from the
-  /// "Menu Busy" artboard's day.
+  /// "Menu Busy" artboard's day, and the hand edits made to its tracker file before they are.
   struct Use: Sendable, CustomStringConvertible {
     let template: String
     let params: [String: String]
     let lines: [(Int, String)]
+    var edits: [(String, String)] = []
     var description: String { template }
   }
 
@@ -117,6 +118,12 @@ import UnicordService
       let slug = try await library(start).useTemplate(
         use.template, params: use.params,
         panels: index == 0 ? .create(title: "My trackers") : .dashboard("my-trackers"))
+      if !use.edits.isEmpty {
+        let file = root.appending(path: "data/trackers/\(slug).md")
+        var text = try String(contentsOf: file, encoding: .utf8)
+        for (old, new) in use.edits { text = text.replacing(old, with: new) }
+        try Data(text.utf8).write(to: file)
+      }
       for (back, line) in use.lines {
         let logged = try await library(Shots.busyDay.addingTimeInterval(-Double(back) * day))
           .record(tracker: slug, line: line)
@@ -148,6 +155,31 @@ import UnicordService
     #expect(dashboard.title == "My trackers" && model.problems.isEmpty)
     #expect(dashboard.cards.map(\.title).first == "Water")
     try Shots().draw("menu-first-dashboard", model, tallest: .infinity)
+  }
+
+  /// Water kept in US fluid ounces, its file edited by hand from the template's millilitres: every
+  /// number reads "fl oz", never the registry's `fl_oz_us`.
+  @Test func waterInFluidOunces() async throws {
+    let root = Self.folder()
+    defer { try? FileManager.default.removeItem(at: root) }
+    let water = Use(
+      template: "health/water", params: [:],
+      lines: Self.days.flatMap { back in
+        [(back, "09:00 32 fl_oz_us"), (back, "15:00 \([16, 24, 40, 48][back % 4]) fl_oz_us")]
+      } + [(0, "08:00 16.9 fl_oz_us"), (0, "11:30 8 fl_oz_us")],
+      edits: [
+        ("unit: mL", "unit: fl_oz_us"), ("at_least: 2000", "at_least: 64"),
+        ("\"250 mL\"", "\"8 fl_oz_us\""), ("\"500 mL\"", "\"16.9 fl_oz_us\""),
+      ])
+    let model = try await model([water], in: root)
+    #expect(model.problems.isEmpty, "\(model.problems.map(\.message))")
+    let row = try #require(model.rows.first)
+    #expect(
+      row.lines.first?.replacing("\u{00A0}", with: " ") == "24.9 of 64 fl oz · 39.1 fl oz left")
+    #expect(row.actions.map { $0.title.replacing("\u{00A0}", with: " ") } == ["Glass", "Bottle"])
+    let cards = try #require(model.dashboard?.cards)
+    #expect(cards.allSatisfy { !"\($0)".contains("fl_oz_us") })
+    try Shots().draw("menu-dashboard-water-fl-oz", model, tallest: .infinity)
   }
 
   /// Each built-in template's panels on their own, as its first use draws them.
