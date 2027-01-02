@@ -5,6 +5,19 @@ import UnicordStore
 extension BuiltIn {
   /// How a link names this template, `<pack>/<name>` (`spec/format/template.md`, `requires`).
   var reference: String { "\(pack)/\(name)" }
+
+  /// The params a use with `values` asks that have neither a value nor a default, and may not be
+  /// left empty: a panel that names one is left out whole. A param not asked is empty, and cuts
+  /// only what it would fill (`spec/format/template.md`, Asked only when).
+  func unbound(_ values: [String: String]) throws(LibraryError) -> Set<String> {
+    let declared = frontmatter["params"]?.members ?? []
+    let asked = try askedIf(declared)
+    return Set(
+      declared.filter { param in
+        values[param.key] == nil && param.value["required"]?.bool != false
+          && asked[param.key].map { $0.holds(values) } != false
+      }.map(\.key))
+  }
 }
 
 /// What links resolve against in one use (`spec/format/template.md`, Links to other templates):
@@ -28,16 +41,23 @@ struct Links {
   }
 
   /// The panels of every other tracker template that name the template used, each settled by its
-  /// defaults with every optional param empty and drawing the newest tracker made from it.
+  /// defaults with every optional param empty and drawing the newest tracker made from it. A
+  /// panel that refers to a param with neither a value nor a default is left out, never written
+  /// without what the param would fill.
   func offered() -> [(item: String, linked: Bool)] {
     let references = Set(all.filter { $0.of == "tracker" }.map(\.reference)).sorted()
     return references.filter { $0 != used }.flatMap { reference -> [(item: String, linked: Bool)] in
       guard let other = BuiltIn.resolve(reference, among: all),
         let theirs = Self.newest(made: reference, in: folder),
-        let values = try? other.values([:], preset: nil, today: today, requiring: false),
-        let settled = try? other.settled(values)
+        let values = try? other.values([:], preset: nil, today: today, requiring: false)
       else { return [] }
-      return settled.panelItems(tracker: theirs, naming: used) { resolve($0, from: reference) }
+      guard let unbound = try? other.unbound(values),
+        let settled = try? other.settled(values, unbound: unbound)
+      else { return [] }
+      let items = try? settled.panelItems(
+        tracker: theirs, values: values, naming: used, leavingOut: true
+      ) { resolve($0, from: reference) }
+      return items ?? []
     }
   }
 
@@ -76,18 +96,23 @@ extension FolderLibrary {
   /// `adding` the files the use writes before them (`spec/format/template.md`, Links to other
   /// templates): its own, each link resolved, then the linked panels other templates offer. A
   /// linked panel the folder would not keep against the trackers it then names, under the target
-  /// dashboard's `period`, is left out. `taken` holds every name a new file may not take.
+  /// dashboard's `period`, is left out. `taken` holds every name a new file may not take, and
+  /// `values` are the use's, which the template's own panels bind.
   func panels(
-    of template: BuiltIn, slug: String, adding: [String: [UInt8]], to target: PanelsTarget,
-    taken: Set<String>, among all: [BuiltIn], today: String
+    of template: BuiltIn, slug: String, values: [String: String], adding: [String: [UInt8]],
+    to target: PanelsTarget, taken: Set<String>, among all: [BuiltIn], today: String
   ) throws(StoreError) -> [String] {
     var files = try definitionFiles()
     let links = Links(
       all: all, folder: FolderLoader.load(files), used: template.reference, slug: slug,
       today: today)
-    let items =
-      template.panelItems(tracker: slug) { links.resolve($0, from: template.reference) }
-      + links.offered()
+    // The use bound these panels before its batch and refused it if one did not bind; links
+    // name trackers here, which no value binds, so each binds as it did then.
+    let own =
+      (try? template.panelItems(tracker: slug, values: values, leavingOut: true) {
+        links.resolve($0, from: template.reference)
+      }) ?? []
+    let items = own + links.offered()
     files.merge(adding) { _, new in new }
     var period: String?
     if case .dashboard(let name) = target, let bytes = files["dashboards/\(name).md"],

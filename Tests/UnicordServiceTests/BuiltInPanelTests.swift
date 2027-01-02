@@ -19,6 +19,9 @@ import UnicordFormat
     "health/mood": [2: "2 1 1; 4 1 1", 3: "walk 1 4,1; work 1 2,1"],
     "body/symptoms": [2: "headache 2 1,4.5,6; pain 1 1,4,4"],
     "habits/daily-habit": [4: "1 1 1; 2 1 0; 3 1 1"],
+    "vitals/blood-sugar": [
+      2: "bedtime 1 110,1; fasting 1 96,1; after_meal 1 132,1", 3: "in range 2 2; above 1 1",
+    ],
   ]
 
   /// What the metric tiles show over the examples: a spread of times of day as a duration, a
@@ -35,7 +38,7 @@ import UnicordFormat
     let all = BuiltIn.all(in: FolderLibraryTests.templates)
     let found = try #require(BuiltIn.resolve(template, among: all))
     let values = try found.values(params, preset: nil, today: BuiltInTodayTests.today.description)
-    return try found.settled(values).panelItems(tracker: tracker).map(\.item)
+    return try found.settled(values).panelItems(tracker: tracker, values: values).map(\.item)
   }
 
   @Test(arguments: BuiltInTodayTests.uses)

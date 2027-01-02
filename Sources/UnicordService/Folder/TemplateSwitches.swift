@@ -10,12 +10,16 @@ extension BuiltIn {
   static let settledKeys = ["tracker", "collection", "dashboard", "panels", "items", "registry"]
 
   /// This template with its switches settled by `values`, which hold every param given or
-  /// defaulted; a declared param missing from them is empty.
-  func settled(_ values: [String: String]) throws(LibraryError) -> BuiltIn {
+  /// defaulted; a declared param missing from them is empty, except those in `unbound`, whose
+  /// references are kept for binding to refuse.
+  func settled(_ values: [String: String], unbound: Set<String> = []) throws(LibraryError)
+    -> BuiltIn
+  {
     let declared = Set((frontmatter["params"]?.members ?? []).map(\.key) + ["created", "today"])
+    let emptied = declared.subtracting(unbound)
     var cuts: [Range<Int>] = []
     func empty(_ text: String) -> Bool {
-      declared.contains { values[$0] == nil && text.contains("{{\($0)}}") }
+      emptied.contains { values[$0] == nil && text.contains("{{\($0)}}") }
     }
     // Whether a unit is left out: a string that refers to an empty param, a mapping whose
     // condition does not hold, or a list or mapping every one of whose items is left out.

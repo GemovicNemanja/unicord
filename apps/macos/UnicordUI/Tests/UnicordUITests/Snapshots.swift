@@ -485,6 +485,15 @@ import UnicordService
     }
   }
 
+  @Test func templatesBloodSugar() async throws {
+    try await drawBuiltIn("templates-blood-sugar") { model in
+      model.togglePack("vitals")
+      model.open(named: "vitals/blood-sugar")
+      await model.settle()
+      #expect(model.sheet?.values["unit"] == "mg_dl" && model.openSensitive)
+    }
+  }
+
   @Test func templatesHabitPreset() async throws {
     try await drawBuiltIn("templates-meditation") { model in
       model.togglePack("habits")

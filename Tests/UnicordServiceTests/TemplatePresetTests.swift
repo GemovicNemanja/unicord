@@ -228,10 +228,12 @@ import UnicordStore
     #expect(
       vitals.map(\.id) == [
         base, "\(base)#resting-heart-rate", "\(base)#body-temperature", "\(base)#blood-oxygen",
-        "\(base)#hrv",
+        "\(base)#hrv", "vitals/blood-sugar@1",
       ])
     #expect(
-      vitals.first?.packTitle == "Vitals" && vitals.dropFirst().allSatisfy { $0.presetOf == base })
+      vitals.first?.packTitle == "Vitals"
+        && vitals.dropFirst().prefix(4).allSatisfy { $0.presetOf == base }
+        && vitals.last?.id == "vitals/blood-sugar@1" && vitals.last?.presetOf == nil)
     let presets: [(preset: String, title: String, unit: String)] = [
       ("resting-heart-rate", "Resting heart rate", "bpm"),
       ("body-temperature", "Body temperature", "degC"), ("blood-oxygen", "Blood oxygen", "%"),

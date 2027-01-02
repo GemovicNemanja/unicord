@@ -39,6 +39,12 @@ A built-in template is named `<pack>/<name>@<version>` and a custom one `<name>@
 - **Defaults.** A default is checked as a value given on use. A `date` param's default may be `"{{today}}"` or `"{{created}}"`, the logical date of the use, so a start date asked on use starts as the day of use.
 - **Formulas.** Inside a formula a reference stands only where a literal may, or as the whole of a quoted string, `'{{<name>}}'`, of a `date`, `time` or `choice` param, whose written forms never hold a quote; it never names a `text` param. Otherwise it is `template_param_in_formula`, and the template is left out. A value given on use can therefore never add expression text. This rule, not the one above, holds for a formula that is one reference: `computed: {n: "{{n}}"}` becomes the formula of that one literal.
 - **Before use**, a string that is one reference is checked where it stands as a value of its param's kind, so a param cannot stand where its kind is not taken; and the template is checked as its defaults bind it, every optional param empty, and as each preset binds it.
+- **On use**, beyond each value's check against its param, the use is refused with `invalid_arguments` naming the param, and nothing is written, when a value would change what the file says:
+  - a value holds a line break, a control character other than a tab, or a bidirectional control;
+  - a `text` param's value would stand in an expression, anywhere [expressions.md](expressions.md) places one, or whole as a target, a panel mark's `value` or a schedule's parameter starting with `=`. This holds the rule of Formulas above at use, for as long as a reader sets `template_param_in_formula` aside at load. In a rule's `say`, a schedule label or a `format`, whose `{…}` holes are expressions, each brace the text holds is written `{{`, which reads as a brace;
+  - a `text` value would stand in a plain scalar it would change, with `: `, `#`, `,`, a trailing `:` or another indicator. In a double-quoted scalar it is escaped, and in a single-quoted one its quotes are doubled;
+  - the two ends of a `between`, as the values bind them, are reversed, each a number or quantities that convert;
+  - a quantity's unit is not of a dimension its param declares. A `dimensionless` param stands for a number in the tracker value's unit: a quantity in that unit, or one that converts to it by a factor alone, with no offset, is written as that number, and any other unit is refused.
 
 ## Switches
 

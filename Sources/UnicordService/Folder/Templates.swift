@@ -145,24 +145,112 @@ struct BuiltIn {
     return try bind(block, values: values)
   }
 
-  /// `text` with every `{{param}}` bound.
-  func bind(_ text: String, values: [String: String]) throws(LibraryError) -> String {
+  /// `text` with every `{{param}}` bound. `raw` binds text already read from YAML, such as a
+  /// label the gallery shows: each reference takes its written text as it is, never escaped.
+  func bind(_ text: String, values: [String: String], raw: Bool = false) throws(LibraryError)
+    -> String
+  {
     var result = ""
     var rest = Substring(text)
     while let open = rest.firstRange(of: "{{") {
       guard let close = rest[open.upperBound...].firstRange(of: "}}") else { break }
-      let name = String(rest[open.upperBound..<close.lowerBound])
+      var name = String(rest[open.upperBound..<close.lowerBound])
+      // A reference `holes` marked stands in a text whose `{…}` are expressions, so each brace
+      // its text holds is written `{{`, which reads as a brace (`spec/format/expressions.md`).
+      let hole = name.hasSuffix(Self.holeMark)
+      if hole { name.removeLast(Self.holeMark.count) }
       guard let value = values[name] else { throw .validationFailed("template_param_unknown") }
+      let text = hole ? written(name, value).replacing("{", with: "{{") : written(name, value)
       let before = rest[..<open.lowerBound]
-      if before.hasSuffix("\""), rest[close.upperBound...].hasPrefix("\"") {
-        result += before.dropLast() + literal(name, value)
+      if raw {
+        result += before + text
+        rest = rest[close.upperBound...]
+      } else if before.hasSuffix("\""), rest[close.upperBound...].hasPrefix("\"") {
+        result +=
+          before.dropLast() + (hole ? "\"" + Self.escaped(text) + "\"" : literal(name, value))
         rest = rest[rest.index(after: close.upperBound)...]
       } else {
-        result += before + Self.escaped(written(name, value))
+        // Inside a double-quoted scalar the text is escaped, inside a single-quoted one its
+        // quotes doubled; anywhere else it must read as the plain text it is, or the use is
+        // refused rather than write YAML that means otherwise.
+        let line = (result + before).split(separator: "\n", omittingEmptySubsequences: false).last
+        switch Self.quoting(line ?? "") {
+        case .double: result += before + Self.escaped(text)
+        case .single: result += before + text.replacing("'", with: "''")
+        case .plain:
+          guard Self.plain(text) else { throw .invalidArguments(name) }
+          result += before + text
+        }
         rest = rest[close.upperBound...]
       }
     }
     return result + rest
+  }
+
+  /// What `markingHoles` adds to a reference's name, a suffix no param name can hold.
+  static let holeMark = "|hole"
+
+  enum Quoting { case plain, single, double }
+
+  /// The scalar the end of `line` is inside: a double-quoted one, whose `\` escapes, a
+  /// single-quoted one, whose `''` is a quote, or none. A quote opens a scalar only where one
+  /// starts: after the indentation or a leading `- `, after `: `, or inside a flow collection
+  /// after `[`, `{` or `,` and any spaces; one inside a plain scalar, as in `Don't`, is a
+  /// character of it.
+  static func quoting(_ line: Substring) -> Quoting {
+    var inside = Quoting.plain
+    var starts = true
+    var dashStarts = false
+    var depth = 0
+    var previous: Character = " "
+    let characters = Array(line)
+    var index = 0
+    while index < characters.count {
+      let character = characters[index]
+      switch (inside, character) {
+      case (.double, "\\"): index += 1
+      case (.double, "\""): inside = .plain
+      case (.single, "'"):
+        if index + 1 < characters.count, characters[index + 1] == "'" {
+          index += 1
+        } else {
+          inside = .plain
+        }
+      case (.plain, "\""), (.plain, "'"):
+        if starts { inside = character == "\"" ? .double : .single }
+        starts = false
+      case (.plain, " "):
+        starts =
+          starts || previous == ":" || (previous == "-" && dashStarts)
+          || (previous == "," && depth > 0)
+      case (.plain, "-"):
+        dashStarts = starts
+        starts = false
+      case (.plain, "["), (.plain, "{"):
+        if starts || depth > 0 {
+          depth += 1
+          starts = true
+        } else {
+          starts = false
+        }
+      case (.plain, "]"), (.plain, "}"):
+        depth = max(0, depth - 1)
+        starts = false
+      case (.plain, ","): starts = depth > 0
+      case (.plain, _): starts = false
+      default: break
+      }
+      previous = character
+      index += 1
+    }
+    return inside
+  }
+
+  /// Whether `text` reads as itself in a plain scalar of a flow mapping: no indicator, comment or
+  /// mapping that would change it.
+  static func plain(_ text: String) -> Bool {
+    text.allSatisfy { $0.isLetter || $0.isNumber || " ._%/+-:".contains($0) }
+      && !text.contains(": ") && !text.hasSuffix(":")
   }
 
   /// A param's value as a YAML literal of its kind: a number, a yes-or-no or a date bare, a list
