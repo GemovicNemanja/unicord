@@ -285,6 +285,64 @@ import UnicordStore
     #expect(detail == "trackers/focus.md: \(StopRefusal.running)")
   }
 
+  @Test func aStartIsRefusedForATimerInAnotherLogOfThisDevice() async throws {
+    let folders = try Folders()
+    defer { folders.remove() }
+    let clock = TestClock(SessionTimerTests.at("2026-12-31", 22, 0))
+    let (library, _, device) = try await stops.setUp(
+      folders, clock, body: "## 2026-12-31 Thu\n\n- 21:00.. ^\(Self.id)\n")
+    clock.set(SessionTimerTests.at("2027-01-01", 9, 0))
+    let outcome = library.write(try EntryLine.parse("09:00.."), to: "focus", starting: true)
+    guard case .refused(.validationFailed(let detail), _) = outcome else {
+      Issue.record("a start was written beside December's running timer")
+      return
+    }
+    #expect(detail == "trackers/focus.md: \(StopRefusal.running)")
+    #expect(
+      !FileManager.default.fileExists(
+        atPath: folders.data.appending(path: "trackers/focus/2027-01.\(device).md").path))
+  }
+
+  @Test func aStopWhoseTargetStorageFailsStopsOnTheStartDay() async throws {
+    let folders = try Folders()
+    defer { folders.remove() }
+    let clock = TestClock(SessionTimerTests.at("2026-12-31", 22, 0))
+    let (library, path, device) = try await stops.setUp(
+      folders, clock, keys: "day: {attribute_to: end}\n",
+      body: "## 2026-12-31 Thu\n\n- 21:00.. ^\(Self.id)\n")
+    // The target log's path is a folder, which no write can replace.
+    try FileManager.default.createDirectory(
+      at: folders.data.appending(path: "trackers/focus/2027-01.\(device).md"),
+      withIntermediateDirectories: true)
+    clock.set(SessionTimerTests.at("2027-01-01", 7, 0))
+    let stopped = try await library.perform(action: "stop", tracker: "focus")
+    #expect(stopped.day == "2026-12-31" && stopped.warnings.map(\.code) == ["storage_failed"])
+    #expect(try folders.text(path).hasSuffix("- \(stopped.line)\n"))
+  }
+
+  @Test func aMoveWithinALogThatWouldNotReadBackStopsOnTheStartDay() async throws {
+    let folders = try Folders()
+    defer { folders.remove() }
+    let clock = TestClock(SessionTimerTests.at("2026-12-30", 22, 0))
+    let (library, path, _) = try await stops.setUp(
+      folders, clock, keys: "day: {attribute_to: end}\n",
+      body: "## 2026-12-30 Wed\n\n- 21:00.. ^\(Self.id)\n\n## 2026-12-31 Thu\n\n<!-- open\n")
+    let before = try folders.text(path)
+    clock.set(SessionTimerTests.at("2026-12-31", 7, 0))
+    let stopped = try await library.perform(action: "stop", tracker: "focus")
+    #expect(stopped.day == "2026-12-30" && stopped.warnings.map(\.code) == ["entry_invalid"])
+    #expect(
+      try folders.text(path)
+        == before.replacing("- 21:00.. ^\(Self.id)", with: "- \(stopped.line)"))
+  }
+
+  @Test func aStopTellsEveryReasonByItsCode() {
+    #expect(StopRefusal.code(StopRefusal.gone) == "entry_changed")
+    #expect(StopRefusal.code(StopRefusal.tracker) == "log_tracker_unknown")
+    #expect(StopRefusal.code("log_header_invalid") == "log_header_invalid")
+    #expect(StopRefusal.code("some reason in words") == "entry_invalid")
+  }
+
   @Test func aTimerCountedNowhereBlocksNoStart() async throws {
     let folders = try Folders()
     defer { folders.remove() }

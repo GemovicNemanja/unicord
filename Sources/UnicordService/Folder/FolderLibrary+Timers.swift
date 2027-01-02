@@ -35,6 +35,17 @@ extension TrackerFile {
 enum StopRefusal {
   static let gone = "the running session is no longer in its log"
   static let running = "a timer of this tracker is already running on this Mac"
+  static let tracker = "the log does not name this tracker's id, so nothing is written"
+
+  /// The registry code that says a refusal given in words, for a stop's warnings: an answer's
+  /// codes come only from the registries (`spec/format/diagnostics.json`, `spec/mcp/errors.json`).
+  static func code(_ reason: String) -> String {
+    switch reason {
+    case gone: "entry_changed"
+    case tracker: "log_tracker_unknown"
+    default: reason.contains(" ") ? "entry_invalid" : reason
+    }
+  }
 }
 
 extension FolderLibrary {
@@ -88,7 +99,7 @@ extension FolderLibrary {
       }
       // The codes of a refused move, as the warnings of a stop on the start day.
       func told(_ codes: [String]) -> [EntryDiagnostic] {
-        codes.filter { !$0.contains(" ") }.map { Self.diagnostic(EntryProblem($0)) }
+        codes.map { Self.diagnostic(EntryProblem(StopRefusal.code($0))) }
       }
       guard byEnd, stopDay > found.day, let current else { return try inPlace([]) }
       let target: (path: String, fresh: [UInt8])
@@ -97,6 +108,8 @@ extension FolderLibrary {
           for: stopDay, of: tracker, trackerID: trackerID, device: device, write: write)
       } catch .invalid(_, let codes) {
         return try inPlace(told(codes))
+      } catch .storage {
+        return try inPlace(told(["storage_failed"]))
       }
       guard found.entry.id != nil || target.path == session.path else {
         return try inPlace([Self.diagnostic(EntryProblem("entry_id_missing"))])
@@ -107,7 +120,7 @@ extension FolderLibrary {
         guard
           let moving = LogBody.editing(
             entryAt: found.number, to: nil, in: current, body: found.body)
-        else { throw .invalid(session.path, ["entry_invalid"]) }
+        else { throw .invalid(session.path, ["block_orphan"]) }
         moved = moving.block
         try write.replace(target.path) { (bytes) throws(StoreError) -> [UInt8] in
           var bytes = bytes.flatMap { $0.isEmpty ? nil : $0 } ?? target.fresh
@@ -121,7 +134,7 @@ extension FolderLibrary {
             guard
               let removed = LogBody.editing(
                 entryAt: source.number, to: nil, in: bytes, body: source.body)
-            else { throw .invalid(session.path, [StopRefusal.gone]) }
+            else { throw .invalid(session.path, ["block_orphan"]) }
             (bytes, block) = removed
             header.body =
               FileReader.read(bytes, file: target.path).body ?? bytes.count..<bytes.count
@@ -140,6 +153,8 @@ extension FolderLibrary {
         }
       } catch .invalid(_, let codes) {
         return try inPlace(told(codes))
+      } catch .storage {
+        return try inPlace(told(["storage_failed"]))
       }
       let warnings =
         target.path == session.path
@@ -233,8 +248,8 @@ extension FolderLibrary {
       return held ? [duplicate] : []
     } catch .invalid(_, let codes) {
       // Changed by hand since it was moved, or a log the write refuses: each problem is told
-      // by its code, a refusal in words only as the duplicate it leaves.
-      let told = codes.filter { $0 != "entry_changed" && !$0.contains(" ") }
+      // by its code, a refusal in words by the registry code that says it.
+      let told = codes.map(StopRefusal.code).filter { $0 != "entry_changed" }
       return [duplicate] + told.map { diagnostic(EntryProblem($0)) }
     } catch {
       return [duplicate]
@@ -242,14 +257,15 @@ extension FolderLibrary {
   }
 
   /// The log without the session `moved` was, now `here`, refused with `entry_changed` when its
-  /// line or block is no longer what was moved, so a hand edit made since is kept.
+  /// line or block is no longer what was moved, so a hand edit made since is kept, and with
+  /// `block_orphan` when taking it out would leave the entry above over a block under no entry.
   static func removing(_ moved: Located, block: [UInt8], at here: Located, from bytes: [UInt8])
     throws(StoreError) -> [UInt8]
   {
-    guard here.text == moved.text,
-      let removed = LogBody.editing(entryAt: here.number, to: nil, in: bytes, body: here.body),
-      removed.block == block
-    else { throw .invalid(here.path, ["entry_changed"]) }
+    guard here.text == moved.text else { throw .invalid(here.path, ["entry_changed"]) }
+    guard let removed = LogBody.editing(entryAt: here.number, to: nil, in: bytes, body: here.body)
+    else { throw .invalid(here.path, ["block_orphan"]) }
+    guard removed.block == block else { throw .invalid(here.path, ["entry_changed"]) }
     return removed.bytes
   }
 
@@ -298,7 +314,7 @@ extension FolderLibrary {
     guard let node = read.frontmatter else { throw .invalid(path, ["log_header_invalid"]) }
     let header = Value(node)
     if let trackerID, header["tracker"]?.string != trackerID {
-      throw .invalid(path, ["the log does not name this tracker's id, so nothing is written"])
+      throw .invalid(path, [StopRefusal.tracker])
     }
     guard let zone = header["tz"]?.string.flatMap({ Zone(identifier: $0) }) else {
       throw .invalid(path, ["log_header_invalid"])

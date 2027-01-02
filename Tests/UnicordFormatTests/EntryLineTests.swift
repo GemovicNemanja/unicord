@@ -311,6 +311,66 @@ struct EntryBlockEditTests {
     #expect(String(decoding: appended, as: UTF8.self) == Self.head + body + "- 22:00\n")
   }
 
+  @Test func aCommentedOutHeadingOrEntryIsNeverWrittenUnder() throws {
+    let body = "- 21:00 ^\(Self.a)\n<!--\n## 2026-12-15 Tue\n- 09:00 hidden\n-->\n"
+    let bytes = Array((Self.head + body).utf8)
+    let range = "---\nx: 1\n---\n".utf8.count..<bytes.count
+    let new = "\n## 2026-12-15 Tue\n\n- 10:00\n"
+    let appended = LogBody.appending(
+      "10:00", date: "2026-12-15", weekday: "Tue", to: bytes, body: range)
+    #expect(String(decoding: appended, as: UTF8.self) == Self.head + body + new)
+    let inserted = LogBody.inserting(
+      try EntryLine.parse("10:00"), date: "2026-12-15", weekday: "Tue", rollover: 4 * 3600,
+      to: bytes, body: range)
+    #expect(String(decoding: inserted, as: UTF8.self) == Self.head + body + new)
+    // A commented-out entry is no place to file after: the new line goes after the entry read.
+    let late = LogBody.inserting(
+      try EntryLine.parse("22:00 ^\(Self.b)"), date: "2026-12-14", weekday: "Mon",
+      rollover: 4 * 3600, to: bytes, body: range)
+    #expect(
+      String(decoding: late, as: UTF8.self)
+        == Self.head + "- 21:00 ^\(Self.a)\n- 22:00 ^\(Self.b)\n"
+        + body.dropFirst("- 21:00 ^\(Self.a)\n".count))
+  }
+
+  @Test func aBlockUnderNoEntryIsNeverTakenOver() throws {
+    let orphan = "  ```yaml\n  text: orphan\n  ```\n"
+    // Filed after an entry whose held line sits over an orphan block, the new line goes after it.
+    let held = "- 21:00 ^\(Self.a)\n  held note\n" + orphan
+    let bytes = Array((Self.head + held).utf8)
+    let range = "---\nx: 1\n---\n".utf8.count..<bytes.count
+    #expect(read(held).diagnostics.map(\.code) == [.blockOrphan])
+    let inserted = LogBody.inserting(
+      try EntryLine.parse("22:00 ^\(Self.b)"), date: "2026-12-14", weekday: "Mon",
+      rollover: 4 * 3600, to: bytes, body: range)
+    let text = String(decoding: inserted, as: UTF8.self)
+    #expect(text == Self.head + held + "- 22:00 ^\(Self.b)\n")
+    #expect(read(String(text.dropFirst(Self.head.count))).diagnostics.map(\.code) == [.blockOrphan])
+    // After an entry's own block, an orphan directly under it is skipped the same way.
+    let owned = "- 21:00 ^\(Self.a)\n  ```yaml\n  text: x\n  ```\n" + orphan
+    let after = LogBody.inserting(
+      try EntryLine.parse("22:00 ^\(Self.b)"), date: "2026-12-14", weekday: "Mon",
+      rollover: 4 * 3600, to: Array((Self.head + owned).utf8),
+      body: "---\nx: 1\n---\n".utf8.count..<(Self.head + owned).utf8.count)
+    #expect(String(decoding: after, as: UTF8.self) == Self.head + owned + "- 22:00 ^\(Self.b)\n")
+    // Taking out a line whose block has an orphan under it would hand the orphan to the entry
+    // above: refused. With no entry above, the removal goes ahead.
+    let removal = "- 20:00 ^\(Self.b)\n" + owned
+    #expect(editing(removal, at: 7) == nil)
+    #expect(editing(removal, at: 7, to: "21:00..22:00 ^\(Self.a)") != nil)
+    #expect(editing(owned, at: 6)?.bytes == Self.head + orphan)
+  }
+
+  @Test func aBlockUnderAHeadingNotReadIsSkippedWithItsDay() {
+    for block in ["```yaml\ntext: x\n```\n", "```yaml\ntext: x\n"] {
+      let body =
+        "- 21:00 ^\(Self.a)\n## not a day\n- 22:00 x\n" + block
+        + "## 2026-12-15 Tue\n- 09:00 ^\(Self.b)\n"
+      #expect(read(body).diagnostics.map(\.code) == [.dayHeadingInvalid])
+      #expect(ids(body) == [Self.a, Self.b])
+    }
+  }
+
   @Test(arguments: [
     ("  ```yaml\r\n  text: kept\r\n  ```\r\n", "", "\n"),
     ("  ```yaml\n  text: kept\n  ```", "\r", "\r\n"),

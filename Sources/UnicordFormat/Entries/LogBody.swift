@@ -46,7 +46,9 @@ public struct LogBody: Sendable {
       }
       if opens(line), !log.days.isEmpty {
         let block = fence(at: index - 1, in: all)
-        if let owner = entryIndex, owner == index - 2 {
+        if skippingDay {
+          // Under a heading that is not read, a block is skipped with the rest of its day.
+        } else if let owner = entryIndex, owner == index - 2 {
           if block.close == nil {
             let day = log.days.count - 1
             let last = log.days[day].entries.count - 1
@@ -181,14 +183,19 @@ public struct LogBody: Sendable {
       guard order(when, rollover: rollover) <= own else { continue }
       // An entry's row block, whole, and other indented lines go with it.
       var last = index
-      if index + 1 < all.count, inside.contains(index + 1) {
+      if index + 1 < all.count, opens(all[index + 1]), inside.contains(index + 1) {
         last = fence(at: index + 1, in: all).next - 1
       }
       let held = all.indices[(last + 1)...].prefix {
         !inside.contains($0) && all[$0].text.hasPrefix(" ")
           && !all[$0].text.allSatisfy { $0 == " " }
       }
-      after = all[held.last ?? last]
+      last = held.last ?? last
+      // A block left under no entry stays so: the new line goes after it, never over it.
+      while last + 1 < all.count, opens(all[last + 1]), inside.contains(last + 1) {
+        last = fence(at: last + 1, in: all).next - 1
+      }
+      after = all[last]
     }
     if let after {
       var insert: [UInt8] = []
@@ -206,9 +213,9 @@ public struct LogBody: Sendable {
   /// block and every other byte left as they were; or with `content` nil, without that line and
   /// its row block, whose heading stays even with nothing left under it (`edits.md`). Each gives
   /// the block as it was, for a moved entry's new place; a rewrite leaves a block that never
-  /// closes as it is and gives none. Nil when no entry line is there, and for a removal when a
-  /// fence under the line opens no row block of `yaml` or the block never closes, so no edit
-  /// leaves part of a block behind or takes lines that are not its.
+  /// closes as it is and gives none. Nil when no entry line is there, and for a removal when the
+  /// block never closes or the entry above would be left directly over a block under no entry,
+  /// so no edit leaves part of a block behind or gives a block to an entry that is not its.
   public static func editing(
     entryAt number: Int, to content: String?, in bytes: [UInt8], body: Range<Int>
   ) -> (bytes: [UInt8], block: [UInt8])? {
@@ -217,15 +224,23 @@ public struct LogBody: Sendable {
     guard let index, all[index].text.hasPrefix("- ") else { return nil }
     let line = all[index]
     var end = line.end
+    var last = index
     // A row block is a fence directly under the line, read through its closing fence as `parse`
     // reads it, blank lines included (`entries.md`, Rows).
     if index + 1 < all.count, opens(all[index + 1]) {
       let block = fence(at: index + 1, in: all)
-      if bare(all[index + 1]) == "```yaml", let close = block.close {
+      if let close = block.close {
         end = all[close].end
+        last = close
       } else if content == nil {
         return nil
       }
+    }
+    // A removal never leaves the entry above it directly over a block that is under no entry.
+    if content == nil, index > 0, all[index - 1].text.hasPrefix("- "), last + 1 < all.count,
+      opens(all[last + 1])
+    {
+      return nil
     }
     let block = Array(bytes[line.end..<end])
     let kept = content.map { Array(("- " + $0).utf8) + bytes[line.span.upperBound..<end] } ?? []
@@ -262,8 +277,9 @@ public struct LogBody: Sendable {
     return Fence(open: open, close: nil, next: all.count)
   }
 
-  /// The indices of the lines inside row blocks, fences included, which no heading or entry is
-  /// read from; a block opens, as `parse` reads it, outside a comment and after the first day.
+  /// The indices of the lines inside row blocks, fences included, and inside comments, from
+  /// `<!--` through `-->`, which no heading or entry is read from; a block opens, as `parse`
+  /// reads it, outside a comment and after the first day.
   static func fenced(_ all: [Line]) -> Set<Int> {
     var inside: Set<Int> = []
     var index = 0
@@ -272,8 +288,10 @@ public struct LogBody: Sendable {
     while index < all.count {
       let text = all[index].text
       if inComment {
+        inside.insert(index)
         inComment = !text.contains("-->")
       } else if text.hasPrefix("<!--") {
+        inside.insert(index)
         inComment = !text.contains("-->")
       } else if headed, opens(all[index]) {
         let block = fence(at: index, in: all)
