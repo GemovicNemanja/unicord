@@ -26,7 +26,11 @@ import UnicordStore
       daysBack: [0, 0]),
     Use(template: "health/sleep", params: [:], daysBack: [1, 0]),
     Use(
-      template: "health/weight", params: ["body_fat": "true", "measurements": "true"],
+      template: "health/weight",
+      params: [
+        "goal_weight": "78", "body_fat": "true", "measurements": "true",
+        "more_measurements": "true", "reach_date": "true",
+      ],
       daysBack: [1, 0]),
     Use(template: "health/exercise", params: [:], daysBack: [1, 0]),
     Use(template: "health/mood", params: [:], daysBack: [0, 0]),
@@ -226,5 +230,24 @@ import UnicordStore
       params: ["goal_weight": "78", "body_fat": "true", "measurements": "true"], daysBack: [1, 0])
     let goal = try #require(try await Self.used(use, in: folders).goal)
     #expect(goal.level && goal.comparator == "at_most" && goal.value?.number == 81.1)
+  }
+
+  /// "When I’d reach my goal" is a date once the trend has 4 weeks behind it: 81.4 kg 29 days ago
+  /// and a trend of 81.37 kg today fall 0.03 kg in 28 days, so 81.3 kg is 66 days on.
+  @Test func theGoalDateComesFromFourWeeksOfTheTrend() async throws {
+    let folders = try Folders()
+    defer { folders.remove() }
+    let measured = ["body_fat": "true", "measurements": "true", "reach_date": "true"]
+    let use = Use(
+      template: "health/weight", params: measured.merging(["goal_weight": "81.3"]) { $1 },
+      daysBack: [29, 0])
+    let tracker = try await Self.used(use, in: folders)
+    #expect(Self.metric("reach_by", of: tracker) == "2027-02-20")
+    let away = Use(
+      template: "health/weight",
+      params: measured.merging(["goal_weight": "85", "direction": "up"]) { $1 }, daysBack: [29, 0])
+    let other = try Folders()
+    defer { other.remove() }
+    #expect(Self.metric("reach_by", of: try await Self.used(away, in: other)) == "missing")
   }
 }

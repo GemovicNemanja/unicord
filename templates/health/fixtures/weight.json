@@ -21,6 +21,39 @@
           "expected": { "days": { "2026-12-15": { "q": 81.4, "unit": "kg" } } }
         }
       ]
+    },
+    {
+      "name": "when-i-would-reach-the-goal",
+      "covers": "evaluation.md, what functions return: eta moves from the trend's as-of value today at its change over the last 28 days; 81.4 kg on 17 November and a trend of 81.37 kg on 15 December fall 0.03 kg in 28 days, so 81.3 kg is 65.33 days on, rounded up to 66",
+      "input": { "json": { "clock": { "now": "2026-12-15T09:00:00+01:00", "zone": "Europe/Belgrade" }, "params": { "goal_weight": 81.3, "reach_date": true }, "examples": { "2026-11-17": [1], "2026-12-15": [2] } } },
+      "query": { "call": "evaluate", "tracker": "weight", "level": "now", "formulas": { "reach_by": "reach_by" } },
+      "expected": { "values": { "reach_by": { "date": "2027-02-19" } } },
+      "variants": [
+        {
+          "name": "missing-without-a-trend",
+          "examples": { "2026-12-14": [1], "2026-12-15": [2] },
+          "expected": { "values": { "reach_by": null } }
+        },
+        {
+          "name": "missing-while-the-trend-moves-away",
+          "params": { "direction": "up", "goal_weight": 85 },
+          "expected": { "values": { "reach_by": null } }
+        }
+      ]
+    },
+    {
+      "name": "body-fat-on-the-days-it-is-written",
+      "covers": "fields.md, kinds: body fat is a plain percentage, read on the day it is written and missing on a weigh-in without it, never zero",
+      "input": { "json": { "clock": { "now": "2026-12-17T09:00:00+01:00", "zone": "Europe/Belgrade" }, "params": { "body_fat": true, "measurements": true }, "examples": { "2026-12-15": [1], "2026-12-16": [2] } } },
+      "query": { "call": "series", "tracker": "weight", "path": "body_fat", "period": "day", "range": ["2026-12-15", "2026-12-16"] },
+      "expected": { "days": { "2026-12-15": null, "2026-12-16": 22 } }
+    },
+    {
+      "name": "a-measurement-a-month",
+      "covers": "tracker.md, roles: a measurement takes the tracker's first-of-the-day reducer and is a stock, so a month's value is its latest day's, and a weigh-in without one leaves it as it was",
+      "input": { "json": { "clock": { "now": "2026-12-17T09:00:00+01:00", "zone": "Europe/Belgrade" }, "params": { "measurements": true }, "examples": { "2026-11-16": [2], "2026-12-15": [1], "2026-12-16": [2] } } },
+      "query": { "call": "series", "tracker": "weight", "path": "waist", "period": "month", "range": ["2026-11-01", "2026-12-31"] },
+      "expected": { "buckets": [{ "start": "2026-11-01", "end": "2026-11-30", "value": 84 }, { "start": "2026-12-01", "end": "2026-12-31", "value": 84 }] }
     }
   ]
 }

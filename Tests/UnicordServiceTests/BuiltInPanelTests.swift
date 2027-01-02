@@ -22,9 +22,10 @@ import UnicordFormat
   ]
 
   /// What the metric tiles show over the examples: a spread of times of day as a duration, a
-  /// rate of change, the time of the last match; one day matching is no time between.
+  /// rate of change, the time of the last match; one day matching is no time between, and a
+  /// trend of two days is no goal date.
   static let metricTexts: [String: [Int: String?]] = [
-    "health/sleep": [2: "24m45s", 3: "24m45s"], "health/weight": [1: "-0.21 kg"],
+    "health/sleep": [2: "24m45s", 3: "24m45s"], "health/weight": [1: "-0.21 kg", 4: nil],
     "body/period": [1: nil], "health/caffeine-and-alcohol": [3: "08:10"],
   ]
 

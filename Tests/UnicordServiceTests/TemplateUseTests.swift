@@ -137,7 +137,7 @@ import UnicordStore
       (builtIn, "health/exercise@4", ["weekly_goal": "long"], "weekly_goal"),
       (builtIn, "health/caffeine-and-alcohol@5", ["alcohol_limit": "1.5"], "alcohol_limit"),
       (builtIn, "habits/quit-or-cut-down@5", [:], "what"),
-      (builtIn, "health/weight@5", ["unit": "stone"], "unit"),
+      (builtIn, "health/weight@6", ["unit": "stone"], "unit"),
       (builtIn, "health/medication@5", [:], "medicine"),
       (builtIn, "health/medication@5", ["medicine": long], "medicine"),
       (demo, "demo/fuel@1", [:], "currency"),
