@@ -34,7 +34,7 @@
     {
       "name": "judged-by-the-week",
       "covers": "aggregation.md, pipelines: with Judge by the week on, the week goal of 56000 judges each day's highest reading summed over the week, 10230 on Monday and 6240 on Tuesday",
-      "input": { "json": { "clock": { "now": "2026-12-21T09:00:00+01:00", "zone": "Europe/Belgrade" }, "settings": { "time.week_starts_on": "mon" }, "params": { "judge_by_week": true }, "examples": { "2026-12-14": [1, 2], "2026-12-15": [1] } } },
+      "input": { "json": { "clock": { "now": "2026-12-21T09:00:00+01:00", "zone": "Europe/Belgrade" }, "settings": { "time.week_starts_on": "monday" }, "params": { "judge_by_week": true }, "examples": { "2026-12-14": [1, 2], "2026-12-15": [1] } } },
       "query": { "call": "goal", "tracker": "steps", "goal": "weekly", "range": ["2026-12-14", "2026-12-20"] },
       "expected": {
         "periods": [
@@ -62,7 +62,7 @@
     {
       "name": "a-week-adds-each-days-highest",
       "covers": "evaluation.md, reducers over a day metric: the week's steps sum each day's highest reading, 10230 on Monday and 6240 on Tuesday",
-      "input": { "json": { "clock": { "now": "2026-12-21T09:00:00+01:00", "zone": "Europe/Belgrade" }, "settings": { "time.week_starts_on": "mon" }, "examples": { "2026-12-14": [1, 2], "2026-12-15": [1] } } },
+      "input": { "json": { "clock": { "now": "2026-12-21T09:00:00+01:00", "zone": "Europe/Belgrade" }, "settings": { "time.week_starts_on": "monday" }, "examples": { "2026-12-14": [1, 2], "2026-12-15": [1] } } },
       "query": { "call": "series", "tracker": "steps", "path": "week_steps", "period": "week", "range": ["2026-12-14", "2026-12-20"] },
       "expected": { "buckets": [{ "start": "2026-12-14", "end": "2026-12-20", "state": "closed", "value": { "q": 16470, "unit": "steps" } }] },
       "variants": [

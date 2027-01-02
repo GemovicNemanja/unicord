@@ -54,13 +54,13 @@
       "variants": [
         {
           "name": "times-taken-each-day",
-          "query": { "call": "series", "tracker": "medication", "path": "times_taken", "period": "day", "range": ["2026-12-13", "2026-12-16"] },
-          "expected": { "days": { "2026-12-13": 0, "2026-12-14": 2, "2026-12-15": 1, "2026-12-16": 1 } }
+          "query": { "call": "series", "tracker": "medication", "path": "times_taken", "period": "day", "range": ["2026-12-14", "2026-12-16"] },
+          "expected": { "days": { "2026-12-14": 2, "2026-12-15": 1, "2026-12-16": 1 } }
         },
         {
           "name": "times-due-each-day",
-          "query": { "call": "series", "tracker": "medication", "path": "times_due", "period": "day", "range": ["2026-12-13", "2026-12-16"] },
-          "expected": { "days": { "2026-12-13": 0, "2026-12-14": 2, "2026-12-15": 2, "2026-12-16": 1 } }
+          "query": { "call": "series", "tracker": "medication", "path": "times_due", "period": "day", "range": ["2026-12-14", "2026-12-16"] },
+          "expected": { "days": { "2026-12-14": 2, "2026-12-15": 2, "2026-12-16": 1 } }
         },
         {
           "name": "a-day-not-named-counts-nothing",

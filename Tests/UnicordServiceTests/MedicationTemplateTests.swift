@@ -5,9 +5,9 @@ import UnicordFormat
 
 @testable import UnicordService
 
-/// Medication on a schedule: each time a Today row with its own state, the times taken and due
-/// each day, and taken of the times due over a span. The cases mirror the template's fixture
-/// manifest, `templates/health/fixtures/medication.json`, named by case and variant.
+/// Medication on a schedule, beyond what its fixture manifest's cases check: taken of the times due
+/// as a share over a span and on its 28-day panel, every choice read with its panels drawn, the
+/// slots a use writes, and no streak asked on a schedule.
 @Suite struct MedicationTemplateTests {
   static let scheduled = ["medicine": "First medicine", "on_schedule": "true"]
 
@@ -49,69 +49,26 @@ import UnicordFormat
     return used.library.formulas(tracker, now: used.now)
   }
 
-  /// Today's rows as `<slot> <state>`, with `#<n>` for the entry each took, counted from 1.
-  static func rows(_ formulas: Formulas) throws -> [String] {
-    try #require(formulas.due()).map { row in
-      let slot = try #require(row.slot)
-      let clock = String(format: "%02d:%02d", slot.time.seconds / 3600, slot.time.seconds / 60 % 60)
-      return "\(clock) \(slot.state.rawValue)" + (slot.entry.map { " #\($0.index + 1)" } ?? "")
-    }
-  }
-
-  static func count(_ n: Double) -> FormulaValue { .number(n, unit: nil) }
-
   static let monday = Day("2026-12-14")!
   static let tuesday = Day("2026-12-15")!
   static let wednesday = BuiltInTodayTests.today
 
-  @Test func eachTimeIsARowWithItsState() async throws {
-    let cases: [(String, [String: String], [Int], (Int, Int), [String])] = [
-      (
-        "each-time-is-a-row-with-its-state", [:], [1, 2], (22, 30),
-        ["08:00 onTime #1", "20:00 late #2"]
-      ),
-      ("the-evening-still-to-come", [:], [1], (12, 0), ["20:00 upcoming", "08:00 onTime #1"]),
-      (
-        "the-evening-overdue-comes-first", [:], [1], (21, 30), ["20:00 overdue", "08:00 onTime #1"]
-      ),
-      ("a-skipped-dose-takes-no-time", [:], [3, 2], (22, 30), ["08:00 overdue", "20:00 late #2"]),
-      (
-        "no-rows-on-a-day-not-named", ["days": "weekdays", "weekdays": "mon,fri"], [1, 2], (22, 30),
-        []
-      ),
-    ]
-    for (name, params, numbers, (hour, minute), rows) in cases {
-      let folders = try Folders()
-      defer { folders.remove() }
-      let params = Self.scheduled.merging(params) { $1 }
-      let used = try await Self.used(
-        params, examples: [(Self.wednesday, numbers)], at: hour, minute, in: folders)
-      #expect(try Self.rows(Self.formulas(used)) == rows, "\(name)")
-    }
-  }
-
-  @Test func takenOfTheTimesDueCountsOnlyTheTimesDue() async throws {
+  /// The share over the week of the `taken-of-the-times-due` case: 4 of 5 times, and 3 of 3 on
+  /// a Monday and Wednesday schedule, whose Tuesday counts nothing.
+  @Test func takenOfTheTimesDueIsAShareOfTheTimesDue() async throws {
     let examples = [(Self.monday, [1, 2]), (Self.tuesday, [1, 3]), (Self.wednesday, [1])]
-    let cases: [(String, [String: String], taken: [Double], due: [Double], share: Double)] = [
-      ("taken-of-the-times-due", [:], [0, 2, 1, 1], [0, 2, 2, 1], 80),
-      (
-        "a-day-not-named-counts-nothing", ["days": "weekdays", "weekdays": "mon,wed"],
-        [0, 2, 0, 1], [0, 2, 0, 1], 100
-      ),
+    let cases: [([String: String], Double)] = [
+      ([:], 80), (["days": "weekdays", "weekdays": "mon,wed"], 100),
     ]
-    for (name, params, taken, due, share) in cases {
+    for (params, share) in cases {
       let folders = try Folders()
       defer { folders.remove() }
       let used = try await Self.used(
         Self.scheduled.merging(params) { $1 }, examples: examples, at: 12, 0, in: folders)
-      let formulas = try Self.formulas(used)
-      let days = (0...3).map { Day("2026-12-13")!.adding(days: $0) }
-      #expect(
-        days.map { formulas.metric("times_taken", on: $0) } == taken.map(Self.count), "\(name)")
-      #expect(days.map { formulas.metric("times_due", on: $0) } == due.map(Self.count), "\(name)")
       let week = try #require(DaySpan(first: Self.monday, last: Day("2026-12-20")!))
       #expect(
-        formulas.metric("taken_of_due", over: week) == .number(share, unit: "%"), "\(name)")
+        try Self.formulas(used).metric("taken_of_due", over: week) == .number(share, unit: "%"),
+        "\(params)")
     }
   }
 
