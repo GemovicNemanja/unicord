@@ -23,7 +23,7 @@ Changes here are not gated (`AGENTS.md` §7): fixtures merge on green, and a pul
 | [`rules.md`](rules.md) | Rule evaluation: evaluation points, partitions, edge state and effects |
 | [`panels.md`](panels.md) | A dashboard panel computed: its chart, span and buckets, values with coverage, goal states and lines, marks, trends, comparisons, groups and the summary |
 
-The rest of `PLAN.md` §6 (comparisons, anchored and custom spans, times of day on a circle, goal pace, the score's calibration, row-level records and the new-record badge, firsts, narration, correlations) is stated there; the pull request that builds a part moves it into these documents with its fixtures.
+The rest of `PLAN.md` §6 (comparisons, anchored and custom spans, times of day on a circle, goal pace's at-risk and cannot-be-met states, the score's calibration, row-level records and the new-record badge, firsts, narration, correlations) is stated there; the pull request that builds a part moves it into these documents with its fixtures.
 
 ## Readings the stress test settled
 
@@ -45,6 +45,7 @@ Every manifest is a Keel fixture manifest whose cases are engine cases ([`fixtur
 | `fixtures/goals.json` | What is left of an `at_most` and an `at_least` target inside an open period, credit, values and targets in a file's own units, and days met in a week ([`goals.md`](goals.md)) |
 | `fixtures/schedules.json` | Streak defaults, slot matching and slot states, due windows on fixed-day and quota versions, `measure: days`, streak units on fixed-day, quota and unscheduled trackers with skips, pauses, forgiveness, freezes and grace days, and all goals met ([`schedules.md`](schedules.md)) |
 | `fixtures/rules.json` | Entry rules with `warn`, `refuse` and `valid`, edge-triggered day rules, and rules per partition ([`rules.md`](rules.md)) |
+| `fixtures/panels.json` | The series of a chart of several on their scales, one per tracker of `trackers`, a day missing from one series only, and the pace of today's goal period ([`panels.md`](panels.md)) |
 | `fixtures/defines.json` | Every body of the standard define pack, `spec/format/defines/standard.md`, evaluated on values that show its rule |
 
 ## Tests

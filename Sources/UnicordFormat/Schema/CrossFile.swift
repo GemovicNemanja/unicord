@@ -267,35 +267,49 @@ struct CrossFile {
 
   // MARK: Dashboards
 
-  /// Each panel's trackers, and its `field` under a former name (`spec/format/dashboard.md`,
-  /// Checks).
+  /// Each panel's trackers and each of its series' trackers, and its `field` and each series'
+  /// path under a former name (`spec/format/dashboard.md`, Checks). A series' path is a path of
+  /// its own tracker, else of the panel's.
   mutating func dashboard(_ file: Int) {
     for panel in files[file].items(at: ["panels"]) {
       let at = ["panels", String(panel.index)]
-      var trackers: [Int] = []
-      if files[file].at(at + ["tracker"]) != nil {
-        if let found = resolve(file, at + ["tracker"], types: ["tracker"], unit: at) {
-          trackers.append(found)
+      let named = files[file].at(at + ["tracker"]) == nil ? [] : [at + ["tracker"]]
+      let pointers =
+        named
+        + files[file].items(at: at + ["trackers"]).map {
+          at + ["trackers", String($0.index)]
         }
-      }
-      for item in files[file].items(at: at + ["trackers"]) {
-        let pointer = at + ["trackers", String(item.index)]
-        if let found = resolve(file, pointer, types: ["tracker"], unit: at) {
-          trackers.append(found)
+      let trackers = pointers.compactMap { resolve(file, $0, types: ["tracker"], unit: at) }
+      // Each path with the trackers it reads; the panel's `field` is read by every series that
+      // writes no path of its own.
+      var paths: [([String], [Int])] = [(at + ["field"], trackers)]
+      for item in files[file].items(at: at + ["series"]) {
+        let pointer = at + ["series", String(item.index)]
+        var own = trackers
+        if files[file].at(pointer + ["tracker"]) != nil {
+          guard let found = resolve(file, pointer + ["tracker"], types: ["tracker"], unit: at)
+          else { continue }
+          own = [found]
         }
+        let path = item.value.string != nil ? pointer : pointer + ["field"]
+        if files[file].at(path) != nil { paths.append((path, own)) } else { paths[0].1 += own }
       }
-      guard !files[file].isRemoved(at), let path = files[file].at(at + ["field"])?.string else {
+      guard !files[file].isRemoved(at) else { continue }
+      for (pointer, readers) in paths { formerPath(file, pointer, readers) }
+    }
+  }
+
+  /// The path at `pointer` under a former name of the first of `trackers` that has one.
+  private mutating func formerPath(_ file: Int, _ pointer: [String], _ trackers: [Int]) {
+    guard let path = files[file].at(pointer)?.string else { return }
+    for tracker in trackers {
+      guard let current = Self.currentPath(path, in: files[tracker]), current != path else {
         continue
       }
-      for tracker in trackers {
-        guard let current = Self.currentPath(path, in: files[tracker]), current != path else {
-          continue
-        }
-        let span = files[file].at(at + ["field"])?.span ?? 0..<0
-        let fix = Fix(safety: .safe, edits: [Fix.Edit(span: span, text: current)])
-        files[file].report(.pathViaFormerName, at + ["field"], fix: fix)
-        break
-      }
+      let span = files[file].at(pointer)?.span ?? 0..<0
+      let fix = Fix(safety: .safe, edits: [Fix.Edit(span: span, text: current)])
+      files[file].report(.pathViaFormerName, pointer, fix: fix)
+      return
     }
   }
 

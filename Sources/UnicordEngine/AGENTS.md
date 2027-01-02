@@ -46,6 +46,9 @@ Each public type and call is listed here, with the spec section it implements, i
 - **Panels** (`spec/engine/panels.md`): `Panel` resolves a dashboard panel's keys against its tracker's `view` and the defaults, naming `chart_unsupported` and `panel_invalid` and flagging what it does not compute.
   `Formulas.panel(_:)` gives a `PanelResult`: the span, each bucket as a `SeriesBucket` with its coverage, goal state and mark, the whole span, a metric's value, today's goal period and its line, trend, comparison, groups, streak and the `Summary` a sentence states. `Formulas.buckets(_:of:from:through:calendar:)` runs a `Selection` over buckets alone.
   A query panel's keys are a `Query`; its result's `table` is a `PanelResult.Table`, a row a group with its size and its value in each column (`panels.md`, Query panels). A `stat: records` panel's `records` are `PanelResult.Record`s, one not computed saying so with no value (`panels.md`, Records).
+  A panel of `series`, or of `trackers` on `line` or `bars`, holds each as a `Panel.Series` with its tracker, `Selection` (its `seriesFilter` holding with the panel's `where`), chart and `Panel.Axis`, and `goalSeries`, the one its goal judges.
+  `Panel(_:dashboardPeriod:rules:trackers:)` takes every tracker's rules by the name written, raising `panel_axis_mismatch` and `link_unresolved`.
+  `Formulas.panel(_:trackers:)`, on the panel's tracker or its first series', gives each a `PanelResult.Series` read by its own tracker over the shared buckets; `show: [pace]` on `progress` and `ring` gives a `PanelResult.Pace` (`panels.md`, Series and Pace).
 - **Uncertain, never guessed:** a reducer, goal measure, filter, schedule family or streak rule these types do not compute makes its number uncertain; earned freezes (`freezes: {earned_every}`), a sub-day interval, a paused interval, a version with slots or a goal whose period is not the streak's unit leaves the streak out, and a partitioned tracker its Today rows.
   `at` without `window_minutes`, on a quota or interval version, with `due_window_days` or with a clock twice leaves the schedule unsupported; a day's slots are uncertain under a streak threshold written as a day predicate and when an eligible entry has no time.
 
@@ -60,8 +63,10 @@ Each public type and call is listed here, with the spec section it implements, i
 
 - Tests in `Tests/UnicordEngineTests/` run every `spec/engine` case through the real parser into an in-memory port, except time cases, which call the time rules directly; list each manifest here as it is used.
 - Manifests loaded: `spec/engine/fixtures/time.json` (`TimeCaseTests`, every case and variant). Settings a time case does not write take their defaults from `spec/settings/catalogue/time.json`.
-- `EngineCaseTests` runs every `goal`, `streak`, `evaluate`, `series` and `today` case and variant of every other manifest (a formula case without a tracker over an empty one), building each scenario's trackers and logs through `FileLoader` and `EntryLine`.
-  The cases it does not compute yet wait in `engineCasesAheadOfCode`, each of which must exist and still fail. `JudgementSettingsTests` holds the honouring tests the catalogue names for the three `judgement.*` keys the engine reads.
+- `EngineCaseTests` runs every `goal`, `streak`, `evaluate`, `series`, `today` and `panel` case and variant of every other manifest (a formula case without a tracker over an empty one), building each scenario's trackers and logs through `FileLoader` and `EntryLine`.
+  The cases it does not compute yet wait in `engineCasesAheadOfCode`, each of which must exist and still fail.
+  `DashboardCaseTests` reads `spec/format/fixtures/dashboards.json`: each case's folder loaded, and every panel of a dashboard that keeps them all resolved by `Panel`, raising exactly the codes the case expects that the format does not report.
+  The cases it does not check yet wait in `dashboardCasesAheadOfCode`. `JudgementSettingsTests` holds the honouring tests the catalogue names for the three `judgement.*` keys the engine reads.
 - `TimeTests` checks civil dates against Foundation's Gregorian calendar and, over two years, that every instant lies in its own day's window in zones with one-hour, 30-minute and no offset changes. `TimeSettingsTests` holds the honouring tests the settings catalogue names for the three `time.*` keys the engine reads.
 - Named time zones, including one with a 30-minute daylight saving shift; never the machine's zone.
 

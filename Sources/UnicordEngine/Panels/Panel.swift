@@ -30,8 +30,34 @@ public struct Panel: Sendable, Equatable {
     case metric(String)
   }
 
+  /// Which of a chart's two scales a series takes. They are drawn as two plots stacked in the
+  /// panel and sharing its days, `left` above `right`, each with its own scale.
+  public enum Axis: String, Sendable {
+    case left, right
+  }
+
+  /// One of the values a chart of several draws (`spec/format/dashboard.md`, Series): the
+  /// tracker it reads, what it reads of it, and how and on which scale it is drawn.
+  public struct Series: Sendable, Equatable {
+    /// The tracker it reads, by the name the panel writes.
+    public var tracker: String
+    public var selection: Selection
+    /// `line` or `bars`.
+    public var chart: Chart
+    public var axis: Axis
+    public var trend: Trend?
+    /// Its name in the legend, when the panel writes one.
+    public var label: String?
+  }
+
   /// The tracker named, nil when the panel names its sources another way.
   public var tracker: String?
+  /// The values drawn on one chart, from `series` or one per tracker of `trackers`; empty for a
+  /// panel of one value.
+  public var series: [Series]
+  /// The series the panel's goal judges, by its place in `series`; the goal's line is drawn on
+  /// that series' scale.
+  public var goalSeries: Int?
   public var chart: Chart
   public var span: Span
   /// Each bar, point or cell; nil draws the whole span as one value.
@@ -56,27 +82,40 @@ public struct Panel: Sendable, Equatable {
   public var weekStart: Weekday?
   public var yearStart: MonthDay?
   /// The diagnostic codes the panel raises: `chart_unsupported` draws it as a number;
-  /// `panel_invalid` leaves it out.
+  /// `panel_invalid`, `panel_axis_mismatch` and `link_unresolved`, for a tracker a series reads
+  /// that is not given, leave it out.
   public var problems: [String]
   /// The panel asks for what this reader does not compute: a query, several sources, a formula, a
   /// nested path or a stat it does not know. Nothing is drawn for it, and nothing is guessed.
   public var unsupported: Bool
 
-  /// The panel `written`, of a dashboard whose period is `period`, for the tracker `rules` reads.
-  public init(_ written: Value, dashboardPeriod period: Value?, rules: TrackerRules) {
+  /// The panel `written`, of a dashboard whose period is `period`. `rules` are its tracker's, or,
+  /// for a panel that names none, its first series' tracker's, whose `view` it takes. `trackers`
+  /// holds the rules of every tracker the panel or its series name, by the name written; without
+  /// it, every name reads `rules`.
+  public init(
+    _ written: Value, dashboardPeriod period: Value?, rules: TrackerRules,
+    trackers: [String: TrackerRules]? = nil
+  ) {
     let view = rules.definition["view"]
     tracker = written["tracker"]?.string
     problems = []
+    series = []
     let statWord = written["stat"]?.string
     records = statWord == "records"
     let sources = ["tracker", "trackers", "tag", "formula"].count { written[$0] != nil }
     let queried = ["source", "columns", "having", "sort", "limit"].contains { written[$0] != nil }
     query = written["source"] == nil ? nil : Query(written, rules: rules)
-    unsupported = (queried && query == nil) || sources != 1 || tracker == nil
-    // A query or records are drawn as a table unless the chart says otherwise.
+    let several = written["series"]?.items
+    let listed = written["trackers"]?.items?.compactMap(\.string)
+    unsupported =
+      (queried && query == nil)
+      || (several == nil && listed == nil && (sources != 1 || tracker == nil))
+    // A query or records are drawn as a table unless the chart says otherwise; series as a line.
     let chartWord =
       written["chart"]?.string
-      ?? (queried || records ? Chart.table.rawValue : view?["chart"]?.string)
+      ?? (queried || records
+        ? Chart.table.rawValue : several != nil ? Chart.line.rawValue : view?["chart"]?.string)
     if let chartWord, Chart(rawValue: chartWord) == nil {
       problems.append("chart_unsupported")
     }
@@ -132,10 +171,143 @@ public struct Panel: Sendable, Equatable {
     if let bucket, case .period(let whole) = span, Self.length(bucket) > Self.length(whole) {
       problems.append("panel_invalid")
     }
+    if let several {
+      resolve(several.map(Written.init), written, rules: rules, trackers: trackers)
+    } else if let listed {
+      // `trackers` draws one series each on a line or bars, and nothing on another chart.
+      if sources != 1 || ![.line, .bars].contains(chart) {
+        unsupported = true
+      } else {
+        resolve(
+          listed.map { Written(tracker: $0) }, written, rules: rules, trackers: trackers,
+          listed: true)
+      }
+    }
+    // Each code once, in the order first raised.
+    problems = problems.reduce(into: []) { if !$0.contains($1) { $0.append($1) } }
+  }
+
+  /// The series a panel writes, or one per tracker of `trackers`, each with what it reads and its
+  /// scale, and the checks `spec/format/dashboard.md` (Series, Checks) makes of them.
+  private mutating func resolve(
+    _ items: [Written], _ written: Value, rules: TrackerRules, trackers: [String: TrackerRules]?,
+    listed: Bool = false
+  ) {
+    let named = written["tracker"]?.string
+    // Series read a partitioned tracker's partitions together, and split by nothing else.
+    let grouped = written["group_by"].map { $0.string != "none" } ?? false
+    groupBy = nil
+    if !listed {
+      // A panel of series names its tracker, or none when every series names its own, and no
+      // other source.
+      let others = ["trackers", "tag", "formula"].contains { written[$0] != nil }
+      let unnamed = named == nil && items.contains { $0.tracker == nil }
+      if others || unnamed || grouped || ![.line, .bars].contains(chart) {
+        problems.append("panel_invalid")
+      }
+    } else if grouped {
+      unsupported = true
+    }
+    let first = named ?? items.first?.tracker ?? ""
+    func lookup(_ name: String) -> TrackerRules? {
+      guard let trackers else { return rules }
+      return trackers[name] ?? (name == first ? rules : nil)
+    }
+    let panelTrend = trend
+    var resolved: [(series: Series, dimension: String, axis: Axis?)] = []
+    for item in items {
+      let name = item.tracker ?? named ?? first
+      guard let own = lookup(name) else {
+        problems.append("link_unresolved")
+        continue
+      }
+      var selection = self.selection
+      selection.path = item.path ?? selection.path
+      if let word = item.stat { selection.stat = Selection.stat(word) }
+      if let filter = item.filter {
+        selection.seriesFilter = filter.string.flatMap(Predicate.init)
+        if selection.seriesFilter?.computable(own) != true { unsupported = true }
+      }
+      // The panel's `where` reads each series' own tracker's entries too.
+      if let filter = selection.filter, !filter.computable(own) { unsupported = true }
+      if selection.stat == .unsupported { unsupported = true }
+      if let path = selection.path, !Self.holds(path, own) {
+        if path.contains(".") { unsupported = true } else { problems.append("panel_invalid") }
+      }
+      let series = Series(
+        tracker: name, selection: selection,
+        chart: item.chart.flatMap(Chart.init(rawValue:)) ?? chart, axis: item.axis ?? .left,
+        trend: item.trend.map(Self.trend) ?? panelTrend, label: item.label)
+      resolved.append((series, Self.dimension(selection, own), item.axis))
+    }
+    if streak || records { unsupported = true }
+    // Each series takes the scale it names, else the scale holding its dimension, else `left`
+    // while it holds none, else `right`, in the order written.
+    var scales: [Axis: Set<String>] = [.left: [], .right: []]
+    for index in resolved.indices {
+      let dimension = resolved[index].dimension
+      let axis: Axis =
+        resolved[index].axis
+        ?? [Axis.left, .right].first { scales[$0]?.contains(dimension) == true }
+        ?? (scales[.left]?.isEmpty == true ? .left : .right)
+      resolved[index].series.axis = axis
+      scales[axis, default: []].insert(dimension)
+    }
+    if scales.values.contains(where: { $0.count > 1 }) { problems.append("panel_axis_mismatch") }
+    series = resolved.map(\.series)
+    // A goal judges a series of the panel's own tracker, of the path the goal judges.
+    if !listed, let goal {
+      let version = rules.goals.first { $0.name == goal }?.versions.last
+      let primary = rules.path ?? "value"
+      goalSeries = series.firstIndex { item in
+        item.tracker == named
+          && (item.selection.path ?? primary) == (version?.field ?? primary)
+      }
+      if goalSeries == nil { problems.append("panel_invalid") }
+    }
+  }
+
+  /// The dimension a selection's values are in, as a key: a unit's base dimensions, a unit the
+  /// registry does not know by its name, and the empty key for values without a unit, such as
+  /// counts and `scale` fields, which count as one dimension (`spec/format/units.md`).
+  static func dimension(_ selection: Selection, _ rules: TrackerRules) -> String {
+    if selection.stat == .distinctDays || selection.stat == .reducer(.count) { return "" }
+    if let path = selection.path, rules.metrics.contains(where: { $0.name == path }) { return "" }
+    let read = rules.judged(by: selection.path)
+    guard let unit = read.kind == .duration ? "s" : read.unit else { return "" }
+    guard let resolved = rules.units.registry.resolve(unit) else { return "unit " + unit }
+    return resolved.dimension.sorted { $0.key < $1.key }.map { "\($0.key)^\($0.value)" }
+      .joined(separator: " ")
+  }
+
+  /// One series as written: a path of the panel's tracker, a mapping, or a tracker of
+  /// `trackers`.
+  private struct Written {
+    var tracker: String?
+    var path: String?
+    var stat: String?
+    var filter: Value?
+    var chart: String?
+    var axis: Axis?
+    var trend: String?
+    var label: String?
+
+    init(tracker: String) { self.tracker = tracker }
+
+    init(_ value: Value) {
+      tracker = value["tracker"]?.string
+      path = value.string ?? value["field"]?.string
+      stat = value["stat"]?.string
+      filter = value["where"]
+      chart = value["chart"]?.string
+      axis = value["axis"]?.string.flatMap(Axis.init(rawValue:))
+      trend = value["trend"]?.string
+      label = value["label"]?.string
+    }
   }
 
   /// Whether the panel is drawn: its keys agree and this reader computes it.
-  public var drawn: Bool { !unsupported && !problems.contains("panel_invalid") }
+  public var drawn: Bool { !unsupported && problems.allSatisfy { $0 == "chart_unsupported" } }
 
   /// The chart a tracker's primary takes when neither the panel nor its `view` names one: a strip
   /// for a check, bars for an amount that adds up, a line for a level.

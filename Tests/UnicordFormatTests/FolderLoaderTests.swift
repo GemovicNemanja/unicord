@@ -218,6 +218,40 @@ import Testing
     #expect(today.diagnostics.map { $0.fix?.edits.first?.text } == ["size", "sets.reps"])
   }
 
+  // A series reads its own tracker, else the panel's: each tracker resolves, a former name with
+  // its fix, and each path is checked against the tracker it reads.
+  @Test func seriesResolveTheirTrackersAndPaths() throws {
+    let alpha =
+      "value:\n  kind: count\nfields:\n  size:\n    kind: count\n    former_names: [bulk]\n"
+    let beta =
+      "former_names: [old-beta]\nvalue:\n  kind: count\nfields:\n  load:\n    kind: count\n    former_names: [weight]\n"
+    let panels = """
+      panels:
+        - tracker: alpha
+          series: [bulk, {tracker: old-beta, field: weight}, {tracker: beta, stat: max}]
+        - series: [{tracker: alpha}, {tracker: beta}]
+          field: weight
+        - tracker: alpha
+          series: [size, {tracker: gone}]
+
+      """
+    let folder = FolderLoader.load([
+      "trackers/alpha.md": Self.file("tracker", 1, "alpha", alpha),
+      "trackers/beta.md": Self.file("tracker", 3, "beta", beta),
+      "dashboards/today.md": Self.file("dashboard", 2, "today", panels),
+    ])
+    let today = try #require(folder["dashboards/today.md"])
+    #expect(
+      Self.codes(today) == [
+        "link_via_former_name /panels/0/series/1/tracker",
+        "path_via_former_name /panels/0/series/0", "path_via_former_name /panels/0/series/1/field",
+        "path_via_former_name /panels/1/field", "link_unresolved /panels/2/series/1/tracker",
+      ])
+    #expect(
+      today.diagnostics.map { $0.fix?.edits.first?.text } == ["beta", "size", "load", "load", nil])
+    #expect(today.frontmatter?["panels"]?.items?.count == 2)
+  }
+
   // Dashboards sort before trackers, yet a panel reads a tracker's fields only once the tracker's
   // link targets are checked.
   @Test func panelReadsFieldsAfterTheirLinkTargets() {
