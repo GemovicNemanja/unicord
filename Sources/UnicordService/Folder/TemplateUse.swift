@@ -229,9 +229,10 @@ extension FolderLibrary {
   {
     let all = BuiltIn.all(in: templateFolder)
     // A preset is `<template>#<preset>`: the template with the preset's values as its defaults.
-    let parts = id.split(separator: "#", maxSplits: 1).map(String.init)
-    guard let first = parts.first, let found = BuiltIn.resolve(first, among: all),
-      found.of == "tracker"
+    let parts = id.split(separator: "#", maxSplits: 1, omittingEmptySubsequences: false)
+      .map(String.init)
+    guard let first = parts.first, !parts.contains(where: \.isEmpty),
+      let found = BuiltIn.resolve(first, among: all), found.of == "tracker"
     else { throw .notFound(id) }
     let preset = parts.count == 2 ? found.frontmatter.at(["presets", parts[1]]) : nil
     if parts.count == 2, preset == nil { throw .notFound(id) }
@@ -244,8 +245,8 @@ extension FolderLibrary {
     let today = DayBoundary(zone: zone, rollover: settings().dayStartsAt)
       .day(containing: Instant(milliseconds: clock())).description
     let values = try found.values(params, preset: preset, today: today)
-    let template = try found.settled(values)
-    try template.refuseUnsafe(values, writingPanels: panels != .none)
+    let template = try found.settled(values).checked(
+      values, writingPanels: panels != .none, params: found.frontmatter["params"])
     let definition = try template.definition("tracker", values: values)
     // Its own panels bind before anything is written, each link standing for a tracker, so a
     // panel that does not bind refuses the use with its own error.
@@ -259,8 +260,9 @@ extension FolderLibrary {
       guard let unsettled = all.first(where: { "\($0.pack)/\($0.name)" == reference }),
         unsettled.of == "collection"
       else { continue }
-      let required = try unsettled.settled(values)
-      try required.refuseUnsafe(values, writingPanels: false)
+      // The values are the template used's, so its params say their kinds.
+      let required = try unsettled.settled(values).checked(
+        values, writingPanels: false, params: found.frontmatter["params"])
       let text = try required.definition("collection", values: values)
       collections.append(
         (
@@ -363,8 +365,12 @@ extension BuiltIn {
         }
         continue
       }
+      // A dimensionless quantity is read in the tracker value's unit, as its earlier params bind it.
+      let valueUnit = frontmatter.at(["tracker", "value", "unit"])?.string.flatMap {
+        try? bind($0, values: values, raw: true)
+      }
       values[param.key] = try TemplateParam.checked(
-        value, name: param.key, spec: param.value, units: units)
+        value, name: param.key, spec: param.value, units: units, valueUnit: valueUnit)
     }
     return values
   }

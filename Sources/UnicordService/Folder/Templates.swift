@@ -154,20 +154,25 @@ struct BuiltIn {
     var rest = Substring(text)
     while let open = rest.firstRange(of: "{{") {
       guard let close = rest[open.upperBound...].firstRange(of: "}}") else { break }
-      let name = String(rest[open.upperBound..<close.lowerBound])
+      var name = String(rest[open.upperBound..<close.lowerBound])
+      // A reference `holes` marked stands in a text whose `{…}` are expressions, so each brace
+      // its text holds is written `{{`, which reads as a brace (`spec/format/expressions.md`).
+      let hole = name.hasSuffix(Self.holeMark)
+      if hole { name.removeLast(Self.holeMark.count) }
       guard let value = values[name] else { throw .validationFailed("template_param_unknown") }
+      let text = hole ? written(name, value).replacing("{", with: "{{") : written(name, value)
       let before = rest[..<open.lowerBound]
       if raw {
-        result += before + written(name, value)
+        result += before + text
         rest = rest[close.upperBound...]
       } else if before.hasSuffix("\""), rest[close.upperBound...].hasPrefix("\"") {
-        result += before.dropLast() + literal(name, value)
+        result +=
+          before.dropLast() + (hole ? "\"" + Self.escaped(text) + "\"" : literal(name, value))
         rest = rest[rest.index(after: close.upperBound)...]
       } else {
         // Inside a double-quoted scalar the text is escaped, inside a single-quoted one its
         // quotes doubled; anywhere else it must read as the plain text it is, or the use is
         // refused rather than write YAML that means otherwise.
-        let text = written(name, value)
         let line = (result + before).split(separator: "\n", omittingEmptySubsequences: false).last
         switch Self.quoting(line ?? "") {
         case .double: result += before + Self.escaped(text)
@@ -182,21 +187,34 @@ struct BuiltIn {
     return result + rest
   }
 
+  /// What `markingHoles` adds to a reference's name, a suffix no param name can hold.
+  static let holeMark = "|hole"
+
   enum Quoting { case plain, single, double }
 
   /// The scalar the end of `line` is inside: a double-quoted one, whose `\` escapes, a
-  /// single-quoted one, whose `''` is a quote, or none.
+  /// single-quoted one, whose `''` is a quote, or none. A quote opens a scalar only where one
+  /// starts: after the indentation or a `- `, or after `: `, `[`, `{` or `,` and any spaces; one
+  /// inside a plain scalar, as in `Don't`, is a character of it.
   static func quoting(_ line: Substring) -> Quoting {
     var inside = Quoting.plain
+    var starts = true
+    var previous: Character = " "
     var characters = line.makeIterator()
     while let character = characters.next() {
       switch (inside, character) {
       case (.double, "\\"): _ = characters.next()
       case (.double, "\""), (.single, "'"): inside = .plain
-      case (.plain, "\""): inside = .double
-      case (.plain, "'"): inside = .single
+      case (.plain, "\""), (.plain, "'"):
+        if starts { inside = character == "\"" ? .double : .single }
+        starts = false
+      case (.plain, " "):
+        starts = starts || previous == ":" || previous == "-" || previous == ","
+      case (.plain, "["), (.plain, "{"), (.plain, ","): starts = true
+      case (.plain, _): starts = false
       default: break
       }
+      previous = character
     }
     return inside
   }

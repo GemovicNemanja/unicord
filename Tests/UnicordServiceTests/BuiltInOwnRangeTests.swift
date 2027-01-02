@@ -56,7 +56,7 @@ import UnicordFormat
     #expect(plain.contains("\nsensitivity: sensitive\n"))
     #expect(plain.contains("\ncolor: cyan\n") && plain.contains("\nicon: droplet\n"))
     #expect(plain.contains("\nquick_log: [value, when]\n"))
-    #expect(plain.contains("\naggregate: mean\n"))
+    #expect(plain.contains("\naggregate:\n  value: {day: mean, period: mean, weight: entry}\n"))
     #expect(!plain.contains("goals:") && !plain.contains("carbs:") && !plain.contains("display:"))
     // The range switch without its two numbers writes no range.
     _ = try await library.useTemplate(
@@ -106,10 +106,10 @@ import UnicordFormat
     #expect(!dashboard.contains("{{") && dashboard.contains("tracker: \(slug)"), "\(dashboard)")
     #expect(panels.count == 4)
 
-    // The 7-day average is the mean of the 3 days with readings, 8, 7 and 5, each day counted
-    // once; 3 of its 7 days hold a reading.
+    // The 7-day average is the mean of its 5 readings, each counted once, whichever day it was
+    // on; 3 of its 7 days hold a reading.
     let average = try #require(panels[0].value)
-    #expect(abs(average - 20 / 3) < 1e-9 && panels[0].daysWithData == 3, "\(panels[0])")
+    #expect(abs(average - 33 / 5) < 1e-9 && panels[0].daysWithData == 3, "\(panels[0])")
 
     // A week of readings: each day's mean, the range drawn and judged on the days with one.
     let week = panels[1].buckets.map(\.value)

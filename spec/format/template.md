@@ -41,9 +41,10 @@ A built-in template is named `<pack>/<name>@<version>` and a custom one `<name>@
 - **Before use**, a string that is one reference is checked where it stands as a value of its param's kind, so a param cannot stand where its kind is not taken; and the template is checked as its defaults bind it, every optional param empty, and as each preset binds it.
 - **On use**, beyond each value's check against its param, the use is refused with `invalid_arguments` naming the param, and nothing is written, when a value would change what the file says:
   - a value holds a line break, a control character other than a tab, or a bidirectional control;
-  - a `text` param's value would stand in an expression, anywhere [expressions.md](expressions.md) places one, or would put `{` or `}` into a text with `{…}` holes. This holds the rule of Formulas above at use, for as long as a reader sets `template_param_in_formula` aside at load;
+  - a `text` param's value would stand in an expression, anywhere [expressions.md](expressions.md) places one, or whole as a target or a schedule's parameter starting with `=`. This holds the rule of Formulas above at use, for as long as a reader sets `template_param_in_formula` aside at load. In a rule's `say`, a schedule label or a `format`, whose `{…}` holes are expressions, each brace the text holds is written `{{`, which reads as a brace;
   - a `text` value would stand in a plain scalar it would change, with `: `, `#`, `,`, a trailing `:` or another indicator. In a double-quoted scalar it is escaped, and in a single-quoted one its quotes are doubled;
-  - the two ends of a `between`, as the values bind them, are reversed, each a number or quantities that convert.
+  - the two ends of a `between`, as the values bind them, are reversed, each a number or quantities that convert;
+  - a quantity's unit is not of a dimension its param declares. A `dimensionless` param stands for a number in the tracker value's unit: a quantity in that unit, or one that converts to it, is written as that number, and any other unit is refused.
 
 ## Switches
 

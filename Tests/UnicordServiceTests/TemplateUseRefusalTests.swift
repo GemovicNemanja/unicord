@@ -19,8 +19,9 @@ import UnicordStore
     pack: test
     of: tracker
     params:
-      spot: {kind: choice, options: [none, target, formula, metric, define, valid, when, where, child, say, list, having, segment], default: none, label: Spot}
+      spot: {kind: choice, options: [none, target, formula, metric, define, valid, when, where, child, list, having, segment, registry, whole, every, due, expr, of, open_while, satisfied, scale, unless, value_of, weight, while], default: none, label: Spot}
       word: {kind: text, max_length: 20, default: walk, label: Word}
+      limit: {kind: text, max_length: 20, required: false, label: Limit}
       words: {kind: list, of: {kind: text}, required: false, label: Words}
     tracker:
       title: Spots
@@ -33,14 +34,28 @@ import UnicordStore
         plain: {formula: "count(note == '{{word}}')", label: Plain, only_if: "{{spot}} == metric"}
         listed: {formula: "count(note in [{{words}}])", only_if: "{{spot}} == list"}
       define: {"is(x)": "x == '{{word}}'", only_if: "{{spot}} == define"}
+      keyed:
+        due: {due: "note == '{{word}}'", only_if: "{{spot}} == due"}
+        expr: {expr: "note == '{{word}}'", only_if: "{{spot}} == expr"}
+        of: {of: "note == '{{word}}'", only_if: "{{spot}} == of"}
+        open_while: {open_while: "note == '{{word}}'", only_if: "{{spot}} == open_while"}
+        satisfied: {satisfied: "note == '{{word}}'", only_if: "{{spot}} == satisfied"}
+        scale: {scale: "note == '{{word}}'", only_if: "{{spot}} == scale"}
+        unless: {unless: "note == '{{word}}'", only_if: "{{spot}} == unless"}
+        value_of: {value_of: "note == '{{word}}'", only_if: "{{spot}} == value_of"}
+        weight: {weight: "note == '{{word}}'", only_if: "{{spot}} == weight"}
+        while: {while: "note == '{{word}}'", only_if: "{{spot}} == while"}
       children: {c: {computed: {x: "'{{word}}'"}, only_if: "{{spot}} == child"}}
       goals:
         g:
           - {from: "{{created}}", period: day, at_least: "= len('{{word}}')", only_if: "{{spot}} == target"}
           - {from: "{{created}}", period: day, at_least: 1, where: "note == '{{word}}'", only_if: "{{spot}} == where"}
+          - {from: "{{created}}", period: day, at_least: "{{limit}}", only_if: "{{spot}} == whole"}
+      schedules:
+        s: [{from: "{{created}}", every_days: "{{limit}}", only_if: "{{spot}} == every"}]
       rules:
-        - {when: "note == '{{word}}'", say: Noted, only_if: "{{spot}} == when"}
-        - {when: "value > 0", say: "Noted {{word}}", only_if: "{{spot}} == say"}
+        - {id: noted, "on": entry, when: "note == '{{word}}'", then: warn, say: Noted, only_if: "{{spot}} == when"}
+    registry: {define: {"has(x)": "x == '{{word}}'"}, only_if: "{{spot}} == registry"}
     examples:
       - "- 1"
       - "- 2"
@@ -84,17 +99,110 @@ import UnicordStore
     Ranges.
     """#
 
+  /// A plain label with an apostrophe, a field label and a rule's `say` holding the person's text,
+  /// and quantities of a named count or of either of two dimensions.
+  static let quotes = #"""
+    ---
+    unicord: 1
+    type: template
+    name: quotes
+    title: Quotes
+    version: 1
+    pack: test
+    of: tracker
+    params:
+      word: {kind: text, max_length: 20, default: walks, label: Word}
+      question: {kind: text, max_length: 60, default: How was it?, label: Question}
+      laps: {kind: quantity, dimension: count, required: false, label: Laps}
+      share: {kind: quantity, dimension: [dimensionless, mass], required: false, label: Share}
+    tracker:
+      title: Quotes
+      value: {kind: count}
+      units: {lap: {dimension: count}}
+      fields:
+        answer:
+          kind: text
+          label: Don't forget {{word}}
+        asked: {kind: text, label: "{{question}}"}
+      rules:
+        - {id: asked, "on": entry, when: "value > 0", then: warn, say: "You wrote {{question}}"}
+    examples:
+      - "- 1"
+      - "- 2"
+    ---
+    Quotes.
+    """#
+
+  /// A collection that declares `word` as a choice, and a tracker template whose `word` is text
+  /// and that requires it: the use's kinds decide.
+  static let shelf = #"""
+    ---
+    unicord: 1
+    type: template
+    name: shelf
+    title: Shelf
+    version: 1
+    pack: test
+    of: collection
+    params:
+      word: {kind: choice, options: [walks], default: walks, label: Word}
+    collection:
+      title: Shelf
+      item_title: Thing
+      fields:
+        note: {kind: text}
+      computed: {same: "note == '{{word}}'"}
+    items:
+      - {name: first-thing, title: "First {{word}}"}
+    ---
+    Things.
+    """#
+
+  static let shelved = #"""
+    ---
+    unicord: 1
+    type: template
+    name: shelved
+    title: Shelved
+    version: 1
+    pack: test
+    of: tracker
+    requires: [test/shelf]
+    params:
+      word: {kind: text, max_length: 20, default: walks, label: Word}
+    tracker:
+      title: Shelved
+      value: {kind: count}
+    examples:
+      - "- 1"
+      - "- 2"
+    ---
+    Shelved.
+    """#
+
   func library(_ folders: Folders) throws -> FolderLibrary {
-    try TemplatePanelBindTests().library(folders, ["spots": Self.spots, "ranges": Self.ranges])
+    try TemplatePanelBindTests().library(
+      folders,
+      [
+        "spots": Self.spots, "ranges": Self.ranges, "quotes": Self.quotes, "shelf": Self.shelf,
+        "shelved": Self.shelved,
+      ])
   }
 
-  @Test func refusesATextInEveryExpressionPositionAndABraceInHoles() async throws {
+  func nothingWritten(_ folders: Folders) -> Bool {
+    !TemplateUseTests().exists(folders, "trackers")
+      && !TemplateUseTests().exists(folders, "library")
+      && !TemplateUseTests().exists(folders, "dashboards")
+  }
+
+  @Test func refusesATextInEveryExpressionPositionAndATargetItWouldMakeAFormula() async throws {
     let folders = try Folders()
     defer { folders.remove() }
     let library = try library(folders)
     let spots = [
       "target", "formula", "metric", "define", "valid", "when", "where", "child", "having",
-      "segment",
+      "segment", "registry", "due", "expr", "of", "open_while", "satisfied", "scale", "unless",
+      "value_of", "weight", "while",
     ]
     for spot in spots {
       await #expect(throws: LibraryError.invalidArguments("word"), "\(spot)") {
@@ -105,12 +213,70 @@ import UnicordStore
     await #expect(throws: LibraryError.invalidArguments("words")) {
       try await library.useTemplate("test/spots", params: ["spot": "list", "words": "a,b"])
     }
-    // A text with holes takes a word, but never a brace that would open one.
-    await #expect(throws: LibraryError.invalidArguments("word")) {
-      try await library.useTemplate("test/spots", params: ["spot": "say", "word": "{note}"])
+    // A text bound whole as a target or a schedule's parameter would read as a formula.
+    for spot in ["whole", "every"] {
+      await #expect(throws: LibraryError.invalidArguments("limit"), "\(spot)") {
+        try await library.useTemplate("test/spots", params: ["spot": spot, "limit": "= 1 + 1"])
+      }
     }
-    #expect(!TemplateUseTests().exists(folders, "trackers"))
-    #expect(!TemplateUseTests().exists(folders, "dashboards"))
+    // A required collection's text is checked by the kinds of the template used.
+    await #expect(throws: LibraryError.invalidArguments("word")) {
+      try await library.useTemplate("test/shelved", params: [:])
+    }
+    #expect(nothingWritten(folders))
+  }
+
+  @Test func writesAPersonsTextWhereItReadsAsWrittenAndRefusesItElsewhere() async throws {
+    let folders = try Folders()
+    defer { folders.remove() }
+    let library = try library(folders)
+    // An apostrophe inside a plain scalar opens no quote, so the text after it is still plain.
+    await #expect(throws: LibraryError.invalidArguments("word")) {
+      try await library.useTemplate("test/quotes", params: ["word": "a #b"])
+    }
+    #expect(nothingWritten(folders))
+    _ = try await library.useTemplate("test/quotes", params: ["question": "Why {not}?"])
+    let text = try folders.text("trackers/quotes.md")
+    // A label is text, so a brace is kept; in a rule's `say` it is written `{{`.
+    #expect(text.contains("label: Don't forget walks\n") && text.contains(#"label: "Why {not}?""#))
+    #expect(text.contains(#"say: "You wrote Why {{not}?""#), "\(text)")
+    let errors = await library.snapshot().problems.filter { $0.severity == .error }
+    #expect(errors.isEmpty, "\(errors.map(\.code))")
+  }
+
+  @Test func readsAQuantityByTheDimensionItsParamDeclares() async throws {
+    let folders = try Folders()
+    defer { folders.remove() }
+    let library = try library(folders)
+    for params in [["laps": "3 kg"], ["share": "5 km"]] {
+      await #expect(throws: LibraryError.invalidArguments(params.keys.first ?? "")) {
+        try await library.useTemplate("test/quotes", params: params)
+      }
+    }
+    _ = try await library.useTemplate("test/quotes", params: ["laps": "3 lap", "share": "5 %"])
+  }
+
+  @Test func readsARangeInTheUnitOfTheTrackersValue() async throws {
+    let folders = try Folders()
+    defer { folders.remove() }
+    let library = try TemplateUseTests().library(folders)
+    let sugar = ["my_range": "true", "range_low": "50 mg/dL", "range_high": "125"]
+    _ = try await library.useTemplate("vitals/blood-sugar", params: sugar)
+    #expect(try folders.text("trackers/blood-sugar.md").contains("between: [50, 125]"))
+    let pulse = try await library.useTemplate(
+      "vitals/a-reading-each-day", params: ["name": "Pulse", "unit": "bpm", "goal": "60 bpm"])
+    let written = try folders.text("trackers/\(pulse).md")
+    #expect(!written.contains("60 bpm") && written.contains("60"), "\(written)")
+    // Another unit, known or not, is not the value's.
+    for (template, params, name) in [
+      ("vitals/blood-sugar", ["my_range": "true", "range_low": "50 kg"], "range_low"),
+      ("vitals/blood-sugar", ["my_range": "true", "range_low": "5 mmol/L"], "range_low"),
+      ("vitals/a-reading-each-day", ["name": "Pace", "unit": "ms", "goal": "5 beats"], "goal"),
+    ] {
+      await #expect(throws: LibraryError.invalidArguments(name), "\(params)") {
+        try await library.useTemplate(template, params: params)
+      }
+    }
   }
 
   @Test func refusesEndsThatAreReversedInAnyUnitTheyConvertThrough() async throws {
@@ -127,7 +293,7 @@ import UnicordStore
     await #expect(throws: LibraryError.invalidArguments("low")) {
       try await library.useTemplate("test/ranges", params: ["low": "2 km", "high": "3 kg"])
     }
-    #expect(!TemplateUseTests().exists(folders, "trackers"))
+    #expect(nothingWritten(folders))
     _ = try await library.useTemplate(
       "test/ranges", params: ["low": "500 g", "high": "2 kg", "most": "20"])
     let text = try folders.text("trackers/ranges.md")
@@ -143,7 +309,7 @@ import UnicordStore
         try await library.useTemplate("test/spots", params: ["word": word])
       }
     }
-    for id in ["#", "#spots", ""] {
+    for id in ["#", "#spots", "", "#test/spots", "test/spots#"] {
       await #expect(throws: LibraryError.notFound(id)) {
         try await library.useTemplate(id, params: [:])
       }

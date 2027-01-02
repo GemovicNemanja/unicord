@@ -36,7 +36,8 @@ tracker:
     activity: {kind: choice, options: [walk], open: true, label: Activity, only_if: "{{activity}}"}
     note: {kind: text, max_length: 200, label: Note, only_if: "{{note}}"}
   polarity: neutral
-  aggregate: mean
+  aggregate:
+    value: {day: mean, period: mean, weight: entry}
   goals:
     range:
       - {from: "{{created}}", period: day, between: ["{{range_low}}", "{{range_high}}"], only_if: "{{my_range}} and {{range_low}} and {{range_high}}"}
@@ -54,4 +55,4 @@ panels:
   - {source: entries, period: {rolling: "30d"}, group_by: when, columns: [{id: average, field: value, stat: mean, label: Average}, {id: readings, field: value, stat: count, label: Readings}], chart: table, label: Average by when}
   - {source: entries, period: {rolling: "14d"}, group_by: {expr: "if(value < {{range_low}}, 'below', if(value > {{range_high}}, 'above', 'in range'))"}, columns: [{id: readings, field: value, stat: count, label: Readings}], chart: bars, label: In your range, only_if: "{{my_range}} and {{range_low}} and {{range_high}}"}
 ---
-One line for each reading from your meter: its number in the unit set here, with no unit after it, and when you took it, such as `when=after_meal`. When you took it is fasting, before a meal, after a meal, bedtime or other. Every reading is kept: a day counts the mean of its readings, an average over several days is the mean of the days that have one, and a day without a reading stays empty, never zero. With My range on, the numbers you chose are drawn on the chart, and the readings inside, above and below them are counted; nothing here calls a reading high, low, good or bad, and no number is suggested. Carbs in grams, insulin units with their kind, a word on what you did and a note are optional, each once you turn it on.
+One line for each reading from your meter: its number in the unit set here, with no unit after it, and when you took it, such as `when=after_meal`. When you took it is fasting, before a meal, after a meal, bedtime or other. Every reading is kept: a day counts the mean of its readings, an average over several days is the mean of every reading in them, and a day without a reading stays empty, never zero. With My range on, the numbers you chose are drawn on the chart, and the readings inside, above and below them are counted; nothing here calls a reading high, low, good or bad, and no number is suggested. Carbs in grams, insulin units with their kind, a word on what you did and a note are optional, each once you turn it on.

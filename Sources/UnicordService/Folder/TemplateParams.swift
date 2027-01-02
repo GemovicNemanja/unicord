@@ -14,7 +14,8 @@ enum TemplateParam {
   /// The value to bind: the given text, or for a quantity in the param's own unit its number.
   /// A quantity converts through `units`: the template's own units, then the built-in ones.
   static func checked(
-    _ given: String, name: String, spec: Value, units: UnitRegistry = .builtIn
+    _ given: String, name: String, spec: Value, units: UnitRegistry = .builtIn,
+    valueUnit: String? = nil
   ) throws(LibraryError) -> String {
     let kind = spec["kind"]?.string ?? "text"
     // A line break, a control character other than a tab, or a bidirectional control could
@@ -36,7 +37,7 @@ enum TemplateParam {
       try bounded(number, name: name, spec: spec)
       return given
     case "quantity":
-      return try quantity(given, name: name, spec: spec, units: units)
+      return try quantity(given, name: name, spec: spec, units: units, valueUnit: valueUnit)
     case "duration":
       guard Reading.seconds(given) != nil else { throw .invalidArguments(name) }
       return given
@@ -133,7 +134,8 @@ enum TemplateParam {
   /// (`2 L` is 2000 on a param in mL), and on a param that declares only a dimension it is kept
   /// whole once its unit is known. A unit that does not convert is refused.
   static func quantity(
-    _ given: String, name: String, spec: Value, units: UnitRegistry = .builtIn
+    _ given: String, name: String, spec: Value, units: UnitRegistry = .builtIn,
+    valueUnit: String? = nil
   ) throws(LibraryError) -> String {
     let parts = given.split(separator: " ", omittingEmptySubsequences: true).map(String.init)
     guard (1...2).contains(parts.count), let number = Reading.decimal(parts[0]) else {
@@ -152,6 +154,17 @@ enum TemplateParam {
       guard let converted = units.convert(number, from: parts[1], to: unit) else {
         throw .invalidArguments(name)
       }
+      try bounded(converted, name: name, spec: spec)
+      return Display.number(converted)
+    }
+    if spec["dimension"]?.string == "dimensionless" {
+      // A dimensionless param stands for a number in the tracker value's unit, such as a range
+      // of its readings: a quantity in that unit, or one that converts to it, is written as that
+      // number, and any other unit, known or not, is refused.
+      guard let valueUnit,
+        let converted = parts[1] == valueUnit
+          ? number : units.convert(number, from: parts[1], to: valueUnit)
+      else { throw .invalidArguments(name) }
       try bounded(converted, name: name, spec: spec)
       return Display.number(converted)
     }

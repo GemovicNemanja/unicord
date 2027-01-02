@@ -32,10 +32,10 @@
     },
     {
       "name": "the-mean-of-the-week",
-      "covers": "spec/engine/panels.md, values: the week's mean is day-weighted over the days logged, ((96 + 132) / 2 + 96) / 2, each day the mean of its readings, with 2 of its 3 days so far logged",
+      "covers": "spec/engine/aggregation.md, weighting: the week's mean weighs each reading once, (96 + 132 + 96) / 3, as the pipeline's weight: entry says, with 2 of its 3 days so far logged",
       "input": { "json": { "clock": { "now": "2026-12-17T09:00:00+01:00", "zone": "Europe/Belgrade" }, "params": { "carbs": true, "insulin": true, "activity": true, "note": true }, "examples": { "2026-12-14": [1, 2], "2026-12-16": [1] } } },
       "query": { "call": "series", "tracker": "blood-sugar", "path": "value", "period": "week", "stat": "mean", "range": ["2026-12-14", "2026-12-20"] },
-      "expected": { "buckets": [{ "start": "2026-12-14", "end": "2026-12-20", "state": "open", "value": { "q": 105, "unit": "mg/dL" }, "coverage": { "days": [2, 3] } }] }
+      "expected": { "buckets": [{ "start": "2026-12-14", "end": "2026-12-20", "state": "open", "value": { "q": 108, "unit": "mg/dL" }, "coverage": { "days": [2, 3] } }] }
     },
     {
       "name": "days-in-a-row-with-a-reading",
