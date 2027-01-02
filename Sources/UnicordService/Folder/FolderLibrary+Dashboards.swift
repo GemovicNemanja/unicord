@@ -148,15 +148,6 @@ extension FolderLibrary {
     return panel
   }
 
-  /// A tracker's formulas as of `now`, on its own days and judged by its settings.
-  func formulas(_ tracker: TrackerFile, now: Int) -> Formulas {
-    let history = History(
-      rules: tracker.rules, readings: tracker.readings, today: today(tracker, now: now),
-      settings: tracker.judgement)
-    let boundary = DayBoundary(zone: zone, rollover: tracker.rollover)
-    return Formulas(history: history, boundary: boundary, now: Instant(milliseconds: now))
-  }
-
   static func bucket(_ cell: PanelResult.Cell) -> PanelToday.Bucket {
     PanelToday.Bucket(
       first: cell.bucket.first.description, last: cell.bucket.last.description,

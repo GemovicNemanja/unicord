@@ -46,6 +46,12 @@ import UnicordFormat
     "  - {from: 2026-12-01, due: \"weekday(d) <=\"}",
     "  - {from: 2026-12-01, daily: true, lead: \"1d\"}",
     "  - {from: 2026-12-01, daily: true}\n  - {from: 2026-12-10, after_last_days: 2}",
+    "  - {from: 2026-12-01, daily: true, at: [\"08:00\"]}",
+    "  - {from: 2026-12-01, daily: true, at: [\"08:00\"], window_minutes: 30, due_window_days: 1}",
+    "  - {from: 2026-12-01, count: 3, per: week, at: [\"08:00\"], window_minutes: 30}",
+    "  - {from: 2026-12-01, after_last_days: 2, at: [\"08:00\"], window_minutes: 30}",
+    "  - {from: 2026-12-01, daily: true, at: [\"08:00\", \"08:00\"], window_minutes: 30}",
+    "  - {from: 2026-12-01, daily: true, at: \"= times\", window_minutes: 30}",
   ])
   func leavesOutWhatItDoesNotEvaluate(_ versions: String) throws {
     let text = """
@@ -62,6 +68,63 @@ import UnicordFormat
     let frontmatter = try #require(
       FileLoader.load(Array(text.utf8), file: "trackers/t.md").frontmatter)
     #expect(TrackerRules(frontmatter).schedule?.supported == false)
+  }
+
+  @Test func readsSlotsInClockOrder() throws {
+    let read = try Self.schedule(
+      "  - {from: 2026-12-01, weekdays: [mon, wed], at: [\"20:00\", \"08:00\"], window_minutes: 45}"
+    )
+    #expect(read.supported)
+    let times = try ["08:00", "20:00"].map { try #require(ClockTime($0)) }
+    #expect(read.versions[0].slots == times && read.versions[0].slotWindowMinutes == 45)
+  }
+
+  static let twice = """
+    value: {kind: check}
+    schedule:
+      - {from: 2026-12-01, daily: true, at: ["08:00", "20:00"], window_minutes: 60}
+    streak: {enabled: true}
+    """
+
+  @Test func leavesOutWhatSlotsCannotJudge() throws {
+    // Whether a day with some of its slots taken keeps a streak is not judged.
+    let formulas = try Self.formulas(Self.twice, ["2026-12-16": ["08:10 done"]])
+    #expect(formulas.streak() == nil && formulas.history.streak() == nil)
+    #expect(formulas.slots(on: Fixture.today)?.map(\.state) == [.onTime, .upcoming])
+    // An eligible entry without a time has no place among the slots.
+    #expect(try Self.formulas(Self.twice, ["2026-12-16": ["done"]]).slots(on: Fixture.today) == nil)
+    #expect(try Self.formulas(Self.twice, ["2026-12-16": ["done"]]).due() == nil)
+    let partitioned = try Self.formulas(
+      Self.twice + "\nfields:\n  side: {kind: choice, options: [left, right]}\npartition_by: side")
+    #expect(partitioned.slots(on: Fixture.today) == nil)
+    let predicate = try Self.formulas(
+      Self.twice.replacing(
+        "{enabled: true}", with: "{enabled: true, threshold: \"= value == true\"}"))
+    #expect(predicate.slots(on: Fixture.today) == nil)
+  }
+
+  @Test func readsSlotsOfItsOwnTrackerOnly() throws {
+    let formulas = try Self.formulas(Self.twice, ["2026-12-16": ["08:10 done"]])
+    func value(_ text: String) throws -> FormulaValue {
+      formulas.evaluate(try Expression.parse(text, units: .builtIn), at: .now)
+    }
+    #expect(try value("slot_state(@self, today(), 1)") == .text("onTime"))
+    #expect(try value("slot_state(@other, today(), 1)") == .uncertain)
+    #expect(try value("slot_state(@self, today(), 1.5)") == .null)
+    #expect(try value("slot_state(@self, today(), 0)") == .null)
+    #expect(try value("slot_time(@self, null, 1)") == .null)
+    #expect(try value("slot_state(@self, 'monday', 1)") == .null)
+    #expect(try value("slot_state(@self, today(), 'first')") == .uncertain)
+  }
+
+  @Test func aDuePredicateReadingItsOwnSlotsIsUncertain() throws {
+    let formulas = try Self.formulas(
+      """
+      value: {kind: check}
+      schedule:
+        - {from: 2026-12-01, due: "slot_state(@self, d, 1) == 'missed'", at: ["08:00"], window_minutes: 30}
+      """)
+    #expect(formulas.slots(on: Fixture.today) == nil && formulas.due() == nil)
   }
 
   @Test func judgesADuePredicateOnlyWithItsFormulas() throws {

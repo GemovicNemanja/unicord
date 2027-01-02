@@ -11,11 +11,8 @@ let engineCasesAheadOfCode: Set<String> = [
   // Universes and archived items.
   "archived-item-leaves-universe",
   "archived-item-leaves-universe/filtered-firsts",
-  // Slots, and Today rows per partition with their goals.
+  // Today rows per partition with their goals.
   "all-goals-met-per-partition",
-  "slots-matched-by-window",
-  "slots-matched-by-window/entry-in-no-window",
-  "slots-matched-by-window/nearer-of-two-windows",
   // A pipeline's `weight: entry`, which the tracker schema reads as both of its branches, so the
   // tracker does not load.
   "entry-weighting",
@@ -325,8 +322,14 @@ struct EngineRun {
         "today": .array(
           rows.map { row in
             var members: [String: JSONValue] = [
-              "tracker": .string(slug), "state": .string(row.state.rawValue),
+              "tracker": .string(slug),
+              "state": .string(row.slot?.state.rawValue ?? row.state.rawValue),
             ]
+            if let slot = row.slot {
+              let minutes = slot.time.seconds / 60
+              members["slot"] = .string(
+                String(format: "%02d:%02d", minutes / 60, minutes % 60))
+            }
             if row.unit != history.today { members["unit"] = .string(row.unit.description) }
             if let entry = row.entry {
               members["entry"] = .string("\(entry.day)#\(entry.index + 1)")
