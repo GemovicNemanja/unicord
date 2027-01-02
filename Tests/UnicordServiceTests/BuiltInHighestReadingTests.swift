@@ -16,12 +16,14 @@ import UnicordFormat
     (0, "18:20 6240"),
   ]
 
-  static func used(_ folders: Folders) async throws -> (TrackerToday, [PanelToday]) {
+  static func used(_ folders: Folders, params: [String: String] = [:]) async throws -> (
+    TrackerToday, [PanelToday]
+  ) {
     let today = BuiltInTodayTests.today
     let start = today.adding(days: -6)
     let slug = try await BuiltInTodayTests.library(
       folders, at: BuiltInTodayTests.instant(start, 6, 0)
-    ).useTemplate("health/steps", params: [:], panels: .create(title: "My trackers"))
+    ).useTemplate("health/steps", params: params, panels: .create(title: "My trackers"))
     for (back, line) in readings {
       let library = try BuiltInTodayTests.library(
         folders, at: BuiltInTodayTests.instant(today.adding(days: -back), 23, 50))
@@ -68,5 +70,26 @@ import UnicordFormat
     // By month: December so far, 2 days at the goal of 4 logged.
     let december = try #require(panels[5].buckets.last)
     #expect(december.first == "2026-12-01" && december.value == 2 && december.daysWithData == 4)
+  }
+
+  @Test func judgedByTheWeekAWeekGoalAddsUpEachDaysHighest() async throws {
+    let folders = try Folders()
+    defer { folders.remove() }
+    let (tracker, panels) = try await Self.used(folders, params: ["judge_by_week": "true"])
+
+    // Today still shows the day against the daily goal; the week goal stands beside it.
+    #expect(tracker.goal?.name == "daily" && tracker.goal?.value?.number == 6240)
+    #expect(tracker.goals.map(\.name) == ["daily", "weekly"])
+    let weekly = try #require(tracker.goals.last)
+    #expect(weekly.value?.number == 20740 && weekly.target?.number == 56000)
+    #expect(weekly.state == .open && weekly.remaining?.number == 35260)
+
+    // The week ring and the week's progress take the place of today's ring and the 7 days.
+    #expect(panels.count == 6)
+    #expect(panels.prefix(2).map(\.chart) == ["ring", "progress"])
+    for panel in panels.prefix(2) {
+      #expect(panel.value == 20740 && panel.goal?.name == "weekly", "\(panel)")
+      #expect(panel.goal?.target == 56000 && panel.goal?.remaining == 35260)
+    }
   }
 }
