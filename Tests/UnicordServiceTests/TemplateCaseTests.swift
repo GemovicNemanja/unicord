@@ -15,6 +15,8 @@ let templateCasesAheadOfCode: Set<String> = [
   "body/digestion/pain-and-bloating-each-on-its-own-scale",
   // Series of one partition.
   "body/symptoms/the-worst-of-a-day",
+  // A weekly goal judged by a period metric.
+  "health/caffeine-and-alcohol/drinks-worked-out-from-size-and-strength/a-weekly-limit",
   // A day metric reading a text field as the count of its present values.
   "mind/daily-questions/answers-written-in-a-day",
   // A series of a computed field.

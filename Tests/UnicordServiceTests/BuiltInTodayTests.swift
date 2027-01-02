@@ -30,7 +30,8 @@ import UnicordStore
     Use(template: "health/mood", params: [:], daysBack: [0, 0]),
     Use(
       template: "health/medication", params: ["medicine": "First medicine"], daysBack: [0, 0, 1]),
-    Use(template: "health/caffeine-and-alcohol", params: [:], daysBack: [0, 0]),
+    Use(
+      template: "health/caffeine-and-alcohol", params: ["from_label": "true"], daysBack: [0, 0, 1]),
     Use(
       template: "health/food",
       params: [

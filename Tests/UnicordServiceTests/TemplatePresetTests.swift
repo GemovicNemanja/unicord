@@ -315,16 +315,51 @@ import UnicordStore
     _ = try await library.useTemplate("health/caffeine-and-alcohol", params: all)
     let both = try folders.text("trackers/caffeine-and-alcohol.md")
     #expect(both.contains("help: \"One drink is 8 g of alcohol.\""))
-    #expect(both.contains("days_meeting: \"= coalesce(alcohol, 0) == 0\", at_least: 3}]"))
+    #expect(both.contains("days_meeting: \"= coalesce(alcohol, 0) == 0\", at_least: 3}\n"))
     #expect(
-      both.contains("alcohol-week: [{from: 2026-12-15, period: week, field: alcohol, at_most: 10}]")
+      both.contains(
+        "alcohol-week:\n    - {from: 2026-12-15, period: week, field: alcohol, at_most: 10}\n")
     )
+    #expect(!both.contains("size: {kind") && !both.contains("drinks_total"))
     #expect(both.contains("clock(entry.when) >= clock('15:00')\", then: warn"))
     _ = try await library.useTemplate(
       "health/caffeine-and-alcohol", params: all.merging(["track": "caffeine"]) { $1 })
     let caffeine = try folders.text("trackers/caffeine-and-alcohol-2.md")
     #expect(!caffeine.contains("  alcohol:") && !caffeine.contains("alcohol-week"))
     #expect(!caffeine.contains("One drink is") && caffeine.contains("clock('15:00')"))
+    let errors = await library.snapshot().problems.filter { $0.severity == .error }
+    #expect(errors.isEmpty, "\(errors.map(\.code))")
+  }
+
+  @Test func worksOutDrinksFromSizeAndStrengthWhenAsked() async throws {
+    let folders = try Folders()
+    defer { folders.remove() }
+    let library = try builtIn(folders)
+    let summary = await library.templates().first { $0.id == "health/caffeine-and-alcohol@6" }
+    let asked = Dictionary(
+      uniqueKeysWithValues: (summary?.params ?? []).map { ($0.name, $0.askIf) })
+    #expect(asked["from_label"] == "{{track}} != caffeine")
+    #expect(asked["drink_grams"] == "{{unit_size}} or {{from_label}}")
+    // Without setting what one drink is, the default 10 g works the drinks out.
+    _ = try await library.useTemplate(
+      "health/caffeine-and-alcohol", params: ["from_label": "true", "weekly_limit": "true"])
+    let label = try folders.text("trackers/caffeine-and-alcohol.md")
+    #expect(label.contains("size: {kind: quantity, unit: mL, min: 0, label: Size}"))
+    #expect(label.contains("* 0.789 / 10)\""))
+    #expect(label.contains("field: drinks, at_most: 2}"))
+    #expect(label.contains("field: drinks_total, at_most: 7}"))
+    #expect(!label.contains("field: alcohol, at_most"))
+    #expect(label.contains("fields: {drink: beer, alcohol: 1}"))
+    // What one drink is, when set, takes the default's place.
+    _ = try await library.useTemplate(
+      "health/caffeine-and-alcohol",
+      params: ["from_label": "true", "unit_size": "true", "drink_grams": "8"])
+    #expect(try folders.text("trackers/caffeine-and-alcohol-2.md").contains("* 0.789 / 8)\""))
+    // Tracking caffeine alone asks nothing about drinks and writes none of them.
+    _ = try await library.useTemplate(
+      "health/caffeine-and-alcohol", params: ["track": "caffeine", "from_label": "true"])
+    let caffeine = try folders.text("trackers/caffeine-and-alcohol-3.md")
+    #expect(!caffeine.contains("size: {kind") && !caffeine.contains("standard_drinks"))
     let errors = await library.snapshot().problems.filter { $0.severity == .error }
     #expect(errors.isEmpty, "\(errors.map(\.code))")
   }
