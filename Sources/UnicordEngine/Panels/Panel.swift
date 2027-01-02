@@ -364,9 +364,10 @@ public struct Panel: Sendable, Equatable {
     return .metric(word)
   }
 
-  /// Whether a tracker holds a path: the primary, a field, the duration of a session, or a metric.
+  /// Whether a tracker holds a path: the primary, a field, the universal `dur`, or a metric. Every
+  /// entry may carry a `dur`, a point entry's written as a field (`spec/format/fields.md`).
   static func holds(_ path: String, _ rules: TrackerRules) -> Bool {
-    path == "value" || path == rules.path || (path == "dur" && rules.session)
+    path == "value" || path == rules.path || path == "dur"
       || rules.definition.at(["fields", path]) != nil
       || rules.metrics.contains { $0.name == path }
   }
