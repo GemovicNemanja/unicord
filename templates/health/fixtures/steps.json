@@ -32,6 +32,34 @@
       ]
     },
     {
+      "name": "judged-by-the-week",
+      "covers": "aggregation.md, pipelines: with Judge by the week on, the week goal of 56000 judges each day's highest reading summed over the week, 10230 on Monday and 6240 on Tuesday",
+      "input": { "json": { "clock": { "now": "2026-12-21T09:00:00+01:00", "zone": "Europe/Belgrade" }, "settings": { "time.week_starts_on": "mon" }, "params": { "judge_by_week": true }, "examples": { "2026-12-14": [1, 2], "2026-12-15": [1] } } },
+      "query": { "call": "goal", "tracker": "steps", "goal": "weekly", "range": ["2026-12-14", "2026-12-20"] },
+      "expected": {
+        "periods": [
+          { "start": "2026-12-14", "end": "2026-12-20", "state": "missed", "value": { "q": 16470, "unit": "steps" }, "target": { "q": 56000, "unit": "steps" } }
+        ]
+      },
+      "variants": [
+        {
+          "name": "a-week-goal-given-on-use",
+          "params": { "judge_by_week": true, "week_goal": 16000 },
+          "expected": { "periods": [{ "state": "met", "target": { "q": 16000, "unit": "steps" }, "credit": 1 }] }
+        },
+        {
+          "name": "the-open-week-so-far",
+          "clock": { "now": "2026-12-15T21:00:00+01:00", "zone": "Europe/Belgrade" },
+          "expected": { "periods": [{ "state": "open", "value": { "q": 16470, "unit": "steps" }, "remaining": { "q": 39530, "unit": "steps" } }] }
+        },
+        {
+          "name": "the-primary-adds-up-each-week",
+          "query": { "call": "series", "tracker": "steps", "path": "value", "period": "week", "range": ["2026-12-14", "2026-12-20"] },
+          "expected": { "buckets": [{ "start": "2026-12-14", "end": "2026-12-20", "state": "closed", "value": { "q": 16470, "unit": "steps" } }] }
+        }
+      ]
+    },
+    {
       "name": "a-week-adds-each-days-highest",
       "covers": "evaluation.md, reducers over a day metric: the week's steps sum each day's highest reading, 10230 on Monday and 6240 on Tuesday",
       "input": { "json": { "clock": { "now": "2026-12-21T09:00:00+01:00", "zone": "Europe/Belgrade" }, "settings": { "time.week_starts_on": "mon" }, "examples": { "2026-12-14": [1, 2], "2026-12-15": [1] } } },
