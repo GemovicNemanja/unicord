@@ -67,6 +67,9 @@ Each public type and operation is listed here, with the spec section it implemen
 - Tests in `Tests/UnicordServiceTests/` run every operation at every access level against disposable folders.
 - `SettingsSpecTests` reads `spec/settings` in place through `KeelFixtures`, whose `JSONValue` it compares: the template and the schema must agree with the catalogue, and every key must name a test that exists or wait in its `settingsKeysAheadOfCode` list. The pull request that honours a key takes it out of the list.
 - Every item of the protected list has a case from MCP, a hand edit and the settings file.
+- `TemplateCaseTests` runs every case and variant of each built-in template's manifest, `templates/<pack>/fixtures/<name>.json`, read in place through `KeelFixtures` (`spec/engine/fixtures.md`, Template cases).
+  Each uses the template in a disposable folder, its examples written into a log under their headings, and the folder read as the app reads it.
+  Every tracker template has a manifest, and a case the code does not compute yet waits in `templateCasesAheadOfCode`, each of which must exist and still fail.
 
 ## Gotchas
 
