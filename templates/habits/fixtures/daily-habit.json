@@ -8,13 +8,67 @@
       "input": { "json": { "clock": { "now": "2026-12-17T09:00:00+01:00", "zone": "Europe/Belgrade" }, "params": { "name": "First habit" }, "examples": { "2026-12-16": [1] } } },
       "query": { "call": "series", "tracker": "daily-habit", "path": "value", "period": "day", "range": ["2026-12-16", "2026-12-17"] },
       "expected": { "days": { "2026-12-16": true, "2026-12-17": null } }
-        },
+    },
     {
       "name": "days-done-this-week-so-far",
       "covers": "spec/engine/schedules.md, goals that count days: a done day counts toward the weekly goal and a skipped one does not, so the open week is 2 of 7 so far with 5 left",
       "input": { "json": { "clock": { "now": "2026-12-16T22:00:00+01:00", "zone": "Europe/Belgrade" }, "params": { "name": "First habit" }, "examples": { "2026-12-14": [1], "2026-12-15": [3], "2026-12-16": [2] } } },
       "query": { "call": "goal", "tracker": "daily-habit", "goal": "weekly", "range": ["2026-12-14", "2026-12-20"] },
       "expected": { "periods": [{ "start": "2026-12-14", "end": "2026-12-20", "state": "open", "value": 2, "target": 7, "remaining": 5 }] }
+    },
+    {
+      "name": "partly-counts-the-day-and-keeps-the-streak",
+      "covers": "spec/engine/schedules.md, goals that count days and streak units: a partial day is not failed, skipped, excused or na, so it counts toward the week, and a partial status satisfies the day's unit, so the streak runs through it",
+      "input": { "json": { "clock": { "now": "2026-12-16T22:00:00+01:00", "zone": "Europe/Belgrade" }, "params": { "name": "First habit" }, "examples": { "2026-12-14": [1], "2026-12-15": [4], "2026-12-16": [2] } } },
+      "query": { "call": "goal", "tracker": "daily-habit", "goal": "weekly", "range": ["2026-12-14", "2026-12-20"] },
+      "expected": { "periods": [{ "start": "2026-12-14", "end": "2026-12-20", "state": "open", "value": 3, "target": 7, "remaining": 4 }] },
+      "variants": [
+        {
+          "name": "the-streak-runs-through-it",
+          "query": { "call": "streak", "tracker": "daily-habit" },
+          "expected": { "current": 3, "longest": 3, "units": { "2026-12-14": "satisfied", "2026-12-15": "satisfied", "2026-12-16": "satisfied" } }
+        }
+      ]
+    },
+    {
+      "name": "times-a-day-two-of-three",
+      "covers": "spec/engine/schedules.md, times a day: the day goal with measure: entries counts the day's entries, so two of three reads 2 of 3 with 1 left while the day is open, and a third meets it",
+      "input": { "json": { "clock": { "now": "2026-12-16T22:00:00+01:00", "zone": "Europe/Belgrade" }, "params": { "name": "First habit", "counts": "times_a_day" }, "examples": { "2026-12-16": [1, 2] } } },
+      "query": { "call": "goal", "tracker": "daily-habit", "goal": "times", "range": ["2026-12-16", "2026-12-16"] },
+      "expected": { "periods": [{ "start": "2026-12-16", "end": "2026-12-16", "state": "open", "value": 2, "target": 3, "remaining": 1 }] },
+      "variants": [
+        {
+          "name": "met-with-the-third",
+          "examples": { "2026-12-16": [1, 4, 2] },
+          "expected": { "periods": [{ "state": "met", "value": 3, "remaining": 0 }] }
+        }
+      ]
+    },
+    {
+      "name": "days-a-month-so-far",
+      "covers": "spec/engine/schedules.md, goals that count days: days a month counts the done days of the open month so far, a skipped day left out, against the days set",
+      "input": { "json": { "clock": { "now": "2026-12-16T22:00:00+01:00", "zone": "Europe/Belgrade" }, "params": { "name": "First habit", "repeats": "days_a_month", "days_per_month": 10 }, "examples": { "2026-12-14": [1], "2026-12-15": [3], "2026-12-16": [2] } } },
+      "query": { "call": "goal", "tracker": "daily-habit", "goal": "monthly", "range": ["2026-12-01", "2026-12-31"] },
+      "expected": { "periods": [{ "start": "2026-12-01", "end": "2026-12-31", "state": "open", "value": 2, "target": 10, "remaining": 8 }] }
+    },
+    {
+      "name": "two-days-off-a-month",
+      "covers": "spec/engine/schedules.md, streak units: the first miss after a kept day is forgiven, and with days off each further miss spends one of the month's two, so the run goes on; once they are spent the next miss breaks it and the earlier run stays the longest",
+      "input": { "json": { "clock": { "now": "2026-12-17T09:00:00+01:00", "zone": "Europe/Belgrade" }, "params": { "name": "First habit", "days_off": true }, "examples": { "2026-12-01..2026-12-09": [1], "2026-12-13..2026-12-16": [1] } } },
+      "query": { "call": "streak", "tracker": "daily-habit" },
+      "expected": { "current": 13, "longest": 13, "units": { "2026-12-10": "forgiven", "2026-12-11": "frozen", "2026-12-12": "frozen", "2026-12-13": "satisfied", "2026-12-17": "open" } },
+      "variants": [
+        {
+          "name": "days-off-spent",
+          "examples": { "2026-12-01..2026-12-09": [1], "2026-12-14..2026-12-16": [1] },
+          "expected": { "current": 3, "longest": 9, "units": { "2026-12-10": "forgiven", "2026-12-11": "frozen", "2026-12-12": "frozen", "2026-12-13": "missed", "2026-12-14": "satisfied" } }
+        },
+        {
+          "name": "without-days-off",
+          "params": { "days_off": false },
+          "expected": { "current": 4, "longest": 9, "units": { "2026-12-10": "forgiven", "2026-12-11": "missed" } }
+        }
+      ]
     }
   ]
 }

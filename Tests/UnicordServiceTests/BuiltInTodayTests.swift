@@ -52,7 +52,10 @@ import UnicordStore
         "note": "true",
       ],
       daysBack: [0, 0, 1]),
-    Use(template: "habits/daily-habit", params: ["name": "First habit"], daysBack: [2, 0, 1]),
+    Use(
+      template: "habits/daily-habit",
+      params: ["name": "First habit", "detail": "true", "detail_kind": "rating"],
+      daysBack: [2, 0, 1, 3, 4]),
     Use(
       template: "habits/quit-or-cut-down",
       params: [
@@ -163,12 +166,12 @@ import UnicordStore
     #expect(steps.today?.text == "10230 steps" && steps.goal?.state == .met)
     #expect(steps.goal?.target?.number == 8000 && steps.color == "green")
 
-    // Daily habit: 2 of 7 days this week so far, the skipped day left out; a weekly streak that
-    // has not closed a week yet.
+    // Daily habit: 2 of 7 days this week so far, the skipped day left out; a streak of due days
+    // that runs from Saturday through Sunday's partial day, and pauses on the skipped Tuesday.
     let habit = try #require(trackers["habits/daily-habit"])
     #expect(habit.goal?.value?.text == "2 days" && habit.goal?.remaining?.text == "5 days")
     #expect(habit.goal?.measure == "days" && habit.goal?.period == "week")
-    #expect(habit.streak == StreakToday(current: 0, best: 0, unit: "week", runs: 0))
+    #expect(habit.streak == StreakToday(current: 4, best: 4, unit: "day", runs: 1))
 
     // Quit or cut down: a slip yesterday ended the first run; today is open.
     let quit = try #require(trackers["habits/quit-or-cut-down"])

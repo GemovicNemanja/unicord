@@ -247,8 +247,9 @@ import UnicordService
     let (model, root) = try await builtIn()
     defer { try? FileManager.default.removeItem(at: root) }
     #expect(model.templates.count == 17 && model.countLine == "17 templates")
-    // Daily habit's 3, Daily questions' 4 and A reading each day's 4, each at its template's place.
-    #expect(model.presets.count == 11)
+    // Daily habit's 13, Daily questions' 4 and A reading each day's 4, each at its template's
+    // place.
+    #expect(model.presets.count == 21)
     #expect(
       model.presets.allSatisfy { preset in
         model.templates.contains { $0.id == preset.presetOf && $0.place == preset.place }
@@ -256,12 +257,18 @@ import UnicordService
     let habit = try #require(model.templates.first { $0.title == "Daily habit" })
     model.open(habit.id)
     let habits = model.presets(of: habit)
-    #expect(habits.map(\.title) == ["Meditation", "Reading", "Journal"])
+    #expect(
+      habits.map(\.title) == [
+        "Meditation", "Reading", "Journal", "Language practice", "Practise an instrument",
+        "Study", "Stretch", "Brush and floss", "Walk the dog", "Tidy up", "Gratitude",
+        "Weekly review", "Therapy homework",
+      ])
     #expect(habits.allSatisfy { $0.presetOf == habit.id && $0.place == habit.place })
     let meditation = try #require(habits.first)
     model.open(meditation.id)
     #expect(model.sheet?.template.title == "Meditation")
-    #expect(model.sheet?.values["measure"] == "true" && model.sheet?.values["name"] == "Meditation")
+    #expect(
+      model.sheet?.values["counts"] == "minutes" && model.sheet?.values["name"] == "Meditation")
     #expect(model.presets(of: meditation).map(\.id) == habits.map(\.id))
     // Its panels go to a new dashboard, the first in the folder.
     #expect(model.sheet?.addsPanels == true && model.panelsTitle == "My trackers")
@@ -322,17 +329,21 @@ import UnicordService
     let (model, root) = try await builtIn()
     defer { try? FileManager.default.removeItem(at: root) }
     let habit = try #require(model.templates.first { $0.title == "Daily habit" })
-    #expect(habit.questions.map(\.id) == ["name"])
-    let schedule = try #require(habit.options.first { $0.id == "schedule" })
     #expect(
-      habit.revealed(by: schedule).map(\.id) == [
-        "repeats", "days_per_week", "weekdays", "every_days",
+      habit.questions.map(\.id) == [
+        "name", "repeats", "days_per_week", "weekdays", "every_days", "days_per_month", "counts",
+        "times_a_day", "minutes", "daily_count",
       ])
+    let detail = try #require(habit.options.first { $0.id == "detail" })
+    #expect(habit.revealed(by: detail).map(\.id) == ["detail_kind", "detail_words"])
     model.open(habit.id)
     let asked = { model.sheet?.template.asked(model.sheet?.values ?? [:]) ?? [] }
-    #expect(!asked().contains("repeats") && !asked().contains("days_per_week"))
-    model.toggle("schedule")
-    #expect(asked().isSuperset(of: ["repeats", "days_per_week"]) && !asked().contains("weekdays"))
+    #expect(asked().contains("repeats") && !asked().contains("days_per_week"))
+    #expect(!asked().contains("detail_kind"))
+    model.toggle("detail")
+    #expect(asked().contains("detail_kind") && !asked().contains("detail_words"))
+    model.set("detail_kind", to: "word")
+    #expect(asked().contains("detail_words"))
     model.set("repeats", to: "weekdays")
     #expect(asked().contains("weekdays") && !asked().contains("days_per_week"))
     let repeats = try #require(habit.params.first { $0.id == "repeats" })
@@ -353,7 +364,7 @@ import UnicordService
     #expect(caffeine.revealed(by: cutoff).map(\.id) == ["cutoff_time"])
     #expect(caffeine.questions.map(\.id) == ["track", "caffeine_limit", "alcohol_limit"])
     #expect(caffeine.questions.first?.label(of: "both") == "Both")
-    model.toggle("schedule")
+    model.toggle("detail")
     model.set("name", to: "Walk")
     model.add()
     await model.settle()

@@ -121,18 +121,18 @@ import UnicordStore
       (builtIn, "health/water@4", ["daily_goal": "2 kg"], "daily_goal"),
       (builtIn, "health/water@4", ["daily_goal": "2000 mL 3"], "daily_goal"),
       (builtIn, "health/water@4", ["daily_goal": "0"], "daily_goal"),
-      (builtIn, "habits/daily-habit@6", [:], "name"),
+      (builtIn, "habits/daily-habit@7", [:], "name"),
       (
-        builtIn, "habits/daily-habit@6",
-        ["name": "Read", "schedule": "true", "days_per_week": "2.5"], "days_per_week"
+        builtIn, "habits/daily-habit@7",
+        ["name": "Read", "repeats": "days_a_week", "days_per_week": "2.5"], "days_per_week"
       ),
       (
-        builtIn, "habits/daily-habit@6",
-        ["name": "Read", "schedule": "true", "days_per_week": "0"], "days_per_week"
+        builtIn, "habits/daily-habit@7",
+        ["name": "Read", "repeats": "days_a_week", "days_per_week": "0"], "days_per_week"
       ),
       (
-        builtIn, "habits/daily-habit@6",
-        ["name": "Read", "schedule": "true", "days_per_week": "8"], "days_per_week"
+        builtIn, "habits/daily-habit@7",
+        ["name": "Read", "repeats": "days_a_week", "days_per_week": "8"], "days_per_week"
       ),
       (builtIn, "health/exercise@4", ["weekly_goal": "long"], "weekly_goal"),
       (builtIn, "health/caffeine-and-alcohol@5", ["alcohol_limit": "1.5"], "alcohol_limit"),
@@ -229,7 +229,8 @@ extension TemplateUseTests {
         == trackerFiles.sorted(), "\(listed.map(\.id))")
     // Each is used with its defaults, with every switch turned the other way and every optional
     // param given, and with each option of each choice with every switch turned; each preset
-    // with its own values.
+    // with its own values, and with every switch turned from them. A preset's choices take the
+    // same options as its template's, so their variants are its template's.
     for template in listed {
       let needed = template.params.filter { $0.defaultValue == nil && !$0.optional }
       let base = Dictionary(uniqueKeysWithValues: needed.map { ($0.name, "EUR") })
@@ -242,7 +243,7 @@ extension TemplateUseTests {
         if param.optional { turned[param.name] = Self.sample(param) }
       }
       variants.append(turned)
-      for param in template.params where param.kind == "choice" {
+      for param in template.params where param.kind == "choice" && template.presetOf == nil {
         for option in param.options {
           variants.append(base.merging([param.name: option]) { $1 })
           variants.append(turned.merging([param.name: option]) { $1 })
