@@ -181,7 +181,7 @@ import UnicordStore
       ])
     let earlier = try folders.text("trackers/quit-or-cut-down-2.md")
     #expect(earlier.contains("  limit:\n    - {from: 2026-12-01, period: day, at_most: 0}\n"))
-    #expect(earlier.contains("formula: \"days_free * 8 EUR\""))
+    #expect(earlier.contains("formula: \"free_days * 8 EUR\""))
     #expect(earlier.contains("{id: craving, label: Craving, value: 0, fields: {craving: 3}}"))
     await #expect(throws: LibraryError.invalidArguments("started")) {
       try await library.useTemplate(

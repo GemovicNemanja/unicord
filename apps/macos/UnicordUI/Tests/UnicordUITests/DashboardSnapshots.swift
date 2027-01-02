@@ -95,7 +95,10 @@ import UnicordService
       }),
     Use(
       template: "habits/quit-or-cut-down",
-      params: ["what": "First habit", "cravings": "true", "started": "2026-11-01"],
+      params: [
+        "what": "First habit", "cravings": "true", "started": "2026-11-01", "money": "true",
+        "cost_per_day": "6.50 EUR",
+      ],
       lines: [(33, "10:40 1 trigger=stress"), (19, "21:15 1 trigger=social"), (4, "18:00 1")]),
   ]
 

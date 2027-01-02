@@ -19,6 +19,8 @@ import UnicordFormat
     "health/mood": [2: "2 1 1; 4 1 1", 3: "walk 1 4,1; work 1 2,1"],
     "body/symptoms": [2: "headache 2 1,4.5,6; pain 1 1,4,4"],
     "habits/daily-habit": [4: "1 1 1; 2 1 0; 3 1 1"],
+    // Quit's free days this month and this year: of the two days, the slip's is not free.
+    "habits/quit-or-cut-down": [6: " 2 1", 7: " 2 1"],
   ]
 
   /// What the metric tiles show over the examples: a spread of times of day as a duration, a
@@ -26,6 +28,7 @@ import UnicordFormat
   static let metricTexts: [String: [Int: String?]] = [
     "health/sleep": [2: "24m45s", 3: "24m45s"], "health/weight": [1: "-0.21 kg"],
     "body/period": [1: nil], "health/caffeine-and-alcohol": [3: "08:10"],
+    "habits/quit-or-cut-down": [0: "35h50m", 3: "0 EUR", 4: "3"],
   ]
 
   /// The panels a use of `template` with `params` keeps, as a use writes them, its tracker named.

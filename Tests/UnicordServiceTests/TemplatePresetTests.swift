@@ -35,7 +35,7 @@ import UnicordStore
     #expect(
       habits == [
         "habits/daily-habit@6", "habits/daily-habit@6#meditation", "habits/daily-habit@6#reading",
-        "habits/daily-habit@6#journal", "habits/quit-or-cut-down@5",
+        "habits/daily-habit@6#journal", "habits/quit-or-cut-down@6",
       ])
     let meditation = try #require(listed.first { $0.id.hasSuffix("#meditation") })
     #expect(meditation.name == "Meditation" && meditation.presetOf == "habits/daily-habit@6")

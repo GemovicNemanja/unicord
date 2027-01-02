@@ -21,6 +21,39 @@
           "expected": { "days": { "2026-12-16": 1, "2026-12-17": 0 } }
         }
       ]
+    },
+    {
+      "name": "money-kept-survives-a-slip",
+      "covers": "PLAN.md 5.8 and the history functions: started on 1 Dec at 6.50 EUR a day with one slip on 10 Dec, the 19 full days to 20 Dec hold 18 free days, so 117 EUR is kept; the run since the slip is 10 days, shown as days, with the next milestone at 14 and 4 to go",
+      "input": { "json": { "clock": { "now": "2026-12-20T09:00:00+01:00", "zone": "Europe/Belgrade" }, "params": { "what": "First habit", "money": true, "cost_per_day": "6.50 EUR" }, "examples": { "2026-12-01": [2], "2026-12-10": [1], "2026-12-16": [2] } } },
+      "query": { "call": "evaluate", "tracker": "quit-or-cut-down", "level": "now", "formulas": { "free_days": "free_days", "money": "money_kept", "run": "days_free", "next": "next_milestone", "to_go": "days_to_go", "free_for": "free_for" } },
+      "expected": { "values": { "free_days": 18, "money": { "q": 117, "unit": "EUR" }, "run": 10, "next": 14, "to_go": 4, "free_for": { "q": 10, "unit": "d" } } },
+      "variants": [
+        {
+          "name": "a-slip-today-takes-nothing-back",
+          "clock": { "now": "2026-12-20T12:00:00+01:00", "zone": "Europe/Belgrade" },
+          "examples": { "2026-12-01": [2], "2026-12-10": [1], "2026-12-16": [2], "2026-12-20": [1] },
+          "expected": { "values": { "free_days": 18, "money": { "q": 117, "unit": "EUR" }, "run": 0, "next": 1, "to_go": 1, "free_for": { "q": 80, "unit": "min" } } }
+        },
+        {
+          "name": "a-slip-that-resets-the-count-keeps-the-money",
+          "params": { "slip_resets": true },
+          "expected": { "values": { "free_days": 18, "money": { "q": 117, "unit": "EUR" }, "run": 10 } }
+        },
+        {
+          "name": "hours-in-the-first-days",
+          "clock": { "now": "2026-12-20T14:30:00+01:00", "zone": "Europe/Belgrade" },
+          "examples": { "2026-12-19": [2] },
+          "expected": { "values": { "free_days": 1, "money": { "q": 6.5, "unit": "EUR" }, "run": 1, "next": 3, "to_go": 2, "free_for": { "q": 38.5, "unit": "h" } } }
+        }
+      ]
+    },
+    {
+      "name": "earlier-runs-after-a-slip",
+      "covers": "PLAN.md 5.5, streaks: one slip after a free day is forgiven, two days in a row end the run, and the longest run is kept: 8 free days from 1 to 9 Dec past the slip on 5 Dec, then 4 after the slips on 10 and 11 Dec",
+      "input": { "json": { "clock": { "now": "2026-12-16T09:00:00+01:00", "zone": "Europe/Belgrade" }, "params": { "what": "First habit" }, "examples": { "2026-12-01": [2], "2026-12-05": [1], "2026-12-10": [1], "2026-12-11": [1] } } },
+      "query": { "call": "streak", "tracker": "quit-or-cut-down" },
+      "expected": { "current": 4, "longest": 8 }
     }
   ]
 }

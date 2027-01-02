@@ -188,8 +188,13 @@ import UnicordStore
     #expect(Self.metric("since_last", of: medicine) == "1h20m")
 
     // The metrics each template's panels show at a glance.
+    // Quit's one full day held the slip, so nothing is kept yet; the run since it reads in hours.
     #expect(Self.metric("days_free", of: quit) == "1")
-    #expect(Self.metric("money_kept", of: quit) == "8 EUR")
+    #expect(Self.metric("free_for", of: quit) == "35h50m")
+    #expect(Self.metric("free_days", of: quit) == "0")
+    #expect(Self.metric("money_kept", of: quit) == "0 EUR")
+    #expect(Self.metric("next_milestone", of: quit) == "3")
+    #expect(Self.metric("days_to_go", of: quit) == "2")
     let period = try #require(trackers["body/period"])
     let weight = try #require(trackers["health/weight"])
     #expect(Self.metric("cycle_day", of: period) == "2")
