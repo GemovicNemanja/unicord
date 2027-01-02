@@ -16,11 +16,12 @@ extension BuiltIn {
   /// its dash at the start of its line: a flow mapping gains `tracker` first, a block mapping a
   /// first line `tracker: <slug>` with its other lines kept as written, indented under it; a panel
   /// with `trackers` takes it as the first of them instead. Each link to another template in
-  /// `trackers` is written as the tracker `resolve` gives for it, and a panel with a link it gives
-  /// none for is left out (`spec/format/template.md`, Links to other templates). With `naming`,
-  /// only the panels with a link to that template are given. Every `{{param}}` is bound from
-  /// `values` as in the definition, settling having left out each panel that refers to an empty
-  /// param: a panel that does not bind refuses the use, or with `leavingOut` is left out.
+  /// `trackers` or a series' `tracker` is written as the tracker `resolve` gives for it, and a
+  /// panel with a link it gives none for is left out (`spec/format/template.md`, Links to other
+  /// templates). With `naming`, only the panels with a link to that template are given. Every
+  /// `{{param}}` is bound from `values` as in the definition, settling having left out each panel
+  /// that refers to an empty param: a panel that does not bind refuses the use, or with
+  /// `leavingOut` is left out.
   func panelItems(
     tracker: String, values: [String: String], naming: String? = nil, leavingOut: Bool = false,
     resolve: (String) -> String? = { _ in nil }
@@ -61,6 +62,9 @@ extension BuiltIn {
       }
       edits.append((valueRange(listed), " [" + names.joined(separator: ", ") + "]"))
     }
+    guard let series = seriesLinks(panel, resolve: resolve) else { return nil }
+    edits += series.edits
+    links += series.links
     if let naming, !links.contains(naming) { return nil }
     var written = Array(bytes[span])
     for edit in edits.sorted(by: { $0.range.lowerBound > $1.range.lowerBound }) {

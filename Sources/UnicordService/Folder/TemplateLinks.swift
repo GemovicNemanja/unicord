@@ -130,8 +130,9 @@ extension FolderLibrary {
 
   /// Whether the folder of `files` keeps a dashboard holding `item` alone, under `period`, with
   /// that panel in it, and the panel's keys agree with each tracker of its `trackers`, as a
-  /// panel's `field` and `goal` name what each of its trackers holds (`spec/format/dashboard.md`,
-  /// Panels). The probe takes a name and an id no file holds, and is never written.
+  /// panel's `field` and `goal` name what each of its trackers holds, and with each series'
+  /// tracker, on scales they can share (`spec/format/dashboard.md`, Panels and Series). The probe
+  /// takes a name and an id no file holds, and is never written.
   static func kept(
     _ item: String, period: String?, in files: [String: [UInt8]], taken: Set<String>
   ) -> Bool {
@@ -159,16 +160,51 @@ extension FolderLibrary {
       let panels = dashboard["panels"]?.items, panels.count == 1
     else { return false }
     let registry = loaded["registry.md"]?.frontmatter
-    let names = panels[0]["trackers"]?.items?.compactMap(\.string) ?? []
-    return names.allSatisfy { name in
+    let panel = panels[0]
+    let listed = panel["trackers"]?.items?.compactMap(\.string) ?? []
+    let names =
+      [panel["tracker"]?.string].compactMap { $0 } + listed
+      + (panel["series"]?.items ?? []).compactMap { $0["tracker"]?.string }
+    var rules: [String: TrackerRules] = [:]
+    for name in names where rules[name] == nil {
       guard
         let tracker = loaded.files.first(where: {
           $0.type == "tracker" && $0.status == .kept && $0.frontmatter?["name"]?.string == name
         })?.frontmatter
       else { return false }
-      let rules = TrackerRules(tracker, registry: registry)
-      return !Panel(panels[0], dashboardPeriod: dashboard["period"], rules: rules).problems
-        .contains("panel_invalid")
+      rules[name] = TrackerRules(tracker, registry: registry)
     }
+    guard let first = names.first.flatMap({ rules[$0] }) else { return false }
+    // Each series read against its own tracker, and each of `trackers` holding the panel's
+    // `field` and `goal` itself.
+    let leavingOut: Set = ["panel_invalid", "panel_axis_mismatch", "link_unresolved"]
+    let checked =
+      [Panel(panel, dashboardPeriod: dashboard["period"], rules: first, trackers: rules)]
+      + listed.compactMap { rules[$0] }.map {
+        Panel(panel, dashboardPeriod: dashboard["period"], rules: $0)
+      }
+    return checked.allSatisfy { leavingOut.isDisjoint(with: $0.problems) }
+  }
+}
+
+extension BuiltIn {
+  /// The edits that write each link in `panel`'s series, `tracker: {template: <pack>/<name>}`, as
+  /// the tracker `resolve` gives for it, with the templates they name; nil when `resolve` gives
+  /// none for one, which leaves the panel out (`spec/format/template.md`, Links to other
+  /// templates; `spec/format/dashboard.md`, Series). A series' tracker written by name is kept.
+  func seriesLinks(_ panel: Value, resolve: (String) -> String?)
+    -> (edits: [(range: Range<Int>, text: String)], links: [String])?
+  {
+    var edits: [(range: Range<Int>, text: String)] = []
+    var links: [String] = []
+    for item in panel["series"]?.items ?? [] {
+      guard let member = item.members?.first(where: { $0.key == "tracker" }),
+        let link = Self.link(member.value)
+      else { continue }
+      guard let name = resolve(link) else { return nil }
+      links.append(link)
+      edits.append((valueRange(member), " " + name))
+    }
+    return (edits, links)
   }
 }
