@@ -280,7 +280,7 @@ struct Unexpected: Error, CustomStringConvertible {
       trackers.json.contains(
         #""schema":{"examples":["07:48 500 mL","12:30 250 mL drink=tea caffeine=45"],"timing":"point","value":{"kind":"quantity","name":"value","unit":"mL"}}"#
       ))
-    let hidden = await operations.templateUse("health/medication@4", params: ["medicine": "Iron"])
+    let hidden = await operations.templateUse("health/medication@5", params: ["medicine": "Iron"])
     try OperationsTests.validates(hidden.json)
     #expect(
       hidden.json.contains(#""hidden":true"#) && !hidden.json.contains("medication")
