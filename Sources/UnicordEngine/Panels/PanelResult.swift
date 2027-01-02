@@ -67,6 +67,9 @@ public struct PanelResult: Sendable, Equatable {
   }
 
   public var panel: Panel
+  /// The first day of its weeks: the panel's `week_start`, else its tracker's, else
+  /// `time.week_starts_on`.
+  public var weekStart: Weekday
   /// The unit the values are in, nil for a count of days or a metric; a duration is in seconds.
   public var unit: String?
   public var duration: Bool
@@ -143,7 +146,8 @@ extension Formulas {
     let measured =
       selection.stat != .distinctDays && !rules.metrics.contains { $0.name == selection.path }
     var result = PanelResult(
-      panel: panel, unit: measured && read.kind != .duration ? read.unit : nil,
+      panel: panel, weekStart: calendar.weekStart,
+      unit: measured && read.kind != .duration ? read.unit : nil,
       duration: measured && read.kind == .duration, marks: read.kind == .check, span: span,
       cells: cells,
       whole: bucket(selection, span),

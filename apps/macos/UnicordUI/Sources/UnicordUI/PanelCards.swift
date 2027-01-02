@@ -310,15 +310,17 @@ struct PanelWords {
     return .compared(buckets: buckets, series: [tr("Earlier"), tr("Now")])
   }
 
-  /// Days in weeks, the last `menuWeeks` of the span, Monday first: each a mark's shape or a step
-  /// of the value against the span's highest, gaps outlined.
+  /// Days in weeks, the last `menuWeeks` of the span, each week from the panel's week start: each
+  /// day a mark's shape or a step of the value against the span's highest, gaps outlined.
   func calendarGrid(_ panel: PanelToday) -> PanelCard.Content {
     let shown = Array(panel.buckets.suffix(Self.menuWeeks * 7))
     guard let first = shown.first.flatMap({ date($0.first) }) else {
       return .calendar(columns: [], rows: [], months: [])
     }
-    // The grid starts on the week's first day, the days before the span drawn as outside.
-    let lead = (calendar.component(.weekday, from: first) - calendar.firstWeekday + 7) % 7
+    // The grid starts on the week's first day, the days before the span drawn as outside. The
+    // service numbers weekdays from Monday, 1, and `Calendar` from Sunday, 1.
+    let weekStart = panel.weekStart % 7 + 1
+    let lead = (calendar.component(.weekday, from: first) - weekStart + 7) % 7
     let highest = shown.compactMap(\.value).max() ?? 0
     let cells =
       Array(
@@ -339,7 +341,7 @@ struct PanelWords {
       last = month
     }
     let symbols = calendar.veryShortWeekdaySymbols
-    let rows = (0..<7).map { symbols[(calendar.firstWeekday - 1 + $0) % 7] }
+    let rows = (0..<7).map { symbols[(weekStart - 1 + $0) % 7] }
     return .calendar(columns: columns, rows: rows, months: months)
   }
 

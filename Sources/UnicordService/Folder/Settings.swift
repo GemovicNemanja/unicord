@@ -35,7 +35,9 @@ extension SettingsRead {
     return OpenSession.defaultMaxOpenHours
   }
 
-  /// The `judgement.*` rules in force for one tracker; its own file's keys beat each.
+  /// The `judgement.*` rules in force for one tracker, its own file's keys beating each, and
+  /// `time.week_starts_on`, which its goals, streaks and panels take when none writes
+  /// `week_start`.
   func judgement(for tracker: String) -> JudgementSettings {
     let rule = { (name: String) in word("judgement." + name, tracker: tracker) ?? "" }
     var settings = JudgementSettings.defaults
@@ -44,6 +46,8 @@ extension SettingsRead {
     settings.prorateExcused = .init(rawValue: rule("prorate_excused")) ?? settings.prorateExcused
     settings.backfillsInStreaks =
       .init(rawValue: rule("backfills_in_streaks")) ?? settings.backfillsInStreaks
+    settings.weekStartsOn =
+      word("time.week_starts_on").flatMap { Weekday(word: $0) } ?? settings.weekStartsOn
     return settings
   }
 }
