@@ -1,0 +1,589 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "%" : {
+      "comment" : "The unit % as people write it.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%"
+          }
+        }
+      }
+    },
+    "A" : {
+      "comment" : "The unit A as people write it.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A"
+          }
+        }
+      }
+    },
+    "B" : {
+      "comment" : "The unit B as people write it.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "B"
+          }
+        }
+      }
+    },
+    "Hz" : {
+      "comment" : "The unit Hz as people write it.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hz"
+          }
+        }
+      }
+    },
+    "J" : {
+      "comment" : "The unit J as people write it.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "J"
+          }
+        }
+      }
+    },
+    "K" : {
+      "comment" : "The unit K as people write it.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "K"
+          }
+        }
+      }
+    },
+    "L" : {
+      "comment" : "The unit L as people write it.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L"
+          }
+        }
+      }
+    },
+    "Pa" : {
+      "comment" : "The unit Pa as people write it.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pa"
+          }
+        }
+      }
+    },
+    "W" : {
+      "comment" : "The unit W as people write it.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "W"
+          }
+        }
+      }
+    },
+    "Wh" : {
+      "comment" : "The unit Wh as people write it.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wh"
+          }
+        }
+      }
+    },
+    "bar" : {
+      "comment" : "The unit bar as people write it.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bar"
+          }
+        }
+      }
+    },
+    "bit" : {
+      "comment" : "The unit bit as people write it.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bit"
+          }
+        }
+      }
+    },
+    "bpm" : {
+      "comment" : "The unit bpm as people write it.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bpm"
+          }
+        }
+      }
+    },
+    "cal" : {
+      "comment" : "The unit cal as people write it.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "cal"
+          }
+        }
+      }
+    },
+    "cd" : {
+      "comment" : "The unit cd as people write it.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "cd"
+          }
+        }
+      }
+    },
+    "count" : {
+      "comment" : "The unit count as people write it.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "count"
+          }
+        }
+      }
+    },
+    "cup_us" : {
+      "comment" : "The unit cup_us as people write it.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "cup"
+          }
+        }
+      }
+    },
+    "d" : {
+      "comment" : "The unit d as people write it.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "d"
+          }
+        }
+      }
+    },
+    "dB" : {
+      "comment" : "The unit dB as people write it.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "dB"
+          }
+        }
+      }
+    },
+    "deg" : {
+      "comment" : "The unit deg as people write it.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "°"
+          }
+        }
+      }
+    },
+    "degC" : {
+      "comment" : "The unit degC as people write it.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "°C"
+          }
+        }
+      }
+    },
+    "degF" : {
+      "comment" : "The unit degF as people write it.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "°F"
+          }
+        }
+      }
+    },
+    "fl_oz_uk" : {
+      "comment" : "The unit fl_oz_uk as people write it.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "fl oz (UK)"
+          }
+        }
+      }
+    },
+    "fl_oz_us" : {
+      "comment" : "The unit fl_oz_us as people write it.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "fl oz"
+          }
+        }
+      }
+    },
+    "ft" : {
+      "comment" : "The unit ft as people write it.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ft"
+          }
+        }
+      }
+    },
+    "g" : {
+      "comment" : "The unit g as people write it.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "g"
+          }
+        }
+      }
+    },
+    "gal_uk" : {
+      "comment" : "The unit gal_uk as people write it.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "gal (UK)"
+          }
+        }
+      }
+    },
+    "gal_us" : {
+      "comment" : "The unit gal_us as people write it.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "gal"
+          }
+        }
+      }
+    },
+    "h" : {
+      "comment" : "The unit h as people write it.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "h"
+          }
+        }
+      }
+    },
+    "inch" : {
+      "comment" : "The unit inch as people write it.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "in"
+          }
+        }
+      }
+    },
+    "kcal" : {
+      "comment" : "The unit kcal as people write it.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "kcal"
+          }
+        }
+      }
+    },
+    "kg" : {
+      "comment" : "The unit kg as people write it.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "kg"
+          }
+        }
+      }
+    },
+    "lb" : {
+      "comment" : "The unit lb as people write it.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "lb"
+          }
+        }
+      }
+    },
+    "lx" : {
+      "comment" : "The unit lx as people write it.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "lx"
+          }
+        }
+      }
+    },
+    "m" : {
+      "comment" : "The unit m as people write it.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "m"
+          }
+        }
+      }
+    },
+    "mi" : {
+      "comment" : "The unit mi as people write it.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "mi"
+          }
+        }
+      }
+    },
+    "min" : {
+      "comment" : "The unit min as people write it.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "min"
+          }
+        }
+      }
+    },
+    "mmHg" : {
+      "comment" : "The unit mmHg as people write it.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "mmHg"
+          }
+        }
+      }
+    },
+    "mol" : {
+      "comment" : "The unit mol as people write it.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "mol"
+          }
+        }
+      }
+    },
+    "oz" : {
+      "comment" : "The unit oz as people write it.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "oz"
+          }
+        }
+      }
+    },
+    "permille" : {
+      "comment" : "The unit permille as people write it.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "‰"
+          }
+        }
+      }
+    },
+    "pp" : {
+      "comment" : "The unit pp as people write it.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "pp"
+          }
+        }
+      }
+    },
+    "ppm" : {
+      "comment" : "The unit ppm as people write it.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ppm"
+          }
+        }
+      }
+    },
+    "psi" : {
+      "comment" : "The unit psi as people write it.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "psi"
+          }
+        }
+      }
+    },
+    "pt_uk" : {
+      "comment" : "The unit pt_uk as people write it.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "pt (UK)"
+          }
+        }
+      }
+    },
+    "pt_us" : {
+      "comment" : "The unit pt_us as people write it.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "pt"
+          }
+        }
+      }
+    },
+    "qt_us" : {
+      "comment" : "The unit qt_us as people write it.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "qt"
+          }
+        }
+      }
+    },
+    "rad" : {
+      "comment" : "The unit rad as people write it.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "rad"
+          }
+        }
+      }
+    },
+    "s" : {
+      "comment" : "The unit s as people write it.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "s"
+          }
+        }
+      }
+    },
+    "st" : {
+      "comment" : "The unit st as people write it.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "st"
+          }
+        }
+      }
+    },
+    "t" : {
+      "comment" : "The unit t as people write it.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "t"
+          }
+        }
+      }
+    },
+    "wk" : {
+      "comment" : "The unit wk as people write it.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "wk"
+          }
+        }
+      }
+    },
+    "yd" : {
+      "comment" : "The unit yd as people write it.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "yd"
+          }
+        }
+      }
+    }
+  },
+  "version" : "1.0"
+}

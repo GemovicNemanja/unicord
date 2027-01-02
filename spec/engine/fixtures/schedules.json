@@ -607,7 +607,7 @@
       "input": {
         "json": {
           "clock": { "now": "2026-12-21T09:00:00+01:00", "zone": "Europe/Belgrade" },
-          "settings": { "time.week_starts_on": "mon" },
+          "settings": { "time.week_starts_on": "monday" },
           "trackers": {
             "water": "value: {kind: quantity, unit: mL}\naggregate: sum\ncreated: 2026-12-01\ngoals:\n  daily:\n    - {from: 2026-12-01, period: day, at_least: 2000}\n  five-days:\n    - {from: 2026-12-01, period: week, measure: days, days_meeting: daily, at_least: 5}\n"
           },
@@ -641,7 +641,7 @@
       "input": {
         "json": {
           "clock": { "now": "2026-12-18T20:00:00+01:00", "zone": "Europe/Belgrade" },
-          "settings": { "time.week_starts_on": "mon" },
+          "settings": { "time.week_starts_on": "monday" },
           "trackers": {
             "practice": "value: {kind: check}\nfields:\n  side: {kind: choice, options: [left, right]}\npartition_by: side\ncreated: 2026-12-01\nschedule:\n  - {from: 2026-12-01, daily: true}\ngoals:\n  daily:\n    - {from: 2026-12-01, period: day, measure: entries, at_least: 1}\n  weekly:\n    - {from: 2026-12-01, period: week, measure: entries, at_least: 5}\n"
           },
