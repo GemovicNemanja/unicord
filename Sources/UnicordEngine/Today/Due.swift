@@ -1,7 +1,7 @@
 import UnicordFormat
 
 /// One row of a tracker's Today list (`spec/engine/schedules.md`, Today states): a unit due,
-/// overdue, due soon or done today.
+/// overdue, due soon or done today, or one slot of today on a version with `at` slots.
 public struct DueRow: Sendable, Equatable {
   public enum State: String, Sendable, Equatable, CaseIterable {
     case overdue, due, dueSoon, done
@@ -19,6 +19,8 @@ public struct DueRow: Sendable, Equatable {
   public var state: State
   /// The entry that satisfied or met the unit, on a row that is done.
   public var entry: Place?
+  /// The slot the row stands for, with its own state, on a version with `at` slots.
+  public var slot: Slot? = nil
 }
 
 /// A fixed-day schedule's due days through today: the day each was met on and the day it closed,
@@ -150,13 +152,18 @@ extension Formulas {
     guard let version = schedule.version(on: history.today) else { return [] }
     let rows: [DueRow]?
     switch version.family {
+    case _ where !version.slots.isEmpty: rows = slotRows()
     case .days, .everyDays, .predicate: rows = fixedDayRows(schedule)
     case .quota(let count, let per): rows = quotaRows(version, count: count, per: per)
     case .interval(let interval): rows = intervalRows(schedule, interval)
     }
     let order = DueRow.State.allCases
     func rank(_ row: DueRow) -> Int { order.firstIndex(of: row.state) ?? order.count }
-    return rows?.sorted { rank($0) != rank($1) ? rank($0) < rank($1) : $0.unit < $1.unit }
+    return rows?.sorted { a, b in
+      if rank(a) != rank(b) { return rank(a) < rank(b) }
+      if a.unit != b.unit { return a.unit < b.unit }
+      return (a.slot?.time.seconds ?? 0) < (b.slot?.time.seconds ?? 0)
+    }
   }
 
   /// The tracker's streak, a `due` predicate judged at each day.
@@ -166,7 +173,11 @@ extension Formulas {
 
   /// A `due` predicate's value on `day`, `d` bound to it; nil when it is uncertain.
   func dueValue(_ expression: Expression, on day: Day) -> FormulaValue? {
-    var scope = Scope(level: .day(day), depth: 0)
+    dueValue(expression, on: day, depth: 0)
+  }
+
+  func dueValue(_ expression: Expression, on day: Day, depth: Int) -> FormulaValue? {
+    var scope = Scope(level: .day(day), depth: depth)
     scope.bound["d"] = .date(day)
     let value = evaluate(expression, scope)
     return value == .uncertain ? nil : value

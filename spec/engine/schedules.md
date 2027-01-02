@@ -12,10 +12,15 @@ Which units are due, how entries meet slots, how long an unmet unit stays due, w
 A version with `at:` slots expects one entry per slot each due day. `window_minutes` is symmetric: a slot at 08:00 with a window of 60 is on time from 07:00 to 09:00.
 
 1. Each entry goes to the unmatched slot whose window contains it; when two windows do, to the nearer slot time, and on a tie to the earlier slot. A slot takes at most one entry.
-2. An entry in no window goes to the nearest unmatched slot of its logical day, as `early` or `late`. An entry with no slot left is extra.
-3. A slot reads `onTime`, `early` or `late` once matched; `upcoming` before its window ends; `overdue` after its window ends while its day is open; `missed` once its day closes.
+2. An entry in no window goes to the nearest unmatched slot of its logical day, as `early` or `late`, once every entry in a window has its slot. An entry inside a window whose slot is taken, and an entry with no slot left, is extra.
+3. A slot reads `onTime`, `early` or `late` once matched; `upcoming` until its window ends; `overdue` after its window ends while its day is open; `missed` once its day closes.
 
-So a skipped first slot followed by an entry in the second slot's window leaves the first slot unmet. Case: `slots-matched-by-window`.
+Entries are matched in time order. Only an entry that satisfies a unit (Streak units, `any`) takes a slot, so a `skipped` entry takes none. So a skipped first slot followed by an entry in the second slot's window leaves the first slot unmet. Cases: `slots-matched-by-window`, `slot-states-in-today-order`.
+
+- **The slot's instant** is its clock on its logical day: with the day starting at 04:00, a 02:30 slot falls after midnight. A slot inside a spring gap moves to the first instant after the gap, and one inside an autumn overlap takes the earlier instant.
+- **Today.** On a due day each slot is a Today row with its clock and its own state: an `upcoming` slot ranks as due, an `overdue` one as overdue and a matched one as done, and rows of one state go in clock order. A day not due has no slot rows.
+- **Formulas.** `slot_state(@self, d, i)` is the state of day `d`'s `i`th slot in clock order, counted from 1, as one of the six words above, and `slot_time(@self, d, i)` its instant. Both are null for a slot the day does not have, as on a day not due. Case: `slot-state-and-time-read-in-formulas`.
+- **Times a day.** A day goal with `measure: entries` counts the day's entries, so two of three slots taken reads 2 of 3 while the day is open. Case: `times-a-day-counted-by-entries`.
 
 ## Due windows and the overdue state
 
