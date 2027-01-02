@@ -75,7 +75,8 @@ public struct MenuPanel: View {
 
   private var parts: Parts {
     Parts(
-      failure: model.failure != nil, problems: model.problems.map(\.id), empty: model.rows.isEmpty,
+      failure: model.failure != nil,
+      problems: model.staleTimers.map(\.id) + model.problems.map(\.id), empty: model.rows.isEmpty,
       panels: model.dashboard?.cards.map(\.id) ?? [])
   }
 
@@ -88,7 +89,7 @@ public struct MenuPanel: View {
           .padding(.bottom, tokens.space.s12)
           .keelTransition(.reveal)
       }
-      if !model.problems.isEmpty {
+      if model.needsYou {
         NeedsYouSection(model: model, effects: effects, ruled: model.failure != nil)
           .keelTransition(.list)
       }
@@ -99,7 +100,7 @@ public struct MenuPanel: View {
             .keelTransition(.list)
         }
       } else {
-        TodaySection(model: model, ruled: model.failure != nil || !model.problems.isEmpty)
+        TodaySection(model: model, ruled: model.failure != nil || model.needsYou)
           .keelTransition(.list)
       }
       if let dashboard = model.dashboard, !dashboard.cards.isEmpty {

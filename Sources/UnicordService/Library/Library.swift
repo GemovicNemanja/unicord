@@ -141,6 +141,8 @@ public struct TrackerToday: Sendable, Equatable, Codable, Identifiable {
   public var leftOut: Bool
   /// What its entries hold; nil for a tracker left out.
   public var schema: TrackerSchema?
+  /// The session timer this device's logs hold running for it, nil when none runs.
+  public var running: RunningTimer?
 
   public var id: String { slug }
 
@@ -148,8 +150,10 @@ public struct TrackerToday: Sendable, Equatable, Codable, Identifiable {
     slug: String, name: String, icon: String? = nil, color: String? = nil,
     sensitive: Bool = false, kind: Kind = .point, today: TodayValue? = nil, goal: GoalToday? = nil,
     goals: [GoalToday]? = nil, streak: StreakToday? = nil, actions: [ActionSummary] = [],
-    problemCount: Int = 0, leftOut: Bool = false, schema: TrackerSchema? = nil
+    problemCount: Int = 0, leftOut: Bool = false, schema: TrackerSchema? = nil,
+    running: RunningTimer? = nil
   ) {
+    self.running = running
     self.goals = goals ?? (goal.map { [$0] } ?? [])
     self.streak = streak
     self.leftOut = leftOut
@@ -165,6 +169,31 @@ public struct TrackerToday: Sendable, Equatable, Codable, Identifiable {
     self.actions = actions
     self.problemCount = problemCount
   }
+}
+
+/// A session timer still running (`spec/format/entries.md`, Time): when it started, and when it
+/// asks whether it is still running (`timers.max_open_hours`, `spec/format/log.md`).
+public struct RunningTimer: Sendable, Equatable, Codable {
+  /// The entry's id; for a line written by hand without one, its tracker and start, never its
+  /// log, whose name holds the device's.
+  public var id: String
+  /// The start, in milliseconds since 1970.
+  public var started: Int
+  /// How long it runs before it is stale, in seconds: `timers.max_open_hours` in force for the
+  /// tracker.
+  public var staleAfter: Int
+
+  public init(id: String, started: Int, staleAfter: Int) {
+    self.id = id
+    self.started = started
+    self.staleAfter = staleAfter
+  }
+
+  /// How long it has run at `now`, in milliseconds since 1970, in whole seconds; never negative.
+  public func elapsed(at now: Int) -> Int { max(0, now - started) / 1000 }
+
+  /// Whether it has run longer than `staleAfter` at `now` (`timer_stale`).
+  public func stale(at now: Int) -> Bool { elapsed(at: now) > staleAfter }
 }
 
 /// What a tracker's entries hold, for an agent writing them: the positional value and every
@@ -312,11 +341,20 @@ public struct ActionSummary: Sendable, Equatable, Codable, Identifiable {
   public var label: String
   /// True when one tap logs it, with nothing to fill in.
   public var oneTap: Bool
+  /// What it does to a session timer: starts one, or stops the one running; nil for an entry.
+  public var timer: Timer?
 
-  public init(id: String, label: String, oneTap: Bool) {
+  /// What an action does to a session timer.
+  public enum Timer: String, Sendable, Equatable, Codable {
+    case start
+    case stop
+  }
+
+  public init(id: String, label: String, oneTap: Bool, timer: Timer? = nil) {
     self.id = id
     self.label = label
     self.oneTap = oneTap
+    self.timer = timer
   }
 }
 
@@ -419,23 +457,28 @@ public struct LoggedEntry: Sendable, Equatable, Codable {
   public var day: String
   /// The positional value as bound, nil when the library does not bind lines.
   public var value: LoggedValue?
-  /// Diagnostics of the line that did not keep it from being written.
+  /// Diagnostics of the line that did not keep it from being written, each with its code from
+  /// `spec/format/diagnostics.json`.
   public var warnings: [EntryDiagnostic]
+  /// Why a stop on a later day stayed on its start day: the refused move, as the error whose code
+  /// `spec/mcp/errors.json` names; nil when nothing was refused.
+  public var stayed: LibraryError?
 
   public init(
     tracker: String, line: String, day: String, value: LoggedValue? = nil,
-    warnings: [EntryDiagnostic] = []
+    warnings: [EntryDiagnostic] = [], stayed: LibraryError? = nil
   ) {
     self.tracker = tracker
     self.line = line
     self.day = day
     self.value = value
     self.warnings = warnings
+    self.stayed = stayed
   }
 }
 
 /// Why a library call did nothing. Each case carries its code from `spec/mcp/errors.json`.
-public enum LibraryError: Error, Sendable, Equatable {
+public enum LibraryError: Error, Sendable, Equatable, Codable {
   /// No tracker, action or template by that name.
   case notFound(String)
   /// An argument cannot be used: a parameter without a value, or an empty line.

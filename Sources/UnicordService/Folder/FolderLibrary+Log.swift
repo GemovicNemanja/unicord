@@ -30,15 +30,26 @@ extension FolderLibrary {
 
   public func perform(action: String, tracker: String) async throws(LibraryError) -> LoggedEntry {
     let now = clock()
-    guard let file = read(now: now, logsOf: "").tracker(named: tracker) else {
+    // This device's logs say whether a timer of its runs, which trades Start for Stop.
+    let device = Self.device(in: local)
+    guard let file = read(now: now, logsOf: device ?? "").tracker(named: tracker) else {
       throw .notFound(tracker)
     }
+    let running = file.running(on: device) != nil
     guard
-      let found = Action.list(file.frontmatter, file.rules, formulas(file, now: now)).first(where: {
+      let found = Action.list(
+        file.frontmatter, file.rules, formulas(file, now: now), running: running
+      ).first(where: {
         $0.summary.id == action
       })
     else { throw .notFound(action) }
-    guard let content = found.content else { throw .invalidArguments(action) }
+    let content: String
+    switch found.write {
+    case .line(let line): content = line
+    case .start(let line): content = line
+    case .stop: return try stop(tracker: tracker)
+    case nil: throw .invalidArguments(action)
+    }
     var entry = EntryLine()
     if !content.isEmpty {
       do {
@@ -47,7 +58,9 @@ extension FolderLibrary {
         throw .validationFailed(error.code)
       }
     }
-    switch write(entry, to: tracker) {
+    var starting = false
+    if case .start = found.write { starting = true }
+    switch write(entry, to: tracker, starting: starting) {
     case .written(let written): return written
     case .refused(let error, _): throw error
     }
@@ -81,9 +94,6 @@ extension FolderLibrary {
       part: problem.part, fix: problem.fix)
   }
 
-  /// Files one entry under today's heading of this device's log of the tracker, through one
-  /// managed write, once it binds to the tracker: the device identity, the id minted above the
-  /// high-water mark, the line inserted in time order.
   /// The device `device.json` in the local folder names, read without the lock to choose which
   /// logs to open; nil when there is none or it does not decode.
   static func device(in local: URL) -> String? {
@@ -92,8 +102,15 @@ extension FolderLibrary {
     return try? JSONDecoder().decode(DeviceIdentity.self, from: data).device
   }
 
-  func write(_ given: EntryLine, to name: String) -> LogOutcome {
+  /// Files one entry under today's heading of this device's log of the tracker, through one
+  /// managed write, once it binds to the tracker: the device identity, the id minted above the
+  /// high-water mark, the line inserted in time order.
+  /// With `starting`, the entry is a session timer started now: its time is the open span from
+  /// this minute, written in the clock of the log it goes to.
+  func write(_ given: EntryLine, to name: String, starting: Bool = false) -> LogOutcome {
     let now = clock()
+    var given = given
+    let minute = now - ((now % 60_000) + 60_000) % 60_000
     // Only this device's logs can take the line; a device not yet minted has none.
     let device = Self.device(in: local)
     let view = read(now: now, logsOf: device ?? "")
@@ -116,6 +133,10 @@ extension FolderLibrary {
     }
     let rules = tracker.rules
     let day = today(tracker, now: now)
+    if starting {
+      let boundary = DayBoundary(zone: zone, rollover: tracker.rollover)
+      given.when = .span(Self.stamp(minute, under: day, boundary, device: zone), nil)
+    }
     let binding = EntryBind.bind(
       given, tracker: tracker.frontmatter, registry: view.registry, day: day.description)
     if binding.problems.contains(where: Self.refuses) { return Self.refusal(binding.problems) }
@@ -154,6 +175,15 @@ extension FolderLibrary {
         {
           throw .invalid(path, ["log_header_invalid"])
         }
+        // Decided under the lock for every line that starts a timer, a start or a line logged
+        // as `a..`: a timer of the tracker that runs on this device, as the menu offers Stop for
+        // it, is stopped first. Told by the tracker's path, since a log's names this device.
+        if Self.runs(entry),
+          read(now: now, logsOf: identity.device).tracker(named: name)?.running(
+            on: identity.device) != nil
+        {
+          throw .invalid(tracker.path, [StopRefusal.running])
+        }
         try write.replace(path) { (current) throws(StoreError) -> [UInt8] in
           // A missing or empty log takes the new-file form; any other log must be this tracker's.
           let fresh = Array(newLog(trackerID, period, identity.device, tracker.rollover).utf8)
@@ -162,13 +192,20 @@ extension FolderLibrary {
           guard let node = read.frontmatter, Value(node)["tracker"]?.string == trackerID else {
             throw .invalid(path, ["the log does not name this tracker's id, so nothing is written"])
           }
-          guard let zone = Value(node)["tz"]?.string, Zone(identifier: zone) != nil else {
+          guard let zone = Value(node)["tz"]?.string, let fileZone = Zone(identifier: zone) else {
             throw .invalid(path, ["log_header_invalid"])
           }
+          if starting {
+            // The start is written in the clock of the log, whose zone may not be this Mac's.
+            let fileRollover =
+              Value(node)["rollover"]?.string.flatMap { ClockTime($0) } ?? tracker.rollover
+            let boundary = DayBoundary(zone: fileZone, rollover: fileRollover)
+            entry.when = .span(Self.stamp(minute, under: day, boundary, device: self.zone), nil)
+          }
           let body = read.body ?? bytes.count..<bytes.count
+          let entries = LogBody.parse(bytes, file: path, body: body).days.flatMap(\.entries)
           let newest =
-            LogBody.parse(bytes, file: path, body: body).days.flatMap(\.entries)
-            .compactMap { try? $0.result.get().id }.compactMap(ULID.milliseconds)
+            entries.compactMap { try? $0.result.get().id }.compactMap(ULID.milliseconds)
             .filter { $0 <= now + 600_000 }.max() ?? 0
           let id = max(now, max(identity.highWaterMs, newest) + 1)
           entry.id = random { ULID.make(milliseconds: id, random: &$0) }
@@ -176,9 +213,11 @@ extension FolderLibrary {
             throw .invalid(path, ["entry_invalid"])
           }
           try identity.raise(to: id, write)
-          return LogBody.inserting(
+          let written = LogBody.inserting(
             entry, date: day.description, weekday: Digits.weekday(day), rollover: rollover,
             to: bytes, body: body)
+          try Self.filed(entry, under: day, in: written, at: path)
+          return written
         }
         return entry
       }

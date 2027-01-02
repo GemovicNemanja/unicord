@@ -19,10 +19,16 @@
     "%@ below goal" : {
       "extractionState" : "manual"
     },
+    "%@ h %@ min" : {
+      "extractionState" : "manual"
+    },
     "%@ is made the first time." : {
       "extractionState" : "manual"
     },
     "%@ left" : {
+      "extractionState" : "manual"
+    },
+    "%@ min" : {
       "extractionState" : "manual"
     },
     "%@ of %@" : {
@@ -137,6 +143,15 @@
       "extractionState" : "manual"
     },
     "%@, on" : {
+      "extractionState" : "manual"
+    },
+    "%@h" : {
+      "extractionState" : "manual"
+    },
+    "%@h %@m" : {
+      "extractionState" : "manual"
+    },
+    "%@m" : {
       "extractionState" : "manual"
     },
     "%lld days" : {
@@ -425,6 +440,9 @@
     "In the menu" : {
       "extractionState" : "manual"
     },
+    "Keep" : {
+      "extractionState" : "manual"
+    },
     "Let Claude Code or Codex set up trackers" : {
       "extractionState" : "manual"
     },
@@ -560,6 +578,15 @@
     "Run this in Terminal, then ask Claude Code to set up a tracker." : {
       "extractionState" : "manual"
     },
+    "Running for %@ h · still running?" : {
+      "extractionState" : "manual"
+    },
+    "Running · %@" : {
+      "extractionState" : "manual"
+    },
+    "Running · needs a check" : {
+      "extractionState" : "manual"
+    },
     "Sample entries over seven days" : {
       "extractionState" : "manual"
     },
@@ -578,7 +605,25 @@
     "Skipped" : {
       "extractionState" : "manual"
     },
+    "Started %@" : {
+      "extractionState" : "manual"
+    },
+    "Started %@ %@" : {
+      "extractionState" : "manual"
+    },
+    "Still running?" : {
+      "extractionState" : "manual"
+    },
     "Still to come" : {
+      "extractionState" : "manual"
+    },
+    "Stop · %@" : {
+      "extractionState" : "manual"
+    },
+    "Stopped on its start day: Unicord couldn’t write to the disk." : {
+      "extractionState" : "manual"
+    },
+    "Stopped on its start day: moving it would leave an invalid file." : {
       "extractionState" : "manual"
     },
     "System" : {
@@ -612,6 +657,9 @@
       "extractionState" : "manual"
     },
     "Unicord couldn’t write to the disk: %@" : {
+      "extractionState" : "manual"
+    },
+    "Unicord, a timer is running" : {
       "extractionState" : "manual"
     },
     "Use template" : {

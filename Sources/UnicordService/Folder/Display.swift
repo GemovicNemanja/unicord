@@ -130,18 +130,48 @@ enum Display {
 /// A tracker's one-tap actions (`spec/format/actions.md`): the ones it declares, else the ones its
 /// roles derive. An action this library cannot write in one tap is listed with `oneTap` false.
 struct Action {
-  let summary: ActionSummary
-  /// The entry content the action writes; nil when it needs the quick-log panel.
-  let content: String?
+  /// What a one-tap action writes: an entry's content, a session timer started with the content
+  /// beside its time, or the running timer stopped.
+  enum Write: Equatable {
+    case line(String)
+    case start(String)
+    case stop
+  }
 
-  /// The actions of a tracker whose formulas, at now, say which of its slots are due today.
-  static func list(_ tracker: Value, _ rules: TrackerRules, _ formulas: Formulas) -> [Action] {
+  let summary: ActionSummary
+  /// What the action writes; nil when it needs the quick-log panel.
+  let write: Write?
+
+  /// The actions of a tracker whose formulas, at now, say which of its slots are due today;
+  /// `running` says a session timer of this device runs for it, which trades every start for Stop
+  /// (`spec/format/actions.md`, Derived actions).
+  static func list(
+    _ tracker: Value, _ rules: TrackerRules, _ formulas: Formulas, running: Bool = false
+  ) -> [Action] {
     let required = (tracker["fields"]?.members ?? []).filter { $0.value["required"]?.bool == true }
       .map(\.key)
+    let stop = Action(id: "stop", label: "Stop", write: .stop)
+    // A start on an `exclusive` tracker also ends the running sessions of its group in the same
+    // batch (`edits.md`, Exclusive sessions), which this library does not write: not one-tap.
+    let exclusive = rules.session && tracker["exclusive"].map { $0.bool != false } == true
     if let declared = tracker["actions"]?.items {
-      return declared.compactMap { declaredAction($0, required: required) }
+      guard rules.session, running else {
+        return declared.compactMap { declaredAction($0, required: required, exclusive: exclusive) }
+      }
+      // A running timer is stopped from the row that started it: each start gives way to Stop,
+      // which comes first and takes the id `stop` over a declared action of that id.
+      return [stop]
+        + declared.filter { $0["start"] == nil && $0["id"]?.string != "stop" }.compactMap {
+          declaredAction($0, required: required, exclusive: exclusive)
+        }
     }
-    guard !rules.session, required.isEmpty || rules.kind == .occurrence else { return [] }
+    if rules.session {
+      guard !running else { return [stop] }
+      return required.isEmpty && !exclusive
+        ? [Action(id: "start", label: "Start", write: .start(""))]
+        : [Action(id: "start", label: "Start", write: nil, starts: true)]
+    }
+    guard required.isEmpty || rules.kind == .occurrence else { return [] }
     if rules.partition == nil,
       rules.schedule?.version(on: formulas.history.today)?.slots.isEmpty == false
     {
@@ -183,25 +213,48 @@ struct Action {
   }
 
   init(id: String, label: String, content: String?) {
-    summary = ActionSummary(id: id, label: label, oneTap: content != nil)
-    self.content = content
+    self.init(id: id, label: label, write: content.map(Write.line))
   }
 
-  private static func declaredAction(_ action: Value, required: [String]) -> Action? {
+  init(id: String, label: String, write: Write?, starts: Bool = false) {
+    let timer: ActionSummary.Timer? =
+      switch write {
+      case .start: .start
+      case .stop: .stop
+      case .line: nil
+      case nil: starts ? .start : nil
+      }
+    summary = ActionSummary(id: id, label: label, oneTap: write != nil, timer: timer)
+    self.write = write
+  }
+
+  /// The entry content of a line action; nil for a timer or an action that needs the panel.
+  var content: String? {
+    if case .line(let content) = write { content } else { nil }
+  }
+
+  private static func declaredAction(_ action: Value, required: [String], exclusive: Bool)
+    -> Action?
+  {
     guard let id = action["id"]?.string else { return nil }
     let label = action["label"]?.string ?? id
-    let unsupported = ["start", "repeat", "for", "entries", "toggle", "pending", "children"]
+    let unsupported = ["repeat", "for", "entries", "toggle", "pending", "children"]
     let fields = action["fields"]?.members ?? []
     let missing = required.contains { name in !fields.contains { $0.key == name } }
-    guard !unsupported.contains(where: { action[$0] != nil }), !missing else {
-      return Action(id: id, label: label, content: nil)
+    // `start: true` starts a timer; a maximum or a switch needs what this library does not write.
+    let start = action["start"]
+    guard !unsupported.contains(where: { action[$0] != nil }), !missing,
+      start == nil || (start?.bool == true && !exclusive)
+    else {
+      return Action(id: id, label: label, write: nil, starts: start != nil)
     }
     var parts: [String] = []
     if let value = action["value"].flatMap({ $0.string ?? written($0) }) { parts.append(value) }
     parts += fields.compactMap { member in written(member.value).map { "\(member.key)=\($0)" } }
     parts += (action["tags"]?.items ?? []).compactMap(\.string).map { "#" + $0 }
     if let note = action["note"]?.string { parts.append("// " + note) }
-    return Action(id: id, label: label, content: parts.joined(separator: " "))
+    let content = parts.joined(separator: " ")
+    return Action(id: id, label: label, write: start == nil ? .line(content) : .start(content))
   }
 
   /// A YAML value in its written form on a line; a text with a space is quoted.

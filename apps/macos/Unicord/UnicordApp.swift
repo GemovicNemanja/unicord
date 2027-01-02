@@ -9,6 +9,7 @@ import UnicordUI
 @main
 struct UnicordApp: App {
   @State private var model: MenuModel
+  @State private var horn: HornTimer
   private let effects: MenuEffects
   private let windows: TemplatesWindowHost
 
@@ -28,8 +29,11 @@ struct UnicordApp: App {
     let helper = Bundle.main.bundleURL.appending(path: "Contents/Helpers/unicord").path
     let library = LibraryFactory.library(folder: folder, templates: templates)
     let model = MenuModel(library: library, failure: failure, helper: helper)
+    let horn = HornTimer()
+    model.onTimers = { running in horn.follow(running: running) }
     model.start()
     _model = State(initialValue: model)
+    _horn = State(initialValue: horn)
     let copy: (String) -> Void = { text in
       NSPasteboard.general.clearContents()
       NSPasteboard.general.setString(text, forType: .string)
@@ -58,8 +62,8 @@ struct UnicordApp: App {
         .background(MenuPanelWindow())
         .onDisappear { model.panelClosed() }
     } label: {
-      Image(nsImage: ProgressHorn.menuBarImage())
-        .accessibilityLabel(Text(verbatim: "Unicord"))
+      Image(nsImage: horn.image)
+        .accessibilityLabel(Text(verbatim: horn.label))
     }
     .menuBarExtraStyle(.window)
   }

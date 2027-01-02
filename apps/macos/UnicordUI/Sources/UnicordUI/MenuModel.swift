@@ -54,6 +54,11 @@ import UnicordService
   public private(set) var copied: String?
   /// The appearance the app draws in.
   public private(set) var appearance: AppearanceChoice = .system
+  /// The running timers the person said still run, by entry, asked about no more until the app
+  /// quits.
+  public private(set) var kept: Set<String> = []
+  /// Hears after each read whether a timer the menu bar icon may show runs (`hornLit`).
+  @ObservationIgnored public var onTimers: (@MainActor (Bool) -> Void)?
   /// The command that connects Claude Code to this app's CLI.
   public let connectCommand: String
 
@@ -62,6 +67,12 @@ import UnicordService
   @ObservationIgnored private let calendar: Calendar
   @ObservationIgnored private let locale: Locale
   @ObservationIgnored private var watching: Task<Void, Never>?
+  /// Tells the rows again every `retell` while the library is followed and a timer runs.
+  @ObservationIgnored var ticking: Task<Void, Never>?
+  /// The trackers last read, whose running timers' words are told again as time passes.
+  @ObservationIgnored private var trackers: [TrackerToday] = []
+  /// How often a running timer's words are told again.
+  static let retell: Duration = .seconds(20)
 
   /// A model over `library`; the clock, time zone and locale set the header's date. `failure` is
   /// a problem the app met before it had a library to ask, shown above the rows. `helper` is the
@@ -90,11 +101,35 @@ import UnicordService
     return now().formatted(style)
   }
 
-  /// The Needs you section's label, "Needs you · 2".
+  /// The Needs you section's label, "Needs you · 2": the stale timers and the problems.
   public var needsYouLabel: String {
-    let count = problems.count
+    let count = problems.count + staleTimers.count
     return tr("Needs you · \(count)")
   }
+
+  /// The running timers past `timers.max_open_hours` not yet answered with Keep, in the order of
+  /// the rows.
+  public var staleTimers: [StaleTimer] {
+    rows.compactMap { row in
+      guard let running = row.running, running.stale, !kept.contains(running.entry) else {
+        return nil
+      }
+      let hidden = row.sensitive && !revealed.contains(row.id)
+      return StaleTimer(
+        id: row.id, title: row.title, question: hidden ? tr("Still running?") : running.question,
+        started: hidden ? nil : running.started)
+    }
+  }
+
+  /// Whether anything waits in Needs you: a stale timer or a problem.
+  public var needsYou: Bool { !staleTimers.isEmpty || !problems.isEmpty }
+
+  /// Whether a session timer runs on this Mac.
+  public var timerRunning: Bool { rows.contains { $0.running != nil } }
+
+  /// Whether the menu bar icon shows a timer running: never for a sensitive tracker's, which
+  /// would tell anyone who sees the menu bar that it runs (`PLAN.md` §7.4).
+  public var hornLit: Bool { rows.contains { $0.running != nil && !$0.sensitive } }
 
   /// The trackers still open today, in the library's order.
   public var openRows: [TrackerRow] { rows.filter { !$0.done } }
@@ -137,16 +172,46 @@ import UnicordService
     }
   }
 
+  /// Ticks while the library is followed and a timer runs, and only then.
+  func tick() {
+    guard watching != nil, timerRunning else {
+      ticking?.cancel()
+      ticking = nil
+      return
+    }
+    guard ticking == nil else { return }
+    ticking = Task { [weak self] in
+      while !Task.isCancelled {
+        try? await Task.sleep(for: Self.retell)
+        guard let self, !Task.isCancelled else { return }
+        self.retell()
+      }
+    }
+  }
+
   /// Stops following the library's changes.
   public func stop() {
     watching?.cancel()
     watching = nil
+    ticking?.cancel()
+    ticking = nil
+  }
+
+  /// Tells the rows again as of now, from the trackers last read: a running timer's time moves.
+  public func retell() {
+    let date = now()
+    rows = trackers.enumerated().map {
+      Self.row($1, place: $0, locale: locale, now: date, calendar: calendar, kept: kept)
+    }
   }
 
   /// Reads today's rows and the problems again.
   public func refresh() async {
     let snapshot = await library.snapshot()
-    rows = snapshot.trackers.enumerated().map { Self.row($1, place: $0, locale: locale) }
+    trackers = snapshot.trackers
+    retell()
+    tick()
+    onTimers?(hornLit)
     dashboard = (await library.dashboards()).first.map { self.dashboard($0) }
     let folder = URL(filePath: snapshot.folder, directoryHint: .isDirectory)
     problems = snapshot.problems.enumerated().map { index, problem in
@@ -217,8 +282,7 @@ import UnicordService
     let task = Task { [weak self] in
       let outcome: WriteOutcome
       do throws(LibraryError) {
-        let entry = try await call(library)
-        outcome = WriteOutcome(text: tr("Logged “\(entry.line)”"), failed: false)
+        outcome = Self.outcome(try await call(library))
       } catch {
         outcome = WriteOutcome(text: Self.message(error), failed: true)
       }
@@ -228,6 +292,19 @@ import UnicordService
       await self.refresh()
     }
     pending.append(task)
+  }
+
+  /// Stops the tracker's running timer; the outcome shows in its row.
+  public func stopTimer(_ tracker: String) {
+    perform(action: "stop", tracker: tracker)
+  }
+
+  /// The person says the tracker's stale timer still runs: Needs you asks no more about it until
+  /// the app quits, and its row reads as any running timer's.
+  public func keep(_ tracker: String) {
+    guard let entry = rows.first(where: { $0.id == tracker })?.running?.entry else { return }
+    kept.insert(entry)
+    retell()
   }
 
   /// Shows or blurs a sensitive tracker's values.
@@ -298,19 +375,31 @@ import UnicordService
     panel.uncertain && panel.bucket == nil && panel.text == nil
   }
 
-  static func row(_ tracker: TrackerToday, place: Int, locale: Locale = .autoupdatingCurrent)
-    -> TrackerRow
-  {
+  static func row(
+    _ tracker: TrackerToday, place: Int, locale: Locale = .autoupdatingCurrent,
+    now: Date = Date(timeIntervalSince1970: 0),
+    calendar: Calendar = Calendar(identifier: .gregorian),
+    kept: Set<String> = []
+  ) -> TrackerRow {
     let goal = tracker.goal
-    return TrackerRow(
+    let running = tracker.running.map { timer in
+      TimerWords(locale: locale, calendar: calendar)
+        .running(timer, now: now, kept: kept.contains(timer.id))
+    }
+    var row = TrackerRow(
       id: tracker.slug, title: tracker.name, icon: tracker.icon, color: tracker.color,
-      value: tracker.today?.text, lines: TodayLines(locale: locale).lines(tracker),
+      value: tracker.today?.text,
+      lines: running.map { [$0.line] } ?? TodayLines(locale: locale).lines(tracker),
       fraction: goal?.level == true ? nil : goal?.fraction.map { min(max($0, 0), 1) },
-      hasGoal: goal != nil, done: goal?.state == .met, place: place,
+      // A running timer keeps its row open, where its Stop is.
+      hasGoal: goal != nil, done: goal?.state == .met && running == nil, place: place,
       actions: tracker.actions.filter(\.oneTap).map {
-        .init(id: $0.id, title: UnitWords.amounts(in: $0.label))
+        .init(
+          id: $0.id, title: UnitWords.amounts(in: $0.label), starts: $0.timer == .start)
       },
       sensitive: tracker.sensitive)
+    row.running = running
+    return row
   }
 
   /// The command that adds the app's CLI to Claude Code as an MCP server, its path quoted when it
@@ -318,6 +407,23 @@ import UnicordService
   static func connectCommand(helper: String) -> String {
     let path = helper.contains(" ") ? "'\(helper)'" : helper
     return "claude mcp add unicord -- \(path) mcp"
+  }
+
+  /// What the row says of a written entry. A stop that stayed on its start day says why the
+  /// move was refused, in the words of its code in `spec/mcp/errors.json`; its warnings have no
+  /// place in the one line the row gives an outcome.
+  static func outcome(_ entry: LoggedEntry) -> WriteOutcome {
+    switch entry.stayed {
+    case nil:
+      WriteOutcome(text: tr("Logged “\(entry.line)”"), failed: false)
+    case .storageFailed?:
+      WriteOutcome(
+        text: tr("Stopped on its start day: Unicord couldn’t write to the disk."), failed: true)
+    case _?:
+      WriteOutcome(
+        text: tr("Stopped on its start day: moving it would leave an invalid file."),
+        failed: true)
+    }
   }
 
   static func message(_ error: LibraryError) -> String {

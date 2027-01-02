@@ -84,6 +84,7 @@ public struct Fix: Sendable, Hashable {
 /// (`spec/format/diagnostics.json`). A code joins this list with the stage that reports it.
 public enum DiagnosticCode: String, Sendable, Hashable, CaseIterable {
   case basenameCollision = "basename_collision"
+  case blockOrphan = "block_orphan"
   case bomPresent = "bom_present"
   case dayHeadingInvalid = "day_heading_invalid"
   case deviceFileMismatch = "device_file_mismatch"
