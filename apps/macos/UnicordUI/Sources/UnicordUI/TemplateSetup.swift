@@ -457,9 +457,10 @@ struct TemplateSetup: View {
     }
   }
 
-  /// What follows a number's field: its unit, and the period of the goal it sets ("mL a day").
+  /// What follows a number's field: its unit in words, and the period of the goal it sets ("mL a
+  /// day", "fl oz a day").
   static func suffix(_ param: GalleryParam) -> String? {
-    switch (param.unit, param.period) {
+    switch (param.unit.map(UnitWords.word), param.period) {
     case (let unit?, "day"): tr("\(unit) a day")
     case (let unit?, "week"): tr("\(unit) a week")
     case (let unit?, "month"): tr("\(unit) a month")
