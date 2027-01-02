@@ -62,6 +62,53 @@ import UnicordEngine
     #expect(dashboard.panels[3].drawn && dashboard.panels[3].table?.rows.map(\.values) == [[25000]])
   }
 
+  // Series of two trackers share the panel's days, each read by its own tracker on its own
+  // scale; a ring shows today's pace.
+  @Test func seriesReadEachTrackerOverTheSameDays() async throws {
+    let folders = try Folders()
+    defer { folders.remove() }
+    let start = Built.today.adding(days: -2)
+    let first = try Built.library(folders, at: Built.instant(start, 6, 0))
+    let water = try await first.useTemplate("health/water", params: [:])
+    let weight = try await first.useTemplate("health/weight", params: [:])
+    for (back, line) in [(2, "19:00 1500 mL"), (1, "19:00 2500 mL"), (0, "19:00 500 mL")] {
+      let library = try Built.library(
+        folders, at: Built.instant(Built.today.adding(days: -back), 20, 0))
+      _ = try await library.log(tracker: water, line: line)
+      if back != 1 { _ = try await library.log(tracker: weight, line: "07:00 \(80 + back) kg") }
+    }
+    try FileManager.default.createDirectory(
+      at: folders.data.appending(path: "dashboards"), withIntermediateDirectories: true)
+    try """
+    ---
+    unicord: 1
+    type: dashboard
+    id: "0b6f0f5e-2a43-4c38-9d4e-5e9a1d7c3f22"
+    name: both
+    panels:
+      - {tracker: \(water), chart: bars, period: {rolling: "3d"}, bucket: day, series: [value, {tracker: \(weight), chart: line, label: Weight}]}
+      - {trackers: [\(water), \(weight)], chart: line, period: {rolling: "3d"}, bucket: day}
+      - {tracker: \(water), chart: ring, period: day, goal: daily, show: [pace]}
+    ---
+
+    """.write(
+      to: folders.data.appending(path: "dashboards/both.md"), atomically: true, encoding: .utf8)
+    let library = try Built.library(folders, at: Built.instant(Built.today, 22, 30))
+    let panels = try #require(await library.dashboards().first).panels
+    #expect(panels.count == 3 && panels.allSatisfy(\.drawn))
+    for panel in panels.prefix(2) {
+      #expect(panel.buckets.isEmpty && panel.series.map(\.tracker) == [water, weight])
+      #expect(panel.series.map(\.axis) == ["left", "right"])
+      #expect(panel.series[0].buckets.map(\.value) == [1500, 2500, 500])
+      #expect(panel.series[1].buckets.map(\.value) == [82, nil, 80])
+      #expect(panel.series.map(\.unit) == ["mL", "kg"])
+    }
+    #expect(panels[0].series.map(\.chart) == ["bars", "line"])
+    #expect(panels[0].series.map(\.label) == [nil, "Weight"])
+    #expect(
+      panels[2].pace == PanelToday.Pace(expected: 2000, elapsed: 1, days: 1, difference: -1500))
+  }
+
   @Test func aFolderWithoutDashboardsHasNone() async throws {
     let folders = try Folders()
     defer { folders.remove() }

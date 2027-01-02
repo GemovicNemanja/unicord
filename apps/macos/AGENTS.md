@@ -61,7 +61,7 @@ Its status item is the Progress Horn drawn as an 18 point template image (`Progr
   A hidden sensitive panel draws no chart at all, only its name, "Hidden · sensitive" and the eye (`PanelCardView`).
 - Panels draw with `KeelCharts`, which computes nothing a person reads: every number, word and sentence comes from `PanelWords` over the service's `PanelToday`.
   Charts take the tracker's hue and never a judgement colour; a limit's bar fills as an at-least bar, so passing it is said in words, not in a warning tint.
-  A number the engine does not compute is left out of the menu, not shown as missing (`MenuModel.uncomputed`).
+  A number the engine does not compute is left out of the menu, not shown as missing (`MenuModel.uncomputed`), and so is a chart of several series (`PanelToday.series`), which no card draws.
 - The menu bar extra's window draws the panel's material, corner, edge and shadow, and Keel's `keelGlass(.menuPanel)` lays only its tint over it. Never clear that window or hide or mask its visual effect views: the panel then shows its tint over nothing, flat and opaque. Offscreen images draw Keel's backdrop in its place, so check the glass on screen.
 - Every animation, transition and content transition names one of Keel's motion tokens through its `keel…` modifiers (`keelAnimates`, `keelTransition`, `keelNumber`, `keelPage`, `keelCrossfade`, `keelShown`, `keelStill`).
   `MotionSourceTests` refuses a spring, a curve, a duration or `withAnimation` in `UnicordUI`'s sources, and `MenuModel` publishes no state in an animation. Hover, keyboard focus, the appearance flipping and the panel opening never animate.

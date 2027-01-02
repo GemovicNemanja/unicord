@@ -38,6 +38,34 @@ public struct PanelResult: Sendable, Equatable {
     public var last: Double?
   }
 
+  /// One series of a chart of several, computed over the panel's buckets by its own tracker.
+  public struct Series: Sendable, Equatable {
+    public var series: Panel.Series
+    /// The unit its values are in, nil for a count of days or a metric; a duration is in seconds.
+    public var unit: String?
+    public var duration: Bool
+    public var cells: [Cell]
+    /// The whole span as one value, with its coverage.
+    public var whole: SeriesBucket
+    /// Its trend at each bucket, nil where it has no value.
+    public var trend: [Double?]
+    /// The compared period's value at each bucket.
+    public var compare: [Double?]
+    public var summary: Summary
+  }
+
+  /// Where today's goal period should be by today (`spec/engine/panels.md`, Pace): its target
+  /// times the days elapsed, today counted, over its days.
+  public struct Pace: Sendable, Equatable {
+    public var expected: Double
+    /// The period's days elapsed, today counted, and all its days.
+    public var elapsed: Int
+    public var days: Int
+    /// The value so far less `expected`: above zero ahead of the pace line, below it behind;
+    /// nil while the period has no value.
+    public var difference: Double?
+  }
+
   public var panel: Panel
   /// The unit the values are in, nil for a count of days or a metric; a duration is in seconds.
   public var unit: String?
@@ -67,11 +95,20 @@ public struct PanelResult: Sendable, Equatable {
   public var records: [Record]?
   public var streak: StreakResult?
   public var summary: Summary
+  /// Each series of a chart of several, in the order written. `cells`, `trend`, `compare` and
+  /// `groups` are then empty, and `whole` is the first series'.
+  public var series: [Series] = []
+  /// For `show: [pace]` on `progress` and `ring`, today's goal period's pace, when the goal's
+  /// value adds up over its period.
+  public var pace: Pace?
 }
 
 extension Formulas {
-  /// A panel computed over this tracker's history, as of today.
-  public func panel(_ panel: Panel) -> PanelResult {
+  /// A panel computed over this tracker's history, as of today. For a panel of several series,
+  /// this tracker is the panel's, or its first series' when it names none, and its calendar and
+  /// today give the days they share; `trackers` holds the formulas of every other tracker a series
+  /// reads, by the name written.
+  public func panel(_ panel: Panel, trackers: [String: Formulas] = [:]) -> PanelResult {
     let rules = history.rules
     let today = history.today
     let calendar = PeriodCalendar(
@@ -94,7 +131,7 @@ extension Formulas {
       }
     }
     let cells =
-      panel.drawn
+      panel.drawn && panel.series.isEmpty
       ? spans.map { cell in
         PanelResult.Cell(
           bucket: bucket(selection, cell), goal: judged[cell.first],
@@ -123,12 +160,22 @@ extension Formulas {
     }
     // A goal or a panel that names no path reads the primary, which may be a field or `dur`.
     let primary = rules.path ?? "value"
-    let samePath = (version?.field ?? primary) == (selection.path ?? primary)
-    if samePath, version?.measure ?? .value == .value, selection.stat == nil || panel.bucket == nil
-    {
+    let judging = panel.goalSeries.map { panel.series[$0].selection } ?? selection
+    let samePath = (version?.field ?? primary) == (judging.path ?? primary)
+    if samePath, version?.measure ?? .value == .value, judging.stat == nil || panel.bucket == nil {
       result.line = current?.comparator ?? version?.comparator
     }
-    if panel.drawn {
+    if panel.show.contains("pace"), [.progress, .ring].contains(panel.chart), let current {
+      result.pace = pace(current)
+    }
+    if panel.drawn, !panel.series.isEmpty {
+      result.series = panel.series.enumerated().map { index, item in
+        (trackers[item.tracker] ?? self).series(
+          item, spans: spans, span: span, compare: panel.compare,
+          judged: index == panel.goalSeries ? judged : [:])
+      }
+      result.whole = result.series.first?.whole ?? result.whole
+    } else if panel.drawn {
       result.trend = panel.trend.map { trend(of: $0, values: values, spans: spans) } ?? []
       if panel.compare != .none {
         result.compare = spans.map { compared(selection, $0, by: panel.compare, span: span) }
@@ -138,6 +185,57 @@ extension Formulas {
       if panel.records { result.records = records(span: span) }
     }
     return result
+  }
+
+  /// One series over the panel's buckets, read by this tracker.
+  func series(
+    _ item: Panel.Series, spans: [DaySpan], span: DaySpan, compare: Panel.Compare,
+    judged: [Day: JudgedPeriod.State]
+  ) -> PanelResult.Series {
+    let selection = item.selection
+    let cells = spans.map { cell in
+      PanelResult.Cell(
+        bucket: bucket(selection, cell), goal: judged[cell.first],
+        mark: cell.count == 1 ? mark(selection, cell.first) : nil)
+    }
+    let values = cells.map(\.bucket.value)
+    let read = rules.judged(by: selection.path)
+    let measured =
+      selection.stat != .distinctDays && !rules.metrics.contains { $0.name == selection.path }
+    return PanelResult.Series(
+      series: item, unit: measured && read.kind != .duration ? read.unit : nil,
+      duration: measured && read.kind == .duration, cells: cells, whole: bucket(selection, span),
+      trend: item.trend.map { trend(of: $0, values: values, spans: spans) } ?? [],
+      compare: compare == .none
+        ? [] : spans.map { compared(selection, $0, by: compare, span: span) },
+      summary: summary(cells, values: values))
+  }
+
+  /// Where a goal's period holding today should be by today: its target times the days elapsed
+  /// over its days, for a calendar period whose value adds up; nil for any other.
+  func pace(_ current: JudgedPeriod) -> PanelResult.Pace? {
+    guard let version = current.version, case .calendar(let period)? = version.period,
+      period != .lifetime, let comparator = current.comparator
+    else { return nil }
+    let target: Double
+    switch comparator {
+    case .atLeast(let value), .atMost(let value), .exactly(let value): target = value
+    case .between: return nil
+    }
+    switch version.measure ?? .value {
+    case .entries, .days, .distinct: break
+    case .value:
+      let read = rules.judged(by: version.field)
+      let reducer = read.periodReducer ?? read.reducer
+      guard !read.stock, [.sum, .count, .unionDuration].contains(reducer) else { return nil }
+    case .slope, .minGap: return nil
+    }
+    let days = current.first.days(to: current.last) + 1
+    let elapsed = Swift.min(days, Swift.max(1, current.first.days(to: history.today) + 1))
+    let expected = target * Double(elapsed) / Double(days)
+    return PanelResult.Pace(
+      expected: expected, elapsed: elapsed, days: days,
+      difference: current.value.map { $0 - expected })
   }
 
   /// The days a panel draws, `window` spans of its period ending with the one holding today.

@@ -186,10 +186,14 @@ import UnicordService
       tracker: "p", title: "Private", chart: "bars", first: "2026-12-16", last: "2026-12-16",
       sensitive: true)
     sensitive.drawn = true
+    var several = water
+    several.series = [
+      PanelToday.Series(tracker: "water", title: "Water", chart: "bars", axis: "left")
+    ]
     let library = MemoryLibrary(dashboards: [
       DashboardToday(
         name: "my-trackers", title: "My trackers",
-        panels: [water, hidden, uncomputed, sensitive]),
+        panels: [water, hidden, uncomputed, sensitive, several]),
       DashboardToday(name: "other", title: "Other", panels: [water]),
     ])
     let model = MenuModel(library: library)

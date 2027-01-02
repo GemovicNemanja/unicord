@@ -29,6 +29,7 @@ Each public type and operation is listed here, with the spec section it implemen
 - **Dashboards** (`spec/format/dashboard.md`, `spec/engine/panels.md`): `dashboards()` gives each kept dashboard as a `DashboardToday`, in `order` then by name, with every panel the loader kept as a `PanelToday`.
   A `PanelToday` holds its tracker's title, icon, colour and sensitivity, the resolved chart and span, each `Bucket`, the `Goal`, trend, comparison, `Group`s, streak, the `Summary` its sentence states,
   whether its values count days (`countsDays`) or are marks (`marks`), whether its tracker logs sessions (`session`), the range of a scale it draws (`scale`), a query's `Table` (a row a group with its size and label), a records panel's `Record`s, and its problem codes; a panel whose tracker is left out is not drawn. Its default gives none.
+  A chart of several holds each `Series` (its tracker's title and colour, label, chart, scale, unit, buckets, trend, comparison and summary), read by its own tracker over the panel's days, and is sensitive when any of its trackers is; `show: [pace]` gives a `Pace`.
 - **A template's panels** (`spec/format/template.md`, `panels`; `PLAN.md` §5.7): `useTemplate(_:params:panels:)` takes a `PanelsTarget` (`none`, `dashboard(name)` or `create(title:)`) and, in the same batch as the tracker, appends the template's `panels`, settled and then bound with the use's values as its definition is, to that dashboard or writes a new one;
   a dashboard whose `panels` is a flow list is left unchanged.
   The two-argument `useTemplate`, which MCP's `template_use` calls, writes none. `TemplateSummary.panels` counts the panels a use brings: the template's own, and the linked panels other templates offer it in the folder now.
@@ -36,7 +37,7 @@ Each public type and operation is listed here, with the spec section it implemen
   It passes over an archived tracker (`true` or a date) and, as the safer reading, one in `local.nosync/`, with `sync: false` or sensitive, since the dashboard syncs.
   It also writes the panels of every other built-in tracker template, bound by its defaults, that link the one used, when a tracker made from it exists; one that refers to a param it asks with neither a value nor a default is left out, and a param it does not ask cuts only what it fills.
   A panel is left out when a link holds `@`, names no tracker template or its own, or finds no tracker, or when the engine's `Panel`, under the target dashboard's `period`, finds a `field`, `goal` or `bucket` that does not agree with a tracker of its `trackers`.
-  A series' `tracker` is left as written, since `series` is not a dashboard key.
+  A series' `tracker` is left as written.
 - **`TemplateCondition`** (`spec/format/template.md`, Switches): terms joined by `and` and `or`, `and` binding more tightly; `name` is its first term's param, under which the Templates window nests the param it asks, and `names` every param it names.
 - **`FolderLibrary`:** the library over a data folder and a local folder, with the built-in templates folder, the device's zone, a clock and a random source injected.
   It writes through `UnicordStore`'s managed write, only a line that binds to its tracker with no error (`EntryBind`), and lists every tracker file, a left-out one with its problems.
