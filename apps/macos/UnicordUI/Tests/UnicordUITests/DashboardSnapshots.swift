@@ -157,20 +157,16 @@ import UnicordService
     try Shots().draw("menu-first-dashboard", model, tallest: .infinity)
   }
 
-  /// Water kept in US fluid ounces, its file edited by hand from the template's millilitres: every
-  /// number reads "fl oz", never the registry's `fl_oz_us`.
+  /// Water in US fluid ounces, as its Unit choice writes it: every number reads "fl oz", never
+  /// the registry's `fl_oz_us`.
   @Test func waterInFluidOunces() async throws {
     let root = Self.folder()
     defer { try? FileManager.default.removeItem(at: root) }
     let water = Use(
-      template: "health/water", params: [:],
+      template: "health/water", params: ["unit": "fl_oz"],
       lines: Self.days.flatMap { back in
         [(back, "09:00 32 fl_oz_us"), (back, "15:00 \([16, 24, 40, 48][back % 4]) fl_oz_us")]
-      } + [(0, "08:00 16.9 fl_oz_us"), (0, "11:30 8 fl_oz_us")],
-      edits: [
-        ("unit: mL", "unit: fl_oz_us"), ("at_least: 2000", "at_least: 64"),
-        ("\"250 mL\"", "\"8 fl_oz_us\""), ("\"500 mL\"", "\"16.9 fl_oz_us\""),
-      ])
+      } + [(0, "08:00 16.9 fl_oz_us"), (0, "11:30 8 fl_oz_us")])
     let model = try await model([water], in: root)
     #expect(model.problems.isEmpty, "\(model.problems.map(\.message))")
     let row = try #require(model.rows.first)
