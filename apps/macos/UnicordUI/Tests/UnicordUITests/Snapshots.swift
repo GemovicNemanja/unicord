@@ -477,6 +477,19 @@ import UnicordService
     }
   }
 
+  @Test func templatesWeight() async throws {
+    try await drawBuiltIn("templates-weight") { model in
+      model.open(named: "health/weight")
+      model.set("goal_weight", to: "78")
+      model.toggleMore()
+      model.toggle("body_fat")
+      model.toggle("measurements")
+      model.toggle("reach_date")
+      let asked = model.sheet?.template.asked(model.sheet?.values ?? [:]) ?? []
+      #expect(asked.isSuperset(of: ["more_measurements", "reach_date"]))
+    }
+  }
+
   @Test func templatesMedication() async throws {
     try await drawBuiltIn("templates-medication") { model in
       model.open(named: "health/medication")

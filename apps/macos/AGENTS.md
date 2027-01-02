@@ -46,7 +46,7 @@ Its status item is the Progress Horn drawn as an 18 point template image (`Progr
   `menu-first-dashboard` (Water and a daily habit) and `menu-dashboard-<template>` for each built-in template, each used in its own disposable folder with its panels added to "My trackers" and six weeks of entries with gaps, today open, a limit passed and a streak; `-revealed` shows a sensitive one.
   `menu-dashboard-water-fl-oz` draws Water with its file edited by hand to US fluid ounces, so every number reads "fl oz".
   The Templates window draws solid inside `KeelWindowFrame` with its window controls and the Health chip on, as the "Templates V2" artboards do
-  (`templates-grid`, `templates-water`, `templates-caffeine-alcohol`, `templates-medication`, `templates-meditation`, `templates-refused`), over the packs in this repository's `templates` folder, each preview read at the "Menu Busy" artboard's day, with numbers in English.
+  (`templates-grid`, `templates-water`, `templates-caffeine-alcohol`, `templates-weight`, `templates-medication`, `templates-meditation`, `templates-refused`), over the packs in this repository's `templates` folder, each preview read at the "Menu Busy" artboard's day, with numbers in English.
   With no `keelTallest` bound its panes draw whole rather than in their scroll views (`Pane`), as the artboards do, so the images show what each pane holds.
   Its text fields draw themselves over their places (`Snapshots.withFields`), since the renderer's layers leave their text out.
 
