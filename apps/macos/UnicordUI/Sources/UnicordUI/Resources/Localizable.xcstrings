@@ -620,6 +620,12 @@
     "Stop · %@" : {
       "extractionState" : "manual"
     },
+    "Stopped on its start day: Unicord couldn’t write to the disk." : {
+      "extractionState" : "manual"
+    },
+    "Stopped on its start day: moving it would leave an invalid file." : {
+      "extractionState" : "manual"
+    },
     "System" : {
       "extractionState" : "manual"
     },

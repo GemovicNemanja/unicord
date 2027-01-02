@@ -282,8 +282,7 @@ import UnicordService
     let task = Task { [weak self] in
       let outcome: WriteOutcome
       do throws(LibraryError) {
-        let entry = try await call(library)
-        outcome = WriteOutcome(text: tr("Logged “\(entry.line)”"), failed: false)
+        outcome = Self.outcome(try await call(library))
       } catch {
         outcome = WriteOutcome(text: Self.message(error), failed: true)
       }
@@ -407,6 +406,23 @@ import UnicordService
   static func connectCommand(helper: String) -> String {
     let path = helper.contains(" ") ? "'\(helper)'" : helper
     return "claude mcp add unicord -- \(path) mcp"
+  }
+
+  /// What the row says of a written entry. A stop that stayed on its start day says why the
+  /// move was refused, in the words of its code in `spec/mcp/errors.json`; its warnings have no
+  /// place in the one line the row gives an outcome.
+  static func outcome(_ entry: LoggedEntry) -> WriteOutcome {
+    switch entry.stayed {
+    case nil:
+      WriteOutcome(text: tr("Logged “\(entry.line)”"), failed: false)
+    case .storageFailed?:
+      WriteOutcome(
+        text: tr("Stopped on its start day: Unicord couldn’t write to the disk."), failed: true)
+    case _?:
+      WriteOutcome(
+        text: tr("Stopped on its start day: moving it would leave an invalid file."),
+        failed: true)
+    }
   }
 
   static func message(_ error: LibraryError) -> String {

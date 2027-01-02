@@ -122,6 +122,22 @@ import UnicordService
     #expect(library.logged.map(\.tracker) == ["deep-work"])
   }
 
+  @Test func aStopThatStayedOnItsStartDaySaysWhyInItsRow() {
+    let entry = LoggedEntry(tracker: "deep-work", line: "21:00..07:00", day: "2026-12-31")
+    #expect(MenuModel.outcome(entry) == WriteOutcome(text: "Logged “21:00..07:00”", failed: false))
+    var stayed = entry
+    stayed.stayed = .validationFailed("trackers/deep-work/2026-12.a1b2c3.md: block_orphan")
+    #expect(
+      MenuModel.outcome(stayed)
+        == WriteOutcome(
+          text: "Stopped on its start day: moving it would leave an invalid file.", failed: true))
+    stayed.stayed = .storageFailed("trackers/deep-work/2027-01.a1b2c3.md")
+    #expect(
+      MenuModel.outcome(stayed)
+        == WriteOutcome(
+          text: "Stopped on its start day: Unicord couldn’t write to the disk.", failed: true))
+  }
+
   @Test func aSensitiveTrackersTimerNeverLightsTheHorn() async throws {
     var heard: [Bool] = []
     let model = MenuModel(

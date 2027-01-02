@@ -59,6 +59,7 @@ import UnicordStore
     // On its own day the line is rewritten and the fence left as it is.
     clock.set(SessionTimerTests.at("2026-12-31", 23, 0))
     let today = try await library.perform(action: "stop", tracker: "focus")
+    #expect(today.stayed == nil)
     #expect(
       try folders.text(path) == before.replacing("- 21:00.. ^\(Self.id)", with: "- \(today.line)"))
     // On a later day the line moves and the fence, not its, stays where it was.
@@ -66,6 +67,7 @@ import UnicordStore
     clock.set(SessionTimerTests.at("2027-01-01", 7, 0))
     let later = try await library.perform(action: "stop", tracker: "focus")
     #expect(later.day == "2027-01-01" && later.warnings.isEmpty)
+    #expect(later.stayed == nil)
     #expect(
       try folders.text("trackers/focus/2027-01.\(device).md").hasSuffix("- \(later.line)\n"))
     #expect(try folders.text(path).hasSuffix("## 2026-12-31 Thu\n\n" + Self.foreign))
