@@ -467,6 +467,18 @@ import UnicordService
     }
   }
 
+  @Test func templatesSleep() async throws {
+    try await drawBuiltIn("templates-sleep") { model in
+      model.open(named: "health/sleep")
+      model.toggleMore()
+      model.toggle("bedtime_goal")
+      let asked = model.sheet?.template.asked(model.sheet?.values ?? [:]) ?? []
+      let diary = model.presets.filter { $0.presetOf?.hasPrefix("health/sleep@") == true }
+      #expect(asked.contains("bed_by") && asked.contains("up_by"))
+      #expect(diary.map(\.title) == ["Sleep diary (CBT-I)"])
+    }
+  }
+
   @Test func templatesCaffeineAlcohol() async throws {
     try await drawBuiltIn("templates-caffeine-alcohol") { model in
       model.open(named: "health/caffeine-and-alcohol")

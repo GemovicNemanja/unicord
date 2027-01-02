@@ -18,6 +18,7 @@ let templateCasesAheadOfCode: Set<String> = [
   // A day metric reading a text field as the count of its present values.
   "mind/daily-questions/answers-written-in-a-day",
   // A series of a computed field.
+  "health/sleep/time-asleep-from-the-diary",
   "mind/thought-record/records-in-a-day",
   // The `near` comparator.
   "vitals/a-reading-each-day/a-goal-of-at-most/near-within-its-range",

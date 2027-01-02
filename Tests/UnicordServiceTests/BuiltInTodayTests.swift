@@ -22,7 +22,9 @@ import UnicordStore
 
   static let uses = [
     Use(template: "health/water", params: ["other_drinks": "true"], daysBack: [0, 0]),
-    Use(template: "health/sleep", params: [:], daysBack: [1, 0]),
+    Use(
+      template: "health/sleep", params: ["diary": "true", "factors": "true", "naps": "true"],
+      daysBack: [1, 0, 2, 2]),
     Use(
       template: "health/weight", params: ["body_fat": "true", "measurements": "true"],
       daysBack: [1, 0]),
@@ -142,8 +144,9 @@ import UnicordStore
     // Sleep: last night only, 6h15m of 8h, 1h45m under the goal.
     let sleep = try #require(trackers["health/sleep"])
     #expect(sleep.today?.text == "6h15m" && sleep.goal?.remaining?.text == "1h45m")
-    // The nights of this week judged so far: last night's short sleep missed; tonight is open.
-    #expect(sleep.goal?.daysMet == 0 && sleep.goal?.daysJudged == 1)
+    // The nights of this week judged so far: Monday's diary night and Tuesday's, both short of
+    // 8h, missed; tonight is open.
+    #expect(sleep.goal?.daysMet == 0 && sleep.goal?.daysJudged == 2)
 
     // Exercise: the week so far, 1h30m of 2h30m, an hour to go, and no streak until turned on.
     let exercise = try #require(trackers["health/exercise"])

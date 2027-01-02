@@ -247,8 +247,9 @@ import UnicordService
     let (model, root) = try await builtIn()
     defer { try? FileManager.default.removeItem(at: root) }
     #expect(model.templates.count == 17 && model.countLine == "17 templates")
-    // Daily habit's 3, Daily questions' 4 and A reading each day's 4, each at its template's place.
-    #expect(model.presets.count == 11)
+    // Daily habit's 3, Daily questions' 4, A reading each day's 4 and Sleep's 1, each at its
+    // template's place.
+    #expect(model.presets.count == 12)
     #expect(
       model.presets.allSatisfy { preset in
         model.templates.contains { $0.id == preset.presetOf && $0.place == preset.place }

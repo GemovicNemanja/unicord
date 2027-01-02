@@ -21,10 +21,10 @@ import UnicordFormat
     "habits/daily-habit": [4: "1 1 1; 2 1 0; 3 1 1"],
   ]
 
-  /// What the metric tiles show over the examples: a spread of times of day as a duration, a
-  /// rate of change, the time of the last match; one day matching is no time between.
+  /// What the metric tiles show over the examples: a rate of change, the time of the last match;
+  /// one day matching is no time between.
   static let metricTexts: [String: [Int: String?]] = [
-    "health/sleep": [2: "24m45s", 3: "24m45s"], "health/weight": [1: "-0.21 kg"],
+    "health/weight": [1: "-0.21 kg"],
     "body/period": [1: nil], "health/caffeine-and-alcohol": [3: "08:10"],
   ]
 

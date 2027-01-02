@@ -23,6 +23,73 @@
           "expected": { "periods": [{ "state": "met", "target": { "q": 420, "unit": "min" }, "credit": 1 }] }
         }
       ]
+    },
+    {
+      "name": "naps-kept-out-of-the-night",
+      "covers": "judgement.md, goals: with naps logged too, a 30-minute nap on the morning's day is left out of the nightly goal by its where, so the night is 7h25m, not 7h55m",
+      "input": { "json": { "clock": { "now": "2026-12-17T09:00:00+01:00", "zone": "Europe/Belgrade" }, "params": { "naps": true }, "examples": { "2026-12-16": [1, 4] } } },
+      "query": { "call": "goal", "tracker": "sleep", "goal": "nightly", "range": ["2026-12-16", "2026-12-16"] },
+      "precision": 6,
+      "expected": { "periods": [{ "start": "2026-12-16", "end": "2026-12-16", "state": "missed", "value": { "q": 445, "unit": "min" }, "target": { "q": 480, "unit": "min" } }] },
+      "variants": [
+        {
+          "name": "the-day-holds-both",
+          "query": { "call": "series", "tracker": "sleep", "path": "dur", "period": "day", "range": ["2026-12-16", "2026-12-16"] },
+          "expected": { "days": { "2026-12-16": { "q": 475, "unit": "min" } } }
+        }
+      ]
+    },
+    {
+      "name": "in-bed-by-a-time-you-pick",
+      "covers": "evaluation.md, clock and mod: a bedtime is the clock its night starts at, ordered from 18:00, so 23:40 and 00:15 both miss 23:00; a night with no line has no value",
+      "input": { "json": { "clock": { "now": "2026-12-19T09:00:00+01:00", "zone": "Europe/Belgrade" }, "params": { "bedtime_goal": true }, "examples": { "2026-12-16": [1], "2026-12-18": [2] } } },
+      "query": { "call": "goal", "tracker": "sleep", "goal": "bedtime", "range": ["2026-12-16", "2026-12-18"] },
+      "expected": { "periods": [{ "start": "2026-12-16", "state": "missed", "value": 0 }, { "start": "2026-12-17", "state": "missed", "value": null }, { "start": "2026-12-18", "state": "missed", "value": 0 }] },
+      "variants": [
+        {
+          "name": "by-midnight",
+          "params": { "bed_by": "00:00" },
+          "expected": { "periods": [{ "state": "met", "value": 1 }, { "state": "missed", "value": null }, { "state": "missed", "value": 0 }] }
+        },
+        {
+          "name": "by-half-past-midnight",
+          "params": { "bed_by": "00:30" },
+          "expected": { "periods": [{ "state": "met", "value": 1 }, { "state": "missed", "value": null }, { "state": "met", "value": 1 }] }
+        },
+        {
+          "name": "a-nap-is-never-in-bed-by",
+          "params": { "bed_by": "00:30", "naps": true },
+          "examples": { "2026-12-16": [1, 4], "2026-12-18": [4] },
+          "expected": { "periods": [{ "state": "met", "value": 1 }, { "state": "missed", "value": null }, { "state": "missed", "value": 0 }] }
+        },
+        {
+          "name": "nights-a-week",
+          "params": { "bed_by": "00:30" },
+          "query": { "call": "series", "tracker": "sleep", "path": "nights_in_bed_by", "period": "week", "range": ["2026-12-14", "2026-12-20"] },
+          "expected": { "buckets": [{ "start": "2026-12-14", "end": "2026-12-20", "value": 2 }] }
+        }
+      ]
+    },
+    {
+      "name": "up-by-a-time-you-pick",
+      "covers": "evaluation.md, clock and mod: the sleep diary preset's wake time goal judges a night by the clock it ends at, so 07:05 misses 07:00 and 06:30 makes it",
+      "input": { "json": { "clock": { "now": "2026-12-18T09:00:00+01:00", "zone": "Europe/Belgrade" }, "params": { "diary": true, "bedtime_goal": true, "up_by": "07:00" }, "examples": { "2026-12-16": [1], "2026-12-17": [2] } } },
+      "query": { "call": "goal", "tracker": "sleep", "goal": "wake-time", "range": ["2026-12-16", "2026-12-17"] },
+      "expected": { "periods": [{ "start": "2026-12-16", "state": "missed", "value": 0 }, { "start": "2026-12-17", "state": "met", "value": 1 }] },
+      "variants": [
+        {
+          "name": "nights-a-week",
+          "query": { "call": "series", "tracker": "sleep", "path": "nights_up_by", "period": "week", "range": ["2026-12-14", "2026-12-20"] },
+          "expected": { "buckets": [{ "start": "2026-12-14", "end": "2026-12-20", "value": 1 }] }
+        }
+      ]
+    },
+    {
+      "name": "time-asleep-from-the-diary",
+      "covers": "evaluation.md, what is computed: a diary night of 7h05m in bed less 30 minutes to fall asleep, 20 awake in the night and 10 before getting up is 6h05m asleep",
+      "input": { "json": { "clock": { "now": "2026-12-17T09:00:00+01:00", "zone": "Europe/Belgrade" }, "params": { "diary": true, "factors": true }, "examples": { "2026-12-16": [3] } } },
+      "query": { "call": "series", "tracker": "sleep", "path": "asleep", "period": "day", "range": ["2026-12-16", "2026-12-16"] },
+      "expected": { "days": { "2026-12-16": { "q": 365, "unit": "min" } } }
     }
   ]
 }
