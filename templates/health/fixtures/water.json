@@ -60,13 +60,13 @@
       "name": "pace-of-today",
       "covers": "panels.md, Pace: on today's ring a day's pace is its whole goal, and 750 mL stands 1250 mL behind it",
       "input": { "json": { "clock": { "now": "2026-12-16T18:00:00+01:00", "zone": "Europe/Belgrade" }, "params": { "other_drinks": true, "caffeine": true }, "examples": { "2026-12-16": [1, 2] } } },
-      "query": { "call": "panel", "panel": "{tracker: water, chart: ring, period: day, goal: daily, show: [pace]}" },
+      "query": { "call": "panel", "tracker": "water", "panel": "{tracker: water, chart: ring, period: day, goal: daily, show: [pace]}" },
       "expected": { "problems": [], "drawn": true, "pace": { "expected": 2000, "days": [1, 1], "difference": -1250 } }
     },
     {
       "name": "days-a-week-at-the-goal",
       "covers": "evaluation.md, reducers over a day metric: a week counts each day whose total reaches the goal once, 2000 mL on Monday and 500 mL on Tuesday",
-      "input": { "json": { "clock": { "now": "2026-12-21T09:00:00+01:00", "zone": "Europe/Belgrade" }, "settings": { "time.week_starts_on": "mon" }, "examples": { "2026-12-14": [1, 1, 1, 1], "2026-12-15": [1] } } },
+      "input": { "json": { "clock": { "now": "2026-12-21T09:00:00+01:00", "zone": "Europe/Belgrade" }, "settings": { "time.week_starts_on": "monday" }, "examples": { "2026-12-14": [1, 1, 1, 1], "2026-12-15": [1] } } },
       "query": { "call": "series", "tracker": "water", "path": "days_met_ml", "period": "week", "range": ["2026-12-14", "2026-12-20"] },
       "expected": { "buckets": [{ "start": "2026-12-14", "end": "2026-12-20", "state": "closed", "value": 1 }] },
       "variants": [

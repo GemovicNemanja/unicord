@@ -133,68 +133,6 @@ import UnicordFormat
     #expect(days.buckets.last?.daysWithData == 3)
   }
 
-  /// The cases of `templates/health/fixtures/water.json`, through a use: the examples logged on
-  /// the days each case writes them, then read at its clock.
-  @Test func computesWhatItsFixtureManifestSays() async throws {
-    let day = Day("2026-12-16")!
-    func used(_ params: [String: String], examples: [(Day, [Int])], at read: Int) async throws
-      -> (TrackerToday, [PanelToday])
-    {
-      let folders = try Folders()
-      defer { folders.remove() }
-      let first = examples.map(\.0).min() ?? day
-      let slug = try await Built.library(folders, at: Built.instant(first, 6, 0))
-        .useTemplate("health/water", params: params, panels: .create(title: "My trackers"))
-      let lines = try Built.examples("health/water")
-      for (day, numbers) in examples {
-        let library = try Built.library(folders, at: Built.instant(day, 23, 50))
-        for number in numbers {
-          _ = try await library.log(tracker: slug, line: lines[number - 1])
-        }
-      }
-      let library = try Built.library(folders, at: read)
-      let tracker = try #require(await library.snapshot().trackers.first { $0.slug == slug })
-      return (tracker, try #require(await library.dashboards().first).panels)
-    }
-    let switches = ["other_drinks": "true", "caffeine": "true"]
-
-    // still-open-today and pace-of-today: 750 of 2000 mL at 18:00, 1250 behind the day's pace.
-    let (open, panels) = try await used(
-      switches, examples: [(day, [1, 2])], at: Built.instant(day, 18, 0))
-    #expect(open.goal?.state == .open && open.goal?.value?.number == 750)
-    #expect(
-      panels[0].pace == PanelToday.Pace(expected: 2000, elapsed: 1, days: 1, difference: -1250))
-
-    // short-of-the-goal: the next morning, the closed day is missed with credit 0.375.
-    let next = day.adding(days: 1)
-    let (missed, missedPanels) = try await used(
-      switches, examples: [(day, [1, 2])], at: Built.instant(next, 9, 0))
-    let closed = try #require(missedPanels[1].buckets.last { $0.first == "2026-12-16" })
-    #expect(closed.value == 750 && closed.goal == "missed" && missed.goal?.name == "daily")
-
-    // in-fluid-ounces: the same 750 mL read as 25.3605 fl oz against 64.
-    let (ounces, _) = try await used(
-      switches.merging(["unit": "fl_oz"]) { $1 }, examples: [(day, [1, 2])],
-      at: Built.instant(day, 18, 0))
-    let value = try #require(ounces.goal?.value?.number)
-    #expect(abs(value - 25.360517026382247) < 1e-9 && ounces.goal?.target?.number == 64)
-    #expect(abs((ounces.goal?.fraction ?? 0) - 0.3962580785372226) < 1e-9)
-
-    // days-a-week-at-the-goal: 2000 mL on Monday and 500 mL on Tuesday are one day at the goal,
-    // in either unit.
-    let monday = Day("2026-12-14")!
-    for (params, field) in [
-      ([String: String](), "days_met_ml"), (["unit": "fl_oz"], "days_met_oz"),
-    ] {
-      let (_, weeks) = try await used(
-        params, examples: [(monday, [1, 1, 1, 1]), (monday.adding(days: 1), [1])],
-        at: Built.instant(Day("2026-12-21")!, 9, 0))
-      let week = try #require(
-        weeks.first { $0.field == field }?.buckets.last { $0.first == "2026-12-14" })
-      #expect(week.value == 1 && week.daysWithData == 2, "\(field)")
-    }
-  }
-
   @Test func otherDrinksAndCaffeineAddATeaButtonAndADailyCaffeineBar() async throws {
     let folders = try Folders()
     defer { folders.remove() }
