@@ -246,21 +246,23 @@ import UnicordService
   @Test func presetsStartFromTheirTemplateAndAreNoCardsOfTheirOwn() async throws {
     let (model, root) = try await builtIn()
     defer { try? FileManager.default.removeItem(at: root) }
-    #expect(model.templates.count == 17 && model.countLine == "17 templates")
-    let habit = try #require(model.templates.first { $0.title == "Daily habit" })
-    let reading = try #require(model.templates.first { $0.title == "A reading each day" })
-    let habits = model.presets.filter { $0.presetOf == habit.id }
-    #expect(habits.map(\.title) == ["Meditation", "Reading", "Journal"])
-    #expect(
-      model.presets.filter { $0.presetOf == reading.id }.map(\.title) == [
-        "Resting heart rate", "Body temperature", "Blood oxygen", "HRV",
-      ])
+    #expect(model.templates.count == 18 && model.countLine == "18 templates")
+    // Daily habit's 3, Daily questions' 4 and A reading each day's 4, each at its template's place.
+    #expect(model.presets.count == 11)
     #expect(
       model.presets.allSatisfy { preset in
         model.templates.contains { $0.id == preset.presetOf && $0.place == preset.place }
       })
+    let reading = try #require(model.templates.first { $0.title == "A reading each day" })
+    #expect(
+      model.presets.filter { $0.presetOf == reading.id }.map(\.title) == [
+        "Resting heart rate", "Body temperature", "Blood oxygen", "HRV",
+      ])
+    let habit = try #require(model.templates.first { $0.title == "Daily habit" })
     model.open(habit.id)
-    #expect(model.presets(of: habit).count == 3)
+    let habits = model.presets(of: habit)
+    #expect(habits.map(\.title) == ["Meditation", "Reading", "Journal"])
+    #expect(habits.allSatisfy { $0.presetOf == habit.id && $0.place == habit.place })
     let meditation = try #require(habits.first)
     model.open(meditation.id)
     #expect(model.sheet?.template.title == "Meditation")
@@ -519,9 +521,13 @@ import UnicordService
 
   @Test func thePreviewerComputesATemplateInAFolderItRemoves() async throws {
     let day = Snapshots.busyDay
+    let scratch = FileManager.default.temporaryDirectory.appending(
+      path: "unicord-ui-\(UUID())", directoryHint: .isDirectory)
+    try FileManager.default.createDirectory(at: scratch, withIntermediateDirectories: true)
+    defer { try? FileManager.default.removeItem(at: scratch) }
     let previewer = TemplatePreviewer(
       templates: Snapshots.builtIn, zone: TimeZone(identifier: "Europe/Belgrade") ?? .gmt,
-      now: { day })
+      now: { day }, scratch: scratch)
     let request = PreviewRequest(
       template: "health/water", params: [:], lines: ["07:48 500 mL"], days: 7,
       dashboard: "My trackers", week: true)
@@ -530,9 +536,7 @@ import UnicordService
     #expect(preview.week == [1000, 2000, nil, 1500, 2000, nil, 1500])
     #expect(preview.dashboards.map(\.title) == ["My trackers"])
     #expect(preview.dashboards.first?.panels.isEmpty == false)
-    let left = try FileManager.default.contentsOfDirectory(
-      atPath: FileManager.default.temporaryDirectory.path)
-    #expect(!left.contains { $0.hasPrefix("unicord-preview-") })
+    #expect(try FileManager.default.contentsOfDirectory(atPath: scratch.path).isEmpty)
     let refused = PreviewRequest(template: "missing/none", params: [:], lines: [], days: 1)
     #expect(await previewer.preview(refused) == nil)
   }
