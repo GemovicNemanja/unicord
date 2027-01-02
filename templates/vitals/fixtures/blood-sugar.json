@@ -18,14 +18,14 @@
     },
     {
       "name": "a-range-of-your-own",
-      "covers": "spec/engine/goals.md: the range the person chose is in the value's unit, and the closed day's mean, 114 mg/dL, is within 70 to 120",
-      "input": { "json": { "clock": { "now": "2026-12-17T09:00:00+01:00", "zone": "Europe/Belgrade" }, "params": { "carbs": true, "insulin": true, "activity": true, "note": true, "my_range": true, "range_low": 70, "range_high": 120 }, "examples": { "2026-12-16": [1, 2] } } },
+      "covers": "spec/engine/goals.md: the range the person chose is in the value's unit, and the closed day's mean, 114 mg/dL, is within 50 to 125",
+      "input": { "json": { "clock": { "now": "2026-12-17T09:00:00+01:00", "zone": "Europe/Belgrade" }, "params": { "carbs": true, "insulin": true, "activity": true, "note": true, "my_range": true, "range_low": 50, "range_high": 125 }, "examples": { "2026-12-16": [1, 2] } } },
       "query": { "call": "goal", "tracker": "blood-sugar", "goal": "range", "range": ["2026-12-16", "2026-12-16"] },
       "expected": { "periods": [{ "start": "2026-12-16", "end": "2026-12-16", "state": "met", "value": { "q": 114, "unit": "mg/dL" } }] },
       "variants": [
         {
           "name": "above-a-lower-range",
-          "params": { "range_high": 110 },
+          "params": { "range_high": 105 },
           "expected": { "periods": [{ "start": "2026-12-16", "end": "2026-12-16", "state": "missed", "value": { "q": 114, "unit": "mg/dL" } }] }
         }
       ]

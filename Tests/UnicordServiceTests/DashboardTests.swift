@@ -143,7 +143,7 @@ import UnicordEngine
           "---\ntype: template\nname: t\nof: tracker\npanels:\n  - chart: bars\n    period: week\n---\n"
             .utf8)))
     #expect(
-      block.panelItems(tracker: "t", values: [:]).map(\.item) == [
+      try block.panelItems(tracker: "t", values: [:]).map(\.item) == [
         "- tracker: t\n  chart: bars\n  period: week"
       ])
   }

@@ -28,18 +28,25 @@ struct Links {
   }
 
   /// The panels of every other tracker template that name the template used, each settled by its
-  /// defaults with every optional param empty and drawing the newest tracker made from it.
+  /// defaults with every optional param empty and drawing the newest tracker made from it. A
+  /// panel that refers to a param with neither a value nor a default is left out, never written
+  /// without what the param would fill.
   func offered() -> [(item: String, linked: Bool)] {
     let references = Set(all.filter { $0.of == "tracker" }.map(\.reference)).sorted()
     return references.filter { $0 != used }.flatMap { reference -> [(item: String, linked: Bool)] in
       guard let other = BuiltIn.resolve(reference, among: all),
         let theirs = Self.newest(made: reference, in: folder),
-        let values = try? other.values([:], preset: nil, today: today, requiring: false),
-        let settled = try? other.settled(values)
+        let values = try? other.values([:], preset: nil, today: today, requiring: false)
       else { return [] }
-      return settled.panelItems(tracker: theirs, values: values, naming: used) {
-        resolve($0, from: reference)
-      }
+      let unbound = Set(
+        (other.frontmatter["params"]?.members ?? []).filter {
+          values[$0.key] == nil && $0.value["required"]?.bool != false
+        }.map(\.key))
+      guard let settled = try? other.settled(values, unbound: unbound) else { return [] }
+      let items = try? settled.panelItems(
+        tracker: theirs, values: values, naming: used, leavingOut: true
+      ) { resolve($0, from: reference) }
+      return items ?? []
     }
   }
 
@@ -88,11 +95,16 @@ extension FolderLibrary {
     let links = Links(
       all: all, folder: FolderLoader.load(files), used: template.reference, slug: slug,
       today: today)
-    let items =
-      template.panelItems(tracker: slug, values: values) {
+    let own: [(item: String, linked: Bool)]
+    do {
+      own = try template.panelItems(tracker: slug, values: values) {
         links.resolve($0, from: template.reference)
       }
-      + links.offered()
+    } catch {
+      // The use bound these panels before its batch, so the same values bind them here.
+      throw .invalid(template.id, [error.code])
+    }
+    let items = own + links.offered()
     files.merge(adding) { _, new in new }
     var period: String?
     if case .dashboard(let name) = target, let bytes = files["dashboards/\(name).md"],

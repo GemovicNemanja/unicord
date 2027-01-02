@@ -26,6 +26,7 @@ tracker:
   title: "{{name}}"
   icon: droplet
   color: cyan
+  sensitivity: sensitive
   value: {kind: quantity, unit: "{{unit}}", min: 0, label: Reading, display: {precision: 1, only_if: "{{unit}} == mmol_l"}}
   fields:
     when: {kind: choice, options: [fasting, before_meal, after_meal, bedtime, other], label: When}
@@ -53,4 +54,4 @@ panels:
   - {source: entries, period: {rolling: "30d"}, group_by: when, columns: [{id: average, field: value, stat: mean, label: Average}, {id: readings, field: value, stat: count, label: Readings}], chart: table, label: Average by when}
   - {source: entries, period: {rolling: "14d"}, group_by: {expr: "if(value < {{range_low}}, 'below', if(value > {{range_high}}, 'above', 'in range'))"}, columns: [{id: readings, field: value, stat: count, label: Readings}], chart: bars, label: In your range, only_if: "{{my_range}} and {{range_low}} and {{range_high}}"}
 ---
-One line for each reading from your meter, such as `132 when=after_meal`, in the unit set here, so leave the unit off. When you took it is fasting, before a meal, after a meal, bedtime or other. Every reading is kept: a day counts the mean of its readings, an average over several days is the mean of the days that have one, and a day without a reading stays empty, never zero. With My range on, the numbers you chose are drawn on the chart, and the readings inside, above and below them are counted; nothing here calls a reading high, low, good or bad, and no number is suggested. Carbs in grams, insulin units with their kind, a word on what you did and a note are optional, each once you turn it on.
+One line for each reading from your meter: its number in the unit set here, with no unit after it, and when you took it, such as `when=after_meal`. When you took it is fasting, before a meal, after a meal, bedtime or other. Every reading is kept: a day counts the mean of its readings, an average over several days is the mean of the days that have one, and a day without a reading stays empty, never zero. With My range on, the numbers you chose are drawn on the chart, and the readings inside, above and below them are counted; nothing here calls a reading high, low, good or bad, and no number is suggested. Carbs in grams, insulin units with their kind, a word on what you did and a note are optional, each once you turn it on.

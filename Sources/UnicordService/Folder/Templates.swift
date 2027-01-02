@@ -158,11 +158,38 @@ struct BuiltIn {
         result += before.dropLast() + literal(name, value)
         rest = rest[rest.index(after: close.upperBound)...]
       } else {
-        result += before + Self.escaped(written(name, value))
+        // Inside a double-quoted scalar the text is escaped; anywhere else it must read as the
+        // plain text it is, or the use is refused rather than write YAML that means otherwise.
+        let text = written(name, value)
+        let line = (result + before).split(separator: "\n", omittingEmptySubsequences: false).last
+        guard Self.quoted(line ?? "") || Self.plain(text) else { throw .invalidArguments(name) }
+        result += before + (Self.quoted(line ?? "") ? Self.escaped(text) : text)
         rest = rest[close.upperBound...]
       }
     }
     return result + rest
+  }
+
+  /// Whether the end of `line` is inside a double-quoted scalar: an odd number of unescaped `"`.
+  static func quoted(_ line: Substring) -> Bool {
+    var inside = false
+    var escaping = false
+    for character in line {
+      if escaping {
+        escaping = false
+      } else if inside, character == "\\" {
+        escaping = true
+      } else if character == "\"" {
+        inside.toggle()
+      }
+    }
+    return inside
+  }
+
+  /// Whether `text` reads as itself inside a plain or single-quoted scalar of a flow mapping.
+  static func plain(_ text: String) -> Bool {
+    text.allSatisfy { $0.isLetter || $0.isNumber || " ._%/+-:".contains($0) }
+      && !text.contains(": ") && !text.hasSuffix(":")
   }
 
   /// A param's value as a YAML literal of its kind: a number, a yes-or-no or a date bare, a list

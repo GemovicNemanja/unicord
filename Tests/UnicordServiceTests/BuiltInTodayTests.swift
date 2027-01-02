@@ -59,7 +59,7 @@ import UnicordStore
       template: "vitals/blood-sugar",
       params: [
         "carbs": "true", "insulin": "true", "activity": "true", "note": "true", "my_range": "true",
-        "range_low": "70", "range_high": "120",
+        "range_low": "50", "range_high": "125",
       ],
       daysBack: [0, 0, 1]),
   ]
@@ -199,9 +199,9 @@ import UnicordStore
     #expect(reading.today?.text == "58 bpm" && reading.goal == nil && reading.streak == nil)
 
     // Blood sugar: today's two readings as their mean, judged only against the range the person
-    // chose, in the cyan family.
+    // chose, in the cyan family, private from the start.
     let sugar = try #require(trackers["vitals/blood-sugar"])
-    #expect(sugar.today?.text == "114 mg/dL" && sugar.streak == nil && !sugar.sensitive)
+    #expect(sugar.today?.text == "114 mg/dL" && sugar.streak == nil && sugar.sensitive)
     #expect(sugar.color == "cyan" && sugar.goals.map(\.name) == ["range"])
   }
 

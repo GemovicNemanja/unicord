@@ -17,8 +17,9 @@ Sources/UnicordStore	2050	1700	Sources/UnicordStore/**/*.swift ! **/*Tests/**	Te
 # 130, session timers 120)
 # Its tests take 300 more: the first build's folder tests of refused lines, template use and numbers;
 # and 1350 more: template use, today's numbers and every built-in template's panels and query groups; and 1000
-# more for the expansion: the twelve new templates against disposable folders and its service tickets.
-Sources/UnicordService	3150	3850	Sources/UnicordService/**/*.swift ! **/*Tests/**	Tests/UnicordServiceTests/**/*.swift
+# more for the expansion: the twelve new templates against disposable folders and its service tickets; and 150
+# more: the panels a use binds and the values a use refuses before it writes.
+Sources/UnicordService	3150	4000	Sources/UnicordService/**/*.swift ! **/*Tests/**	Tests/UnicordServiceTests/**/*.swift
 # Sources/UnicordMCP: +10 core; -530 transport, eras, validator, bundler
 Sources/UnicordMCP	450	400	Sources/UnicordMCP/**/*.swift ! **/*Tests/**	Tests/UnicordMCPTests/**/*.swift
 # Sources/unicord: -30 stdio loop

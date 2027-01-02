@@ -245,7 +245,13 @@ extension FolderLibrary {
       .day(containing: Instant(milliseconds: clock())).description
     let values = try found.values(params, preset: preset, today: today)
     let template = try found.settled(values)
+    try template.refuseUnsafe(values)
     let definition = try template.definition("tracker", values: values)
+    // Its own panels bind before anything is written, each link standing for a tracker, so a
+    // panel that does not bind refuses the use with its own error.
+    if panels != .none {
+      _ = try template.panelItems(tracker: template.name, values: values) { _ in template.name }
+    }
     var registry = try template.registry(values: values)
     var collections: [(name: String, file: String, items: [(name: String, lines: String)])] = []
     for reference in template.frontmatter["requires"]?.items?.compactMap(\.string) ?? [] {
