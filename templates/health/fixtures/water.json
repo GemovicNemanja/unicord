@@ -5,7 +5,7 @@
     {
       "name": "short-of-the-goal",
       "covers": "PLAN.md 6.5, goals: a closed day of 750 mL against 2000 mL is missed with credit 0.375",
-      "input": { "json": { "clock": { "now": "2026-12-17T09:00:00+01:00", "zone": "Europe/Belgrade" }, "examples": { "2026-12-16": [1, 2] } } },
+      "input": { "json": { "clock": { "now": "2026-12-17T09:00:00+01:00", "zone": "Europe/Belgrade" }, "params": { "other_drinks": true, "caffeine": true }, "examples": { "2026-12-16": [1, 2] } } },
       "query": { "call": "goal", "tracker": "water", "goal": "daily", "range": ["2026-12-16", "2026-12-16"] },
       "expected": {
         "periods": [
@@ -34,6 +34,47 @@
           "params": { "daily_goal": 750, "show_streak": true },
           "query": { "call": "streak", "tracker": "water" },
           "expected": { "current": 1, "longest": 1, "units": { "2026-12-16": "satisfied", "2026-12-17": "open" } }
+        }
+      ]
+    },
+    {
+      "name": "in-fluid-ounces",
+      "covers": "units.md, converting: with fl oz chosen, the examples' 750 mL read as 25.36 fl oz against the fl oz goal of 64, missed with credit 0.396",
+      "input": { "json": { "clock": { "now": "2026-12-17T09:00:00+01:00", "zone": "Europe/Belgrade" }, "params": { "unit": "fl_oz", "other_drinks": true, "caffeine": true }, "examples": { "2026-12-16": [1, 2] } } },
+      "query": { "call": "goal", "tracker": "water", "goal": "daily", "range": ["2026-12-16", "2026-12-16"] },
+      "precision": 6,
+      "expected": {
+        "periods": [
+          { "start": "2026-12-16", "end": "2026-12-16", "state": "missed", "value": { "q": 25.3605, "unit": "fl_oz_us" }, "target": { "q": 64, "unit": "fl_oz_us" }, "credit": 0.396258 }
+        ]
+      },
+      "variants": [
+        {
+          "name": "an-ounce-goal-given-on-use",
+          "params": { "daily_goal_oz": 25 },
+          "expected": { "periods": [{ "state": "met", "target": { "q": 25, "unit": "fl_oz_us" }, "credit": 1 }] }
+        }
+      ]
+    },
+    {
+      "name": "pace-of-today",
+      "covers": "panels.md, Pace: on today's ring a day's pace is its whole goal, and 750 mL stands 1250 mL behind it",
+      "input": { "json": { "clock": { "now": "2026-12-16T18:00:00+01:00", "zone": "Europe/Belgrade" }, "params": { "other_drinks": true, "caffeine": true }, "examples": { "2026-12-16": [1, 2] } } },
+      "query": { "call": "panel", "tracker": "water", "panel": "{tracker: water, chart: ring, period: day, goal: daily, show: [pace]}" },
+      "expected": { "problems": [], "drawn": true, "pace": { "expected": 2000, "days": [1, 1], "difference": -1250 } }
+    },
+    {
+      "name": "days-a-week-at-the-goal",
+      "covers": "evaluation.md, reducers over a day metric: a week counts each day whose total reaches the goal once, 2000 mL on Monday and 500 mL on Tuesday",
+      "input": { "json": { "clock": { "now": "2026-12-21T09:00:00+01:00", "zone": "Europe/Belgrade" }, "settings": { "time.week_starts_on": "monday" }, "examples": { "2026-12-14": [1, 1, 1, 1], "2026-12-15": [1] } } },
+      "query": { "call": "series", "tracker": "water", "path": "days_met_ml", "period": "week", "range": ["2026-12-14", "2026-12-20"] },
+      "expected": { "buckets": [{ "start": "2026-12-14", "end": "2026-12-20", "state": "closed", "value": 1 }] },
+      "variants": [
+        {
+          "name": "in-fluid-ounces",
+          "params": { "unit": "fl_oz" },
+          "query": { "call": "series", "tracker": "water", "path": "days_met_oz", "period": "week", "range": ["2026-12-14", "2026-12-20"] },
+          "expected": { "buckets": [{ "value": 1 }] }
         }
       ]
     }

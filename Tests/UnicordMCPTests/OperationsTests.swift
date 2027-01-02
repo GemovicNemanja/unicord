@@ -257,7 +257,7 @@ struct Unexpected: Error, CustomStringConvertible {
     try OperationsTests.validates(list.json)
     #expect(
       list.json.contains(
-        #"{"default":"2000","kind":"quantity","label":"Daily goal","name":"daily_goal","unit":"mL"}"#
+        #"{"ask_if":"{{unit}} == ml","default":"2000","kind":"quantity","label":"Daily goal","name":"daily_goal","unit":"mL"}"#
       ))
     // An optional param, one asked only under a condition with its options, and a preset after
     // its template.
@@ -273,12 +273,12 @@ struct Unexpected: Error, CustomStringConvertible {
     #expect(
       await operations.templateUse("habits/daily-habit#journal", params: [:]).value
         == "daily-habit")
-    #expect(await operations.templateUse("health/water@4", params: [:]).value == "water")
+    #expect(await operations.templateUse("health/water@5", params: [:]).value == "water")
     let trackers = await operations.trackerList()
     try OperationsTests.validates(trackers.json)
     #expect(
       trackers.json.contains(
-        #""schema":{"examples":["07:48 500 mL","12:30 250 mL drink=tea"],"timing":"point","value":{"kind":"quantity","name":"value","unit":"mL"}}"#
+        #""schema":{"examples":["07:48 500 mL","12:30 250 mL drink=tea caffeine=45"],"timing":"point","value":{"kind":"quantity","name":"value","unit":"mL"}}"#
       ))
     let hidden = await operations.templateUse("health/medication@4", params: ["medicine": "Iron"])
     try OperationsTests.validates(hidden.json)
