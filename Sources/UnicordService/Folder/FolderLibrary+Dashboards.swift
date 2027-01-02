@@ -141,7 +141,7 @@ extension FolderLibrary {
       }
     if let pace = result.pace {
       panel.pace = PanelToday.Pace(
-        expected: pace.expected, elapsed: pace.elapsed, days: pace.days,
+        expected: pace.expected, elapsed: pace.elapsed, days: pace.days, share: pace.share,
         difference: pace.difference)
     }
     (panel.problems, panel.drawn) = (resolved.problems, resolved.drawn)

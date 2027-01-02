@@ -54,15 +54,19 @@ public struct PanelResult: Sendable, Equatable {
     public var summary: Summary
   }
 
-  /// Where today's goal period should be by today (`spec/engine/panels.md`, Pace): its target
-  /// times the days elapsed, today counted, over its days.
+  /// Where today's goal period should be by now (`spec/engine/panels.md`, Pace): its target times
+  /// the share of the period passed, by the clock for a day and by whole days, today counted, for
+  /// a longer period. Under `at_most` it is a ceiling.
   public struct Pace: Sendable, Equatable {
     public var expected: Double
     /// The period's days elapsed, today counted, and all its days.
     public var elapsed: Int
     public var days: Int
-    /// The value so far less `expected`: above zero ahead of the pace line, below it behind;
-    /// nil while the period has no value.
+    /// From 0 to 1: for a day, the time since the day's start over the day's length, 23, 24 or
+    /// 25 hours; for a longer period, `elapsed` over `days`.
+    public var share: Double
+    /// The value so far less `expected`: above zero the value is past the pace line, ahead of it
+    /// for `at_least` and over the ceiling for `at_most`; nil while the period has no value.
     public var difference: Double?
   }
 
@@ -211,8 +215,10 @@ extension Formulas {
       summary: summary(cells, values: values))
   }
 
-  /// Where a goal's period holding today should be by today: its target times the days elapsed
-  /// over its days, for a calendar period whose value adds up; nil for any other.
+  /// Where a goal's period holding today should be by now: its target times the share of the
+  /// period passed, for a calendar period whose value adds up; nil for any other. A day's share
+  /// is read off the clock, so a daily goal's pace moves through the day; a longer period's
+  /// counts whole days, today among them, so its pace moves once a day.
   func pace(_ current: JudgedPeriod) -> PanelResult.Pace? {
     guard let version = current.version, case .calendar(let period)? = version.period,
       period != .lifetime, let comparator = current.comparator
@@ -232,9 +238,18 @@ extension Formulas {
     }
     let days = current.first.days(to: current.last) + 1
     let elapsed = Swift.min(days, Swift.max(1, current.first.days(to: history.today) + 1))
-    let expected = target * Double(elapsed) / Double(days)
+    var (passed, length) = (elapsed, days)
+    if period == .day {
+      // Real time over the window's real length, so a day of 23 or 25 hours still fills evenly
+      // and reaches the whole target at the next day start.
+      let window = boundary.window(of: history.today)
+      length = Swift.max(1, window.milliseconds)
+      passed = Swift.min(length, Swift.max(0, now.milliseconds - window.start.milliseconds))
+    }
+    let share = Double(passed) / Double(length)
+    let expected = target * Double(passed) / Double(length)
     return PanelResult.Pace(
-      expected: expected, elapsed: elapsed, days: days,
+      expected: expected, elapsed: elapsed, days: days, share: share,
       difference: current.value.map { $0 - expected })
   }
 

@@ -308,7 +308,7 @@
             {
               "type": "object",
               "additionalProperties": false,
-              "properties": { "expected": { "$ref": "#/$defs/value" }, "days": { "$ref": "#/$defs/pair" }, "difference": { "$ref": "#/$defs/value" } }
+              "properties": { "expected": { "$ref": "#/$defs/value" }, "days": { "$ref": "#/$defs/pair" }, "share": { "$ref": "#/$defs/value" }, "difference": { "$ref": "#/$defs/value" } }
             }
           ]
         },

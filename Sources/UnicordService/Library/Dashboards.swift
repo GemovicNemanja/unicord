@@ -205,17 +205,21 @@ public struct PanelToday: Sendable, Equatable, Codable {
     }
   }
 
-  /// Where today's goal period should be by today, its days elapsed, today counted, of all its
-  /// days, and the value less it: above zero ahead, below behind, nil without a value.
+  /// Where today's goal period should be by now, its days elapsed, today counted, of all its
+  /// days, the share of it passed, by the clock for a day, and the value less it: above zero past
+  /// the pace line (over it, for an `at_most` ceiling), nil without a value.
   public struct Pace: Sendable, Equatable, Codable {
     public var expected: Double
     public var elapsed: Int
     public var days: Int
+    public var share: Double
     public var difference: Double?
 
-    public init(expected: Double, elapsed: Int, days: Int, difference: Double? = nil) {
-      (self.expected, self.elapsed, self.days, self.difference) = (
-        expected, elapsed, days, difference
+    public init(
+      expected: Double, elapsed: Int, days: Int, share: Double, difference: Double? = nil
+    ) {
+      (self.expected, self.elapsed, self.days, self.share, self.difference) = (
+        expected, elapsed, days, share, difference
       )
     }
   }
