@@ -44,6 +44,7 @@ Its status item is the Progress Horn drawn as an 18 point template image (`Progr
   `menu-busy-today` draws Water, Caffeine & alcohol, a daily habit with its streak, a sensitive medicine and Weight, each made from its built-in template in a disposable folder with entries logged on earlier days, at the "Menu Busy" artboard's day; `-revealed` shows the medicine.
   `DashboardSnapshots` draws the menu with a dashboard whole, as the tall artboards do (`MenuPanel`'s `tallest`):
   `menu-first-dashboard` (Water and a daily habit) and `menu-dashboard-<template>` for each built-in template, each used in its own disposable folder with its panels added to "My trackers" and six weeks of entries with gaps, today open, a limit passed and a streak; `-revealed` shows a sensitive one.
+  `menu-dashboard-water-fl-oz` draws Water with its file edited by hand to US fluid ounces, so every number reads "fl oz".
   The Templates window draws solid inside `KeelWindowFrame` with its window controls and the Health chip on, as the "Templates V2" artboards do
   (`templates-grid`, `templates-water`, `templates-sleep`, `templates-caffeine-alcohol`, `templates-medication`, `templates-meditation`, `templates-refused`), over the packs in this repository's `templates` folder, each preview read at the "Menu Busy" artboard's day, with numbers in English.
   With no `keelTallest` bound its panes draw whole rather than in their scroll views (`Pane`), as the artboards do, so the images show what each pane holds.
@@ -83,6 +84,10 @@ Its status item is the Progress Horn drawn as an 18 point template image (`Progr
 - A tracker's icon names one of Keel's glyphs (`TrackerGlyph`), in Keel's case or with hyphens; any other name draws the fallback glyph, never a letter or an SF Symbol.
 - A template's tile takes the hue its tracker's `color` names, read as its hue family (`HueFamily.of`), a retired name included, and each family mapped to the design's nearest data hue (`TrackerGlyph.hue`); with none, its hue by place. A number's field shows the default the person's way ("2,000") and ends with its unit and its goal's period ("mL a day").
 - Offscreen drawing flips a `.shadow` applied over content; draw a shadow from a background shape, as the menu preview does, and expect it mirrored in the images.
+- A unit reads as people write it wherever a value is shown (`UnitWords`): each ID of `spec/format/units.json` has its words in the `Units` String Catalog, keyed by the ID ("fl oz" for `fl_oz_us`, "°C" for `degC`),
+  each term of an expression read alone, and a unit the registry does not list reads as written. `UnitWordsTests` keeps the catalog's keys and the registry's IDs the same. The files, the CLI and MCP keep the IDs.
+  A space inside a unit's words is non-breaking. The catalog's entries are not `manual`, since a key such as `%` gives no Swift symbol.
+  A value no label names, a query's group, a stacked bar's or a record's, reads as a name (`OptionWords`): "first_thing" reads "First thing". A template's choice param shows its `labels`, else its `writes`, else the option as written (`spec/format/template.md`), so `kg` stays `kg`.
 - Strings in `UnicordUI` come from its own String Catalog through `tr(_:)`; `StringCatalogTests` keeps the catalog and the sources in step, and an integer interpolated into a sentence is named `count`.
 - `swift format` takes the nearest `.swift-format` above a file, so test folders here do not see `Tests/.swift-format`. Each needs its own copy of it, or the root rules refuse force unwraps in tests.
 

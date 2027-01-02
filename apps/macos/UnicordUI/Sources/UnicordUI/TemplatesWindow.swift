@@ -308,8 +308,11 @@ struct TemplateChip: View {
 }
 
 extension GalleryTemplate {
-  /// What one tap logs, a bare amount with a plus, "+250 mL", a named one as it is, "Glass · 250 mL".
-  var presetChips: [String] { presets.map { Self.amount($0) ? "+" + $0 : $0 } }
+  /// What one tap logs, a bare amount with a plus, "+250 mL", a named one as it is, "Glass · 250 mL",
+  /// each unit in words.
+  var presetChips: [String] {
+    presets.map { (Self.amount($0) ? "+" + $0 : $0) }.map(UnitWords.amounts(in:))
+  }
   /// Whether a one-tap value is a bare amount, such as `250 mL`, not a named one.
   static func amount(_ preset: String) -> Bool { preset.first?.isNumber == true }
 }

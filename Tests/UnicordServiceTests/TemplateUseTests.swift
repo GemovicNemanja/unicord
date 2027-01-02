@@ -117,10 +117,10 @@ import UnicordStore
     let demo = try demo(folders)
     let long = String(repeating: "a", count: 61)
     let refused: [(FolderLibrary, String, [String: String], String)] = [
-      (builtIn, "health/water@4", ["nope": "1"], "nope"),
-      (builtIn, "health/water@4", ["daily_goal": "2 kg"], "daily_goal"),
-      (builtIn, "health/water@4", ["daily_goal": "2000 mL 3"], "daily_goal"),
-      (builtIn, "health/water@4", ["daily_goal": "0"], "daily_goal"),
+      (builtIn, "health/water@5", ["nope": "1"], "nope"),
+      (builtIn, "health/water@5", ["daily_goal": "2 kg"], "daily_goal"),
+      (builtIn, "health/water@5", ["daily_goal": "2000 mL 3"], "daily_goal"),
+      (builtIn, "health/water@5", ["daily_goal": "0"], "daily_goal"),
       (builtIn, "habits/daily-habit@6", [:], "name"),
       (
         builtIn, "habits/daily-habit@6",
@@ -138,8 +138,8 @@ import UnicordStore
       (builtIn, "health/caffeine-and-alcohol@5", ["alcohol_limit": "1.5"], "alcohol_limit"),
       (builtIn, "habits/quit-or-cut-down@5", [:], "what"),
       (builtIn, "health/weight@5", ["unit": "stone"], "unit"),
-      (builtIn, "health/medication@4", [:], "medicine"),
-      (builtIn, "health/medication@4", ["medicine": long], "medicine"),
+      (builtIn, "health/medication@5", [:], "medicine"),
+      (builtIn, "health/medication@5", ["medicine": long], "medicine"),
       (demo, "demo/fuel@1", [:], "currency"),
       (demo, "demo/fuel@1", ["currency": "EURO"], "currency"),
       (demo, "demo/fuel@1", ["currency": "EUR", "odometer_unit": "parsec"], "odometer_unit"),
@@ -160,12 +160,12 @@ import UnicordStore
     defer { folders.remove() }
     let library = try library(folders)
     #expect(
-      try await library.useTemplate("health/water@4", params: ["daily_goal": "1500 mL"])
+      try await library.useTemplate("health/water@5", params: ["daily_goal": "1500 mL"])
         == "water")
     #expect(try folders.text("trackers/water.md").contains("at_least: 1500}"))
     // A unit that converts is taken in the param's unit.
     #expect(
-      try await library.useTemplate("health/water@4", params: ["daily_goal": "2 L"])
+      try await library.useTemplate("health/water@5", params: ["daily_goal": "2 L"])
         == "water-2")
     #expect(try folders.text("trackers/water-2.md").contains("at_least: 2000}"))
     // A param given only a dimension keeps the quantity whole, its own default too.
@@ -184,8 +184,8 @@ import UnicordStore
     defer { folders.remove() }
     let library = try library(folders)
     #expect(try await library.useTemplate("health/water", params: [:]) == "water")
-    #expect(try folders.text("trackers/water.md").contains("template: health/water@4\n"))
-    #expect(try await library.useTemplate("health/water@4", params: [:]) == "water-2")
+    #expect(try folders.text("trackers/water.md").contains("template: health/water@5\n"))
+    #expect(try await library.useTemplate("health/water@5", params: [:]) == "water-2")
     let names = await library.snapshot().trackers.map { "\($0.slug)=\($0.name)" }.sorted()
     #expect(names == ["water-2=Water 2", "water=Water"])
     await #expect(throws: LibraryError.notFound("health/water@9")) {
@@ -201,7 +201,7 @@ import UnicordStore
       at: folders.data.appending(path: "trackers/water-2"), withIntermediateDirectories: true)
     try write(folders, "library/water-3.md", "---\nunicord: 1\ntype: collection\n---\n")
     let library = try library(folders)
-    #expect(try await library.useTemplate("health/water@4", params: [:]) == "water-4")
+    #expect(try await library.useTemplate("health/water@5", params: [:]) == "water-4")
     // No tracker is titled Water, so the title is kept.
     #expect(try folders.text("trackers/water-4.md").contains("\ntitle: Water\n"))
   }
