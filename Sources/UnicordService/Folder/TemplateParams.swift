@@ -6,13 +6,26 @@ import UnicordFormat
 /// (`spec/format/template.md`, Params; `fields.md`, Kinds). A value that does not fit is refused
 /// with `invalidArguments` naming the param, so nothing is written.
 enum TemplateParam {
+  /// The bidirectional controls: the marks, the embeddings and overrides, and the isolates.
+  static let bidiControls: Set<UInt32> = [
+    0x061C, 0x200E, 0x200F, 0x202A, 0x202B, 0x202C, 0x202D, 0x202E, 0x2066, 0x2067, 0x2068, 0x2069,
+  ]
+
   /// The value to bind: the given text, or for a quantity in the param's own unit its number.
   /// A quantity converts through `units`: the template's own units, then the built-in ones.
   static func checked(
     _ given: String, name: String, spec: Value, units: UnitRegistry = .builtIn
   ) throws(LibraryError) -> String {
     let kind = spec["kind"]?.string ?? "text"
-    guard !given.contains(where: { $0.isNewline }) else { throw .invalidArguments(name) }
+    // A line break, a control character other than a tab, or a bidirectional control could
+    // change what the written file says, or how it reads, from what was given.
+    guard
+      !given.contains(where: \.isNewline),
+      !given.unicodeScalars.contains(where: { scalar in
+        (scalar.properties.generalCategory == .control && scalar != "\t")
+          || Self.bidiControls.contains(scalar.value)
+      })
+    else { throw .invalidArguments(name) }
     switch kind {
     case "count":
       guard whole(given), let number = Double(given) else { throw .invalidArguments(name) }
@@ -50,6 +63,28 @@ enum TemplateParam {
         throw .invalidArguments(name)
       }
       return given
+    }
+  }
+
+  /// The dimensions `spec/format/units.md` names (Dimensions).
+  static let dimensions: Set = [
+    "amount", "angle", "count", "currency", "current", "dimensionless", "information", "length",
+    "level", "luminous", "mass", "temperature", "time",
+  ]
+
+  /// Whether `unit` is of one of the dimensions `declared` names: a base dimension,
+  /// `dimensionless`, or `count`, whose named counts are each their own. A declaration naming
+  /// none, or a name the format does not define, such as `volume`, is not judged here.
+  static func fits(_ unit: UnitRegistry.Unit, _ declared: Value?) -> Bool {
+    let names = declared.flatMap { $0.items?.compactMap(\.string) ?? $0.string.map { [$0] } }
+    guard let names, !names.isEmpty, names.allSatisfy(dimensions.contains) else { return true }
+    return names.contains { name in
+      switch name {
+      case "dimensionless": unit.dimension.isEmpty
+      case "count":
+        unit.dimension.count == 1 && unit.dimension.keys.first?.hasPrefix("count") == true
+      default: unit.dimension == [name: 1]
+      }
     }
   }
 
@@ -121,8 +156,12 @@ enum TemplateParam {
       return Display.number(converted)
     }
     try bounded(number, name: name, spec: spec)
-    // A unit the registry knows takes its spelling; another may be a file's own unit.
-    if let known = units.resolve(parts[1]) { return parts[0] + " " + known.id }
+    // A unit the registry knows takes its spelling, and must be of a dimension the param
+    // declares; another may be a file's own unit.
+    if let known = units.resolve(parts[1]) {
+      guard fits(known, spec["dimension"]) else { throw .invalidArguments(name) }
+      return parts[0] + " " + known.id
+    }
     let word = parts[1].unicodeScalars
     guard
       word.allSatisfy({

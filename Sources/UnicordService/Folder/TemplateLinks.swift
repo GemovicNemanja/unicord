@@ -5,6 +5,19 @@ import UnicordStore
 extension BuiltIn {
   /// How a link names this template, `<pack>/<name>` (`spec/format/template.md`, `requires`).
   var reference: String { "\(pack)/\(name)" }
+
+  /// The params a use with `values` asks that have neither a value nor a default, and may not be
+  /// left empty: a panel that names one is left out whole. A param not asked is empty, and cuts
+  /// only what it would fill (`spec/format/template.md`, Asked only when).
+  func unbound(_ values: [String: String]) throws(LibraryError) -> Set<String> {
+    let declared = frontmatter["params"]?.members ?? []
+    let asked = try askedIf(declared)
+    return Set(
+      declared.filter { param in
+        values[param.key] == nil && param.value["required"]?.bool != false
+          && asked[param.key].map { $0.holds(values) } != false
+      }.map(\.key))
+  }
 }
 
 /// What links resolve against in one use (`spec/format/template.md`, Links to other templates):
@@ -38,11 +51,9 @@ struct Links {
         let theirs = Self.newest(made: reference, in: folder),
         let values = try? other.values([:], preset: nil, today: today, requiring: false)
       else { return [] }
-      let unbound = Set(
-        (other.frontmatter["params"]?.members ?? []).filter {
-          values[$0.key] == nil && $0.value["required"]?.bool != false
-        }.map(\.key))
-      guard let settled = try? other.settled(values, unbound: unbound) else { return [] }
+      guard let unbound = try? other.unbound(values),
+        let settled = try? other.settled(values, unbound: unbound)
+      else { return [] }
       let items = try? settled.panelItems(
         tracker: theirs, values: values, naming: used, leavingOut: true
       ) { resolve($0, from: reference) }
@@ -95,15 +106,12 @@ extension FolderLibrary {
     let links = Links(
       all: all, folder: FolderLoader.load(files), used: template.reference, slug: slug,
       today: today)
-    let own: [(item: String, linked: Bool)]
-    do {
-      own = try template.panelItems(tracker: slug, values: values) {
+    // The use bound these panels before its batch and refused it if one did not bind; links
+    // name trackers here, which no value binds, so each binds as it did then.
+    let own =
+      (try? template.panelItems(tracker: slug, values: values, leavingOut: true) {
         links.resolve($0, from: template.reference)
-      }
-    } catch {
-      // The use bound these panels before its batch, so the same values bind them here.
-      throw .invalid(template.id, [error.code])
-    }
+      }) ?? []
     let items = own + links.offered()
     files.merge(adding) { _, new in new }
     var period: String?

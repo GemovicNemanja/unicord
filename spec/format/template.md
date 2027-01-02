@@ -39,6 +39,11 @@ A built-in template is named `<pack>/<name>@<version>` and a custom one `<name>@
 - **Defaults.** A default is checked as a value given on use. A `date` param's default may be `"{{today}}"` or `"{{created}}"`, the logical date of the use, so a start date asked on use starts as the day of use.
 - **Formulas.** Inside a formula a reference stands only where a literal may, or as the whole of a quoted string, `'{{<name>}}'`, of a `date`, `time` or `choice` param, whose written forms never hold a quote; it never names a `text` param. Otherwise it is `template_param_in_formula`, and the template is left out. A value given on use can therefore never add expression text. This rule, not the one above, holds for a formula that is one reference: `computed: {n: "{{n}}"}` becomes the formula of that one literal.
 - **Before use**, a string that is one reference is checked where it stands as a value of its param's kind, so a param cannot stand where its kind is not taken; and the template is checked as its defaults bind it, every optional param empty, and as each preset binds it.
+- **On use**, beyond each value's check against its param, the use is refused with `invalid_arguments` naming the param, and nothing is written, when a value would change what the file says:
+  - a value holds a line break, a control character other than a tab, or a bidirectional control;
+  - a `text` param's value would stand in an expression, anywhere [expressions.md](expressions.md) places one, or would put `{` or `}` into a text with `{…}` holes. This holds the rule of Formulas above at use, for as long as a reader sets `template_param_in_formula` aside at load;
+  - a `text` value would stand in a plain scalar it would change, with `: `, `#`, `,`, a trailing `:` or another indicator. In a double-quoted scalar it is escaped, and in a single-quoted one its quotes are doubled;
+  - the two ends of a `between`, as the values bind them, are reversed, each a number or quantities that convert.
 
 ## Switches
 

@@ -145,8 +145,11 @@ struct BuiltIn {
     return try bind(block, values: values)
   }
 
-  /// `text` with every `{{param}}` bound.
-  func bind(_ text: String, values: [String: String]) throws(LibraryError) -> String {
+  /// `text` with every `{{param}}` bound. `raw` binds text already read from YAML, such as a
+  /// label the gallery shows: each reference takes its written text as it is, never escaped.
+  func bind(_ text: String, values: [String: String], raw: Bool = false) throws(LibraryError)
+    -> String
+  {
     var result = ""
     var rest = Substring(text)
     while let open = rest.firstRange(of: "{{") {
@@ -154,39 +157,52 @@ struct BuiltIn {
       let name = String(rest[open.upperBound..<close.lowerBound])
       guard let value = values[name] else { throw .validationFailed("template_param_unknown") }
       let before = rest[..<open.lowerBound]
-      if before.hasSuffix("\""), rest[close.upperBound...].hasPrefix("\"") {
+      if raw {
+        result += before + written(name, value)
+        rest = rest[close.upperBound...]
+      } else if before.hasSuffix("\""), rest[close.upperBound...].hasPrefix("\"") {
         result += before.dropLast() + literal(name, value)
         rest = rest[rest.index(after: close.upperBound)...]
       } else {
-        // Inside a double-quoted scalar the text is escaped; anywhere else it must read as the
-        // plain text it is, or the use is refused rather than write YAML that means otherwise.
+        // Inside a double-quoted scalar the text is escaped, inside a single-quoted one its
+        // quotes doubled; anywhere else it must read as the plain text it is, or the use is
+        // refused rather than write YAML that means otherwise.
         let text = written(name, value)
         let line = (result + before).split(separator: "\n", omittingEmptySubsequences: false).last
-        guard Self.quoted(line ?? "") || Self.plain(text) else { throw .invalidArguments(name) }
-        result += before + (Self.quoted(line ?? "") ? Self.escaped(text) : text)
+        switch Self.quoting(line ?? "") {
+        case .double: result += before + Self.escaped(text)
+        case .single: result += before + text.replacing("'", with: "''")
+        case .plain:
+          guard Self.plain(text) else { throw .invalidArguments(name) }
+          result += before + text
+        }
         rest = rest[close.upperBound...]
       }
     }
     return result + rest
   }
 
-  /// Whether the end of `line` is inside a double-quoted scalar: an odd number of unescaped `"`.
-  static func quoted(_ line: Substring) -> Bool {
-    var inside = false
-    var escaping = false
-    for character in line {
-      if escaping {
-        escaping = false
-      } else if inside, character == "\\" {
-        escaping = true
-      } else if character == "\"" {
-        inside.toggle()
+  enum Quoting { case plain, single, double }
+
+  /// The scalar the end of `line` is inside: a double-quoted one, whose `\` escapes, a
+  /// single-quoted one, whose `''` is a quote, or none.
+  static func quoting(_ line: Substring) -> Quoting {
+    var inside = Quoting.plain
+    var characters = line.makeIterator()
+    while let character = characters.next() {
+      switch (inside, character) {
+      case (.double, "\\"): _ = characters.next()
+      case (.double, "\""), (.single, "'"): inside = .plain
+      case (.plain, "\""): inside = .double
+      case (.plain, "'"): inside = .single
+      default: break
       }
     }
     return inside
   }
 
-  /// Whether `text` reads as itself inside a plain or single-quoted scalar of a flow mapping.
+  /// Whether `text` reads as itself in a plain scalar of a flow mapping: no indicator, comment or
+  /// mapping that would change it.
   static func plain(_ text: String) -> Bool {
     text.allSatisfy { $0.isLetter || $0.isNumber || " ._%/+-:".contains($0) }
       && !text.contains(": ") && !text.hasSuffix(":")

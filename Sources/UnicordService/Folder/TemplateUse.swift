@@ -230,9 +230,9 @@ extension FolderLibrary {
     let all = BuiltIn.all(in: templateFolder)
     // A preset is `<template>#<preset>`: the template with the preset's values as its defaults.
     let parts = id.split(separator: "#", maxSplits: 1).map(String.init)
-    guard let found = BuiltIn.resolve(parts[0], among: all), found.of == "tracker" else {
-      throw .notFound(id)
-    }
+    guard let first = parts.first, let found = BuiltIn.resolve(first, among: all),
+      found.of == "tracker"
+    else { throw .notFound(id) }
     let preset = parts.count == 2 ? found.frontmatter.at(["presets", parts[1]]) : nil
     if parts.count == 2, preset == nil { throw .notFound(id) }
     let declared = found.frontmatter["params"]?.members ?? []
@@ -245,7 +245,7 @@ extension FolderLibrary {
       .day(containing: Instant(milliseconds: clock())).description
     let values = try found.values(params, preset: preset, today: today)
     let template = try found.settled(values)
-    try template.refuseUnsafe(values)
+    try template.refuseUnsafe(values, writingPanels: panels != .none)
     let definition = try template.definition("tracker", values: values)
     // Its own panels bind before anything is written, each link standing for a tracker, so a
     // panel that does not bind refuses the use with its own error.
@@ -260,6 +260,7 @@ extension FolderLibrary {
         unsettled.of == "collection"
       else { continue }
       let required = try unsettled.settled(values)
+      try required.refuseUnsafe(values, writingPanels: false)
       let text = try required.definition("collection", values: values)
       collections.append(
         (
@@ -375,8 +376,12 @@ extension BuiltIn {
     let tracker = settled.frontmatter["tracker"]
     let actions = (tracker?["actions"]?.items ?? []).compactMap { action -> String? in
       let value = action["value"].flatMap(Self.written) ?? ""
-      guard let label = action["label"]?.string.flatMap({ try? settled.bind($0, values: values) }),
-        let value = try? settled.bind(value, values: values)
+      // The label and value are read from YAML already, so they bind as the text they are.
+      guard
+        let label = action["label"]?.string.flatMap({
+          try? settled.bind($0, values: values, raw: true)
+        }),
+        let value = try? settled.bind(value, values: values, raw: true)
       else { return nil }
       return value.contains(where: \.isNumber) ? "\(label) · \(value)" : label
     }
