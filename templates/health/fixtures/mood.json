@@ -7,7 +7,35 @@
       "covers": "fields.md, kinds: a scale is reduced by its mean, so 4 and 2 make the day 3",
       "input": { "json": { "clock": { "now": "2026-12-17T09:00:00+01:00", "zone": "Europe/Belgrade" }, "examples": { "2026-12-16": [1, 2] } } },
       "query": { "call": "series", "tracker": "mood", "path": "value", "period": "day", "range": ["2026-12-16", "2026-12-16"] },
-      "expected": { "days": { "2026-12-16": 3 } }
+      "expected": { "days": { "2026-12-16": 3 } },
+      "variants": [
+        {
+          "name": "a-week-is-the-mean-of-its-days",
+          "examples": { "2026-12-15": [1, 2], "2026-12-16": [1] },
+          "query": { "call": "series", "tracker": "mood", "path": "value", "period": "week", "range": ["2026-12-14", "2026-12-20"] },
+          "expected": { "buckets": [{ "start": "2026-12-14", "end": "2026-12-20", "value": 3.5 }] }
+        }
+      ]
+    },
+    {
+      "name": "once-a-day-keeps-the-last",
+      "covers": "rows.md, aggregation: with Once a day the pipeline takes a day's last check-in, so 4 at 09:30 and 2 at 21:00 make the day 2, a later check-in replacing an earlier one in every number; last is the last value in day and written order (spec/engine/evaluation.md), so a line written after it wins",
+      "input": { "json": { "clock": { "now": "2026-12-17T09:00:00+01:00", "zone": "Europe/Belgrade" }, "params": { "once_a_day": true }, "examples": { "2026-12-16": [1, 2] } } },
+      "query": { "call": "series", "tracker": "mood", "path": "value", "period": "day", "range": ["2026-12-16", "2026-12-16"] },
+      "expected": { "days": { "2026-12-16": 2 } },
+      "variants": [
+        {
+          "name": "the-last-line-written",
+          "examples": { "2026-12-16": [2, 1] },
+          "expected": { "days": { "2026-12-16": 4 } }
+        },
+        {
+          "name": "a-week-is-the-mean-of-each-days-last",
+          "examples": { "2026-12-15": [1, 2], "2026-12-16": [1] },
+          "query": { "call": "series", "tracker": "mood", "path": "value", "period": "week", "range": ["2026-12-14", "2026-12-20"] },
+          "expected": { "buckets": [{ "start": "2026-12-14", "end": "2026-12-20", "value": 3 }] }
+        }
+      ]
     }
   ]
 }

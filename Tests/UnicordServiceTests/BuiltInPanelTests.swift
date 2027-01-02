@@ -16,7 +16,7 @@ import UnicordFormat
 
   /// Each query panel's groups over the examples: the group, its size and its columns' values.
   static let tables: [String: [Int: String]] = [
-    "health/mood": [2: "2 1 1; 4 1 1", 3: "walk 1 4,1; work 1 2,1"],
+    "health/mood": [3: "outdoors 1 4,1; work 1 2,1", 4: "3 1 3"],
     "body/symptoms": [2: "headache 2 1,4.5,6; pain 1 1,4,4"],
     "habits/daily-habit": [4: "1 1 1; 2 1 0; 3 1 1"],
   ]

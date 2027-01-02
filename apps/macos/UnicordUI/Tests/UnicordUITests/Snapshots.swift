@@ -485,6 +485,16 @@ import UnicordService
     }
   }
 
+  @Test func templatesMood() async throws {
+    try await drawBuiltIn("templates-mood") { model in
+      model.open(named: "health/mood")
+      model.toggleMore()
+      model.toggle("name_feeling")
+      #expect(
+        model.sheet?.template.asked(model.sheet?.values ?? [:]).contains("feeling_words") == true)
+    }
+  }
+
   @Test func templatesHabitPreset() async throws {
     try await drawBuiltIn("templates-meditation") { model in
       model.togglePack("habits")

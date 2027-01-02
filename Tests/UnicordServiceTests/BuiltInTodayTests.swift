@@ -27,7 +27,9 @@ import UnicordStore
       template: "health/weight", params: ["body_fat": "true", "measurements": "true"],
       daysBack: [1, 0]),
     Use(template: "health/exercise", params: [:], daysBack: [1, 0]),
-    Use(template: "health/mood", params: [:], daysBack: [0, 0]),
+    Use(
+      template: "health/mood", params: ["name_feeling": "true", "energy": "true"],
+      daysBack: [0, 0]),
     Use(
       template: "health/medication", params: ["medicine": "First medicine"], daysBack: [0, 0, 1]),
     Use(template: "health/caffeine-and-alcohol", params: [:], daysBack: [0, 0]),

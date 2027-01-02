@@ -7,6 +7,7 @@
 # never outlives what it excuses. Add a line in the pull request that needs it, and say why.
 kcal spec/format/units.json the unit registry lists the kilocalorie with its factor, as PLAN.md §4.1 allows only here
 medication apps/macos/UnicordUI/Tests/UnicordUITests/Snapshots.swift the busy menu image uses the built-in template by its id, as the canvas draws its sensitive row
+mood apps/macos/UnicordUI/Tests/UnicordUITests/Snapshots.swift the templates window image opens the built-in template by its id, as its board draws it
 exercise apps/macos/UnicordUI/Tests/UnicordUITests/DashboardSnapshots.swift the dashboard images use each built-in template by its id, with entries written in its own lines
 mood apps/macos/UnicordUI/Tests/UnicordUITests/DashboardSnapshots.swift the dashboard images use each built-in template by its id, with entries written in its own lines
 medication apps/macos/UnicordUI/Tests/UnicordUITests/DashboardSnapshots.swift the dashboard images use each built-in template by its id, with entries written in its own lines
