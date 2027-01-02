@@ -516,9 +516,13 @@ import UnicordService
 
   @Test func thePreviewerComputesATemplateInAFolderItRemoves() async throws {
     let day = Snapshots.busyDay
+    let scratch = FileManager.default.temporaryDirectory.appending(
+      path: "unicord-ui-\(UUID())", directoryHint: .isDirectory)
+    try FileManager.default.createDirectory(at: scratch, withIntermediateDirectories: true)
+    defer { try? FileManager.default.removeItem(at: scratch) }
     let previewer = TemplatePreviewer(
       templates: Snapshots.builtIn, zone: TimeZone(identifier: "Europe/Belgrade") ?? .gmt,
-      now: { day })
+      now: { day }, scratch: scratch)
     let request = PreviewRequest(
       template: "health/water", params: [:], lines: ["07:48 500 mL"], days: 7,
       dashboard: "My trackers", week: true)
@@ -527,9 +531,7 @@ import UnicordService
     #expect(preview.week == [1000, 2000, nil, 1500, 2000, nil, 1500])
     #expect(preview.dashboards.map(\.title) == ["My trackers"])
     #expect(preview.dashboards.first?.panels.isEmpty == false)
-    let left = try FileManager.default.contentsOfDirectory(
-      atPath: FileManager.default.temporaryDirectory.path)
-    #expect(!left.contains { $0.hasPrefix("unicord-preview-") })
+    #expect(try FileManager.default.contentsOfDirectory(atPath: scratch.path).isEmpty)
     let refused = PreviewRequest(template: "missing/none", params: [:], lines: [], days: 1)
     #expect(await previewer.preview(refused) == nil)
   }
