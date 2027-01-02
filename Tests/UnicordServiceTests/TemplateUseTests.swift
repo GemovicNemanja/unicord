@@ -135,7 +135,7 @@ import UnicordStore
         ["name": "Read", "schedule": "true", "days_per_week": "8"], "days_per_week"
       ),
       (builtIn, "health/exercise@4", ["weekly_goal": "long"], "weekly_goal"),
-      (builtIn, "health/caffeine-and-alcohol@5", ["alcohol_limit": "1.5"], "alcohol_limit"),
+      (builtIn, "health/caffeine-and-alcohol@6", ["alcohol_limit": "1.5"], "alcohol_limit"),
       (builtIn, "habits/quit-or-cut-down@5", [:], "what"),
       (builtIn, "health/weight@5", ["unit": "stone"], "unit"),
       (builtIn, "health/medication@5", [:], "medicine"),

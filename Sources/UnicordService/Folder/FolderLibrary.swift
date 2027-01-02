@@ -422,7 +422,8 @@ extension FolderLibrary {
     // A streak of intervals has no words in the menu, so it is left out.
     let streak = formulas.streak().flatMap { $0.interval ? nil : $0 }
     let standings = TodayNumbers.goals(
-      rules: rules, readings: tracker.readings, today: day, settings: tracker.judgement)
+      rules: rules, readings: tracker.readings, today: day, settings: tracker.judgement,
+      boundary: formulas.boundary, now: formulas.now)
     var goals = standings.map { standing in
       GoalToday(
         name: standing.name, label: Display.goal(standing, rules), fraction: standing.fraction,
