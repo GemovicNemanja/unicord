@@ -32,6 +32,13 @@ import UnicordStore
       template: "health/medication", params: ["medicine": "First medicine"], daysBack: [0, 0, 1]),
     Use(template: "health/caffeine-and-alcohol", params: [:], daysBack: [0, 0]),
     Use(
+      template: "health/food",
+      params: [
+        "track": "both", "calorie_goal": "2000", "protein_goal": "90", "meal": "true",
+        "carbs_fat": "true", "fibre": "true",
+      ],
+      daysBack: [0, 0, 1]),
+    Use(
       template: "health/steps", params: ["distance": "true", "active_minutes": "true"],
       daysBack: [0, 0]),
     Use(
