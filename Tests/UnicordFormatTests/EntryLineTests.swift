@@ -220,21 +220,69 @@ struct EntryBlockEditTests {
     #expect(editing("- 21:00.. ^a\n  ```json\n  {}\n  ```\n") == nil)
   }
 
-  @Test func theReaderEndsABlockAtItsOwnIndentOrTheNextHeading() {
-    func ids(_ body: String) -> [String?] {
-      let bytes = Array((Self.head + body).utf8)
-      let range = "---\nx: 1\n---\n".utf8.count..<bytes.count
-      return LogBody.parse(bytes, file: "log.md", body: range).days.flatMap(\.entries).map {
-        try? $0.result.get().id
-      }
-    }
-    let a = "01m9w80x1gc32nj3vjxvs95yam"
-    let b = "01m9w80x1gc32nj3vjxvs95yan"
-    #expect(
-      ids("- 21:00 ^\(a)\n  ```yaml\n  text: |\n    ```\n  ```\n- 22:00 ^\(b)\n") == [a, b])
-    #expect(
-      ids("- 21:00 ^\(a)\n  ```yaml\n  text: open\n## 2026-12-15 Tue\n- 09:00 ^\(b)\n")
-        == [a, b])
+  func read(_ body: String) -> LogBody {
+    let bytes = Array((Self.head + body).utf8)
+    return LogBody.parse(bytes, file: "log.md", body: "---\nx: 1\n---\n".utf8.count..<bytes.count)
+  }
+
+  func ids(_ body: String) -> [String?] {
+    read(body).days.flatMap(\.entries).map { try? $0.result.get().id }
+  }
+
+  static let a = "01m9w80x1gc32nj3vjxvs95yam"
+  static let b = "01m9w80x1gc32nj3vjxvs95yan"
+
+  @Test func theReaderEndsABlockAtItsOwnFence() {
+    let (a, b) = (Self.a, Self.b)
+    #expect(ids("- 21:00 ^\(a)\n  ```yaml\n  text: |\n    ```\n  ```\n- 22:00 ^\(b)\n") == [a, b])
+    // A `## ` line that is no date heading, before the closing fence, is the block's content.
+    let heading = "- 21:00 ^\(a)\n  ```yaml\n  text: |\n## notes\n    ## more\n  ```\n"
+    #expect(ids(heading + "- 22:00 ^\(b)\n") == [a, b])
+    #expect(read(heading).days.map(\.date) == ["2026-12-14"])
+    // Opened with four backticks, it closes only at four or more.
+    #expect(ids("- 21:00 ^\(a)\n  ````yaml\n  ```\n  ````\n- 22:00 ^\(b)\n") == [a, b])
+  }
+
+  @Test(arguments: [
+    // A closing fence at another indent closes nothing, so it runs to the end of the file.
+    "- 21:00 ^01m9w80x1gc32nj3vjxvs95yam\n  ```yaml\n  text: x\n```\n- 22:00 ^b\n",
+    // It runs to the end of the file.
+    "- 21:00 ^01m9w80x1gc32nj3vjxvs95yam\n  ```yaml\n  text: open\n",
+  ])
+  func aBlockThatNeverClosesLeavesItsEntryOutAndSaysSo(body: String) throws {
+    let log = read(body)
+    let entries = log.days.flatMap(\.entries)
+    #expect(entries.count == 1)
+    #expect(throws: EntryLineError.self) { try entries[0].result.get() }
+    #expect(log.diagnostics.map(\.code) == [.entryInvalid])
+    #expect(log.diagnostics.first?.line == 6)
+  }
+
+  @Test func aBlockThatNeverClosesEndsAtTheNextDateHeading() {
+    let body =
+      "- 21:00 ^\(Self.a)\n  ```yaml\n  text: open\n## 2026-12-15 Tue\n- 09:00 ^\(Self.b)\n"
+    #expect(ids(body) == [nil, Self.b])
+    #expect(read(body).diagnostics.map(\.code) == [.entryInvalid])
+  }
+
+  @Test func aNewEntryNeverLandsInsideABlock() throws {
+    // A block with a blank line inside, a fence at column 0 and lines that read like entries and
+    // headings.
+    let block = "```yaml\n- 23:00 looks like one\n\n## notes\n```\n"
+    let body = "- 21:00 ^\(Self.a)\n" + block
+    let bytes = Array((Self.head + body).utf8)
+    let range = "---\nx: 1\n---\n".utf8.count..<bytes.count
+    let entry = try EntryLine.parse("22:00 ^\(Self.b)")
+    let inserted = LogBody.inserting(
+      entry, date: "2026-12-14", weekday: "Mon", rollover: 4 * 3600, to: bytes, body: range)
+    #expect(String(decoding: inserted, as: UTF8.self) == Self.head + body + "- 22:00 ^\(Self.b)\n")
+    let early = try EntryLine.parse("20:00 ^\(Self.b)")
+    let before = LogBody.inserting(
+      early, date: "2026-12-14", weekday: "Mon", rollover: 4 * 3600, to: bytes, body: range)
+    #expect(String(decoding: before, as: UTF8.self) == Self.head + "- 20:00 ^\(Self.b)\n" + body)
+    let appended = LogBody.appending(
+      "22:00", date: "2026-12-14", weekday: "Mon", to: bytes, body: range)
+    #expect(String(decoding: appended, as: UTF8.self) == Self.head + body + "- 22:00\n")
   }
 
   @Test(arguments: [

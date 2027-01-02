@@ -28,9 +28,11 @@ final class TestClock: Sendable {
     ).milliseconds
   }
 
-  func library(_ folders: Folders, _ clock: TestClock) throws -> FolderLibrary {
+  func library(_ folders: Folders, _ clock: TestClock, zone: String = "Europe/Belgrade") throws
+    -> FolderLibrary
+  {
     try FolderLibrary(
-      data: folders.data, local: folders.local, templates: nil, zone: "Europe/Belgrade",
+      data: folders.data, local: folders.local, templates: nil, zone: zone,
       clock: { clock.read() }, random: Seeded(), watch: FolderWatch.Source.manual().source)
   }
 

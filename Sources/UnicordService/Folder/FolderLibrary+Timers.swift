@@ -34,10 +34,7 @@ extension TrackerFile {
 /// Why a start or a stop wrote nothing, in the words `validationFailed` carries.
 enum StopRefusal {
   static let gone = "the running session is no longer in its log"
-  static let block = "the running session's row block never closes, so it is not moved"
-  static let running = "a timer of this tracker is already running in this log"
-  static let duration =
-    "the running session has a dur= of its own, which its two ends would contradict, so it is not stopped"
+  static let running = "a timer of this tracker is already running on this Mac"
 }
 
 extension FolderLibrary {
@@ -61,7 +58,8 @@ extension FolderLibrary {
   /// later logical day is filed under the stop's day with its id, every token, its block and a
   /// dated start: the new place first, then the old line removed, unless it changed since it was
   /// moved. A line without an id moves only within its own log, where one replace leaves no
-  /// duplicate; across logs no id would settle one, so it stops where it is and says so.
+  /// duplicate; across logs no id would settle one, so it stops where it is and says so, as a line
+  /// whose fence is not its row block does, since moving the line would leave the fence behind.
   func stop(
     _ session: OpenSession, of tracker: TrackerFile, view: FolderView, device: String, now: Int
   ) throws(LibraryError) -> LoggedEntry {
@@ -74,28 +72,38 @@ extension FolderLibrary {
       let ended = Self.end(now, after: found.started)
       // The stop's day, in the clock of the log the session sits in, chooses where it is filed.
       let stopDay = found.boundary.day(containing: Instant(milliseconds: ended))
+      let moves = byEnd && stopDay > found.day
+      let id = found.entry.id
+      // Without an id only a move within its own log is made, so a log it cannot find is no
+      // reason to refuse the stop.
       let target =
-        byEnd && stopDay > found.day
-        ? try self.log(
-          for: stopDay, of: tracker, trackerID: trackerID, device: device, write: write)
-        : nil
-      guard let target, let current, found.entry.id != nil || target.path == session.path else {
+        !moves
+        ? nil
+        : id != nil
+          ? try self.log(
+            for: stopDay, of: tracker, trackerID: trackerID, device: device, write: write)
+          : try? self.log(
+            for: stopDay, of: tracker, trackerID: trackerID, device: device, write: write)
+      let moving = current.flatMap {
+        target == nil
+          ? nil : LogBody.editing(entryAt: found.number, to: nil, in: $0, body: found.body)
+      }
+      guard let target, let moving, id != nil || target.path == session.path else {
         var text = ""
         try write.replace(session.path) { (bytes) throws(StoreError) -> [UInt8] in
           let here = try Self.locate(session, in: bytes, trackerID: trackerID, rollover: rollover)
           text = try self.stopped(here, ended: ended, now: now, under: here.day, tracker, view).text
-          // A rewrite leaves the row block as it is, so one that never closes stops in place.
+          // A rewrite leaves whatever is under the line as it is.
           guard let bytes,
             let next = LogBody.editing(entryAt: here.number, to: text, in: bytes, body: here.body)
           else { throw .invalid(session.path, [StopRefusal.gone]) }
           return next.bytes
         }
-        let kept = target == nil ? [] : [Self.diagnostic(EntryProblem("entry_id_missing"))]
+        // Filed by its end on a later day, it stayed on its start day: the stop says why.
+        let why = target != nil && moving == nil ? "block_orphan" : "entry_id_missing"
+        let kept = moves ? [Self.diagnostic(EntryProblem(why))] : []
         return self.logged(text, tracker: tracker, day: found.day, warnings: kept)
       }
-      guard
-        let moving = LogBody.editing(entryAt: found.number, to: nil, in: current, body: found.body)
-      else { throw .invalid(session.path, [StopRefusal.block]) }
       var text = ""
       try write.replace(target.path) { (bytes) throws(StoreError) -> [UInt8] in
         var bytes = bytes.flatMap { $0.isEmpty ? nil : $0 } ?? target.fresh
@@ -109,7 +117,7 @@ extension FolderLibrary {
           guard
             let removed = LogBody.editing(
               entryAt: source.number, to: nil, in: bytes, body: source.body)
-          else { throw .invalid(session.path, [StopRefusal.block]) }
+          else { throw .invalid(session.path, [StopRefusal.gone]) }
           (bytes, block) = removed
           header.body = FileReader.read(bytes, file: target.path).body ?? bytes.count..<bytes.count
         }
@@ -159,7 +167,7 @@ extension FolderLibrary {
         guard case .success(let line) = entry.result,
           session.id.map({ line.id == $0 })
             ?? (entry.line == session.line && line == session.entry),
-          case .span(let start?, nil) = line.when,
+          case .span(let start?, nil) = line.when, runs(line),
           let started = instant(start, under: date, header.boundary)
         else { continue }
         guard lines.indices.contains(entry.line - 1) else {
@@ -192,10 +200,11 @@ extension FolderLibrary {
       }
       return []
     } catch .invalid(_, [StopRefusal.gone]) {
-      // Gone as a running session: a duplicate only while its id is still in the log.
-      let id = moved.entry.id.map { Array(("^" + $0).utf8) } ?? []
+      // Gone as a running session: a duplicate only while an entry of the log has its id.
       let bytes = (try? write.read(session.path)).flatMap { $0 } ?? []
-      let held = !id.isEmpty && bytes.indices.contains { bytes[$0...].starts(with: id) }
+      let body = FileReader.read(bytes, file: session.path).body ?? bytes.count..<bytes.count
+      let held = LogBody.parse(bytes, file: session.path, body: body).days.flatMap(\.entries)
+        .contains { moved.entry.id != nil && (try? $0.result.get().id) == moved.entry.id }
       return held ? [duplicate] : []
     } catch .invalid(_, let codes) {
       // Changed by hand since it was moved, or a log the write refuses: each problem is told
@@ -221,10 +230,15 @@ extension FolderLibrary {
 
   /// Whether an entry is a session still running.
   static func runs(_ entry: LogBody.Entry) -> Bool {
-    guard case .success(let line) = entry.result, case .span(_?, nil) = line.when else {
-      return false
-    }
-    return true
+    guard case .success(let line) = entry.result else { return false }
+    return runs(line)
+  }
+
+  /// Whether a line is a session still running: a start and no end, and no `dur=`, which gives
+  /// the length of a session with one end (`entries.md`, Time), so one is finished.
+  static func runs(_ line: EntryLine) -> Bool {
+    guard case .span(_?, nil) = line.when else { return false }
+    return line.field("dur") == nil
   }
 
   /// The instant a stamp written under the heading of `day` names (`entries.md`, Time): a dated
@@ -302,20 +316,17 @@ extension FolderLibrary {
   /// `boundary` sets, with the line it reads as: only its time, now with the end, an open last
   /// pause, `updated=` and `ed=` change (`edits.md`: a managed write never reformats a line), and
   /// its start stays as written while it stays under its heading. It binds only to check it,
-  /// refused for an error the running line did not have, so a line with a problem still stops;
-  /// a `dur=` of its own is refused, since both ends would contradict it.
+  /// refused for an error the running line did not have, so a line with a problem still stops.
   func stopped(
     _ session: Located, ended: Int, now: Int, under day: Day, _ tracker: TrackerFile,
     _ view: FolderView
   ) throws(StoreError) -> (text: String, line: EntryLine) {
     let line = session.entry
-    guard line.field("dur") == nil else { throw .invalid(session.path, [StopRefusal.duration]) }
     let start =
       day == session.day
       ? nil : Self.stamp(session.started, under: day, session.boundary, device: zone)
     let end = Self.stamp(ended, under: day, session.boundary, device: zone)
-    let wall = session.boundary.zone.wallClock(at: Instant(milliseconds: ended)).time.seconds
-    let pauseEnd = EntryLine.Stamp(hour: wall / 3600, minute: wall / 60 % 60, second: wall % 60)
+    let pauseEnd = Self.pauseEnd(line, ended: ended, session.boundary)
     let previous = line.field("updated").flatMap(Self.milliseconds) ?? 0
     let minted = line.id.flatMap(ULID.milliseconds(of:)) ?? 0
     let updated = Self.utc(max(now, previous + 1, minted + 1))
@@ -326,7 +337,7 @@ extension FolderLibrary {
     let stopped: EntryLine
     do {
       text = try Self.restamped(
-        session.text, start: start?.text, end: end.text, pauseEnd: pauseEnd.text,
+        session.text, start: start?.text, end: end.text, pauseEnd: pauseEnd,
         updated: updated, editor: editor)
       stopped = try EntryLine.parse(text)
     } catch {
@@ -398,7 +409,8 @@ extension FolderLibrary {
   /// `boundary` sets (`entries.md`, Time): its time of day, its seconds only when not zero; with
   /// the offset of the `device` zone's clock when that offset is not the log zone's, as while
   /// travelling, or the zone's offset when the zone shows that time twice; and with its date when
-  /// the clock alone would name another instant under the heading.
+  /// it falls outside the day's window or the clock alone would name another instant under the
+  /// heading, so the engine and the spec read it alike.
   static func stamp(_ at: Int, under day: Day, _ boundary: DayBoundary, device: Zone)
     -> EntryLine.Stamp
   {
@@ -417,8 +429,28 @@ extension FolderLibrary {
       let size = abs(offset)
       stamp.offset = (offset < 0 ? "-" : "+") + Digits.clock(size - size % 60)
     }
-    if instant(stamp, under: day, boundary) != whole { stamp.date = wall.day.description }
+    let window = boundary.window(of: day)
+    if moment < window.start || moment >= window.end
+      || instant(stamp, under: day, boundary) != whole
+    {
+      stamp.date = wall.day.description
+    }
     return stamp
+  }
+
+  /// The clock an open last pause of `line` ends at, the stop's in the log's zone, never before
+  /// the pause's start: a pause started after a stop written to the minute ends where it started.
+  static func pauseEnd(_ line: EntryLine, ended: Int, _ boundary: DayBoundary) -> String {
+    let wall = boundary.zone.wallClock(at: Instant(milliseconds: ended))
+    let seconds = wall.time.seconds
+    let end = EntryLine.Stamp(hour: seconds / 3600, minute: seconds / 60 % 60, second: seconds % 60)
+    guard let pause = line.field("pause"), pause.hasSuffix(".."),
+      let last = pause.split(separator: ",").last, let clock = ClockTime(String(last.dropLast(2)))
+    else { return end.text }
+    // The start is its clock nearest the stop: later on the stop's date by under 12 hours, it
+    // comes after the stop.
+    let later = boundary.zone.resolve(wall.day, clock).settled.milliseconds - ended
+    return later > 0 && later < 43_200_000 ? String(last.dropLast(2)) : end.text
   }
 
   /// An instant as `updated=` writes it: UTC with milliseconds, `2026-12-16T14:02:11.513Z`.

@@ -387,7 +387,7 @@ extension FolderLibrary {
         tracker.lines.append((line.id, rank, path, entry.line, reading))
         // A timer started this very second has no span yet, and runs all the same; so does one
         // written by hand without an id, which is read and counted at once (`entries.md`, Ids).
-        if case .span(let start?, nil) = line.when,
+        if case .span(let start?, nil) = line.when, Self.runs(line),
           let started = Self.instant(start, under: date, boundary)
         {
           tracker.open.append(

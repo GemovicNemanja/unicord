@@ -16,11 +16,11 @@ import UnicordStore
   /// A library over `folders` with a session tracker `focus`, this device minted by one entry
   /// logged, and `log` its own log of December written as `body` under a header with `header`.
   func setUp(
-    _ folders: Folders, _ clock: TestClock, keys: String = "",
+    _ folders: Folders, _ clock: TestClock, zone: String = "Europe/Belgrade", keys: String = "",
     header: String = "rollover: \"04:00\"\n", tz: String = "Europe/Belgrade",
     period: String = "2026-12", body: String, lineEnd: String = "\n"
   ) async throws -> (library: FolderLibrary, path: String, device: String) {
-    let library = try timers.library(folders, clock)
+    let library = try timers.library(folders, clock, zone: zone)
     try timers.tracker(folders, "focus", keys)
     let logged = try await library.log(tracker: "focus", line: "01:00..01:30")
     let device = try timers.device(folders)
@@ -284,7 +284,7 @@ import UnicordStore
     #expect(!december.contains(Self.id) && !december.contains("```"))
   }
 
-  @Test func aBlockThatNeverClosesIsNotMoved() async throws {
+  @Test func aBlockThatNeverClosesLeavesItsSessionOut() async throws {
     let folders = try Folders()
     defer { folders.remove() }
     let clock = TestClock(SessionTimerTests.at("2026-12-31", 23, 0))
@@ -298,14 +298,14 @@ import UnicordStore
           text: open
 
         """)
-    let before = try folders.text(path)
-    let (session, tracker, view) = try session(library, at: clock.read())
-    #expect(throws: LibraryError.validationFailed("\(path): \(StopRefusal.block)")) {
-      try library.stop(
-        session, of: tracker, view: view, device: try timers.device(folders),
-        now: SessionTimerTests.at("2027-01-01", 7, 0))
+    // It is `entry_invalid` (`entries.md`, Rows), shown, and no timer runs to stop.
+    #expect(try await timers.focus(library).running == nil)
+    let problems = library.read(now: clock.read()).problems.filter { $0.path == path }
+    #expect(problems.map(\.code) == ["entry_invalid"])
+    clock.set(SessionTimerTests.at("2027-01-01", 7, 0))
+    await #expect(throws: LibraryError.notFound("stop")) {
+      try await library.perform(action: "stop", tracker: "focus")
     }
-    #expect(try folders.text(path) == before)
   }
 
   @Test func aSessionGoneSinceItWasReadIsNotStopped() async throws {
@@ -409,12 +409,41 @@ import UnicordStore
       }.map(\.code)
     }
     #expect(try removing(original.replacing(body, with: "## 2026-12-20 Sun\n\n")).isEmpty)
+    // A link to it is no entry of its.
+    #expect(
+      try removing(
+        original.replacing(
+          body, with: "## 2026-12-20 Sun\n\n- 10:00 // see [[focus#^\(Self.id)]]\n")
+      ).isEmpty)
     #expect(
       try removing(original.replacing("09:00.. ^", with: "09:00..09:30 ^"))
         == ["entry_duplicate_id"])
     #expect(
       try removing(original.replacing("tz: Europe/Belgrade", with: "tz: Nowhere/Else"))
         == ["entry_duplicate_id", "log_header_invalid"])
+  }
+
+  @Test func aStopsEndIsStampedWhileTravellingAndInTheRepeatedHour() async throws {
+    let folders = try Folders()
+    defer { folders.remove() }
+    let clock = TestClock(SessionTimerTests.at("2026-12-20", 9, 0))
+    let (library, _, _) = try await setUp(
+      folders, clock, zone: "America/New_York",
+      body: "## 2026-12-20 Sun\n\n- 09:00.. ^\(Self.id)\n")
+    clock.set(SessionTimerTests.at("2026-12-20", 10, 0))
+    let stopped = try await library.perform(action: "stop", tracker: "focus")
+    #expect(stopped.line.hasPrefix("09:00..04:00-05:00 updated="))
+    // The clocks go back at 03:00 on 2026-10-25: the second 02:30 is written with its offset.
+    let autumn = try Folders()
+    defer { autumn.remove() }
+    // The first 02:30, in summer time, is 00:30 UTC; the second an hour later.
+    let first = SessionTimerTests.at("2026-10-25", 1, 30)
+    let october = TestClock(SessionTimerTests.at("2026-10-24", 22, 0))
+    let (again, _, _) = try await setUp(
+      autumn, october, period: "2026-10", body: "## 2026-10-24 Sat\n\n- 23:00.. ^\(Self.id)\n")
+    october.set(first + 3_600_000)
+    let late = try await again.perform(action: "stop", tracker: "focus")
+    #expect(late.line.hasPrefix("23:00..02:30+01:00 updated="))
   }
 
   @Test func stampsAndInstantsReadEveryForm() throws {

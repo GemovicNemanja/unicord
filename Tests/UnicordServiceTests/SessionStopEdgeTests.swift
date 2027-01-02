@@ -45,55 +45,50 @@ import UnicordStore
     #expect(left.components(separatedBy: Self.id).count == (target == path ? 2 : 1))
   }
 
-  @Test(arguments: [("2026-12-20", "2026-12-21"), ("2026-12-30", "2027-01-01")])
-  func aBlockThatNeverClosesTakesNeitherTheNextHeadingNorItsEntries(day: String, stop: String)
-    async throws
-  {
+  /// A fence of another kind under the line, which is not its row block (`entries.md`, Rows).
+  static let foreign = "  ```json\n  {}\n  ```\n"
+
+  @Test func aLineOverAFenceOfAnotherKindStopsInPlace() async throws {
     let folders = try Folders()
     defer { folders.remove() }
-    let clock = TestClock(SessionTimerTests.at(day, 22, 0))
-    let weekday = day == "2026-12-20" ? "Sun" : "Wed"
+    let clock = TestClock(SessionTimerTests.at("2026-12-31", 22, 0))
     let (library, path, device) = try await stops.setUp(
       folders, clock, keys: "day: {attribute_to: end}\n",
-      body: """
-        ## \(day) \(weekday)
-
-        - 21:00.. ^\(Self.id)
-          ```yaml
-          text: open
-
-        ## 2026-12-31 Thu
-
-        - 09:00 ^\(Self.other)
-          ```yaml
-          text: b
-          ```
-
-        """)
+      body: "## 2026-12-31 Thu\n\n- 21:00.. ^\(Self.id)\n" + Self.foreign)
     let before = try folders.text(path)
-    clock.set(SessionTimerTests.at(stop, 7, 0))
-    await #expect(throws: LibraryError.validationFailed("\(path): \(StopRefusal.block)")) {
-      try await library.perform(action: "stop", tracker: "focus")
-    }
-    #expect(try folders.text(path) == before)
+    // On its own day the line is rewritten and the fence left as it is.
+    clock.set(SessionTimerTests.at("2026-12-31", 23, 0))
+    let today = try await library.perform(action: "stop", tracker: "focus")
+    #expect(today.warnings.isEmpty)
+    #expect(
+      try folders.text(path) == before.replacing("- 21:00.. ^\(Self.id)", with: "- \(today.line)"))
+    // On a later day moving the line would leave the fence behind: it stays on its start day.
+    try Data(before.utf8).write(to: folders.data.appending(path: path))
+    clock.set(SessionTimerTests.at("2027-01-01", 7, 0))
+    let later = try await library.perform(action: "stop", tracker: "focus")
+    #expect(later.day == "2026-12-31" && later.warnings.map(\.code) == ["block_orphan"])
+    #expect(later.line.hasPrefix("21:00..2027-01-01T07:00 "))
+    #expect(try folders.text(path).hasSuffix("- \(later.line)\n" + Self.foreign))
     #expect(
       !FileManager.default.fileExists(
         atPath: folders.data.appending(path: "trackers/focus/2027-01.\(device).md").path))
   }
 
-  @Test func aBlockThatNeverClosesStopsInPlace() async throws {
+  @Test func aLineWithoutAnIdWhoseTargetLogIsRefusedStopsInPlace() async throws {
     let folders = try Folders()
     defer { folders.remove() }
-    let clock = TestClock(SessionTimerTests.at("2026-12-20", 9, 0))
-    let body = "## 2026-12-20 Sun\n\n- 09:00.. ^\(Self.id)\n  ```yaml\n  text: open\n"
-    let (library, path, _) = try await stops.setUp(folders, clock, body: body)
-    let before = try folders.text(path)
-    clock.set(SessionTimerTests.at("2026-12-20", 10, 0))
-    let stopped = try await library.perform(action: "stop", tracker: "focus")
-    #expect(stopped.line == "09:00..10:00 updated=2026-12-20T09:00:00.000Z ^\(Self.id)")
-    #expect(
-      try folders.text(path) == before.replacing("- 09:00.. ^\(Self.id)", with: "- \(stopped.line)")
-    )
+    let clock = TestClock(SessionTimerTests.at("2026-12-31", 22, 0))
+    let (library, path, device) = try await stops.setUp(
+      folders, clock, keys: "day: {attribute_to: end}\n",
+      body: "## 2026-12-31 Thu\n\n- 21:00.. #late\n")
+    var (session, tracker, view) = try stops.session(library, at: clock.read())
+    let january = "trackers/focus/2027-01.\(device).md"
+    tracker.logs.append(LogFile(path: january, device: device, period: "2027-01", writable: false))
+    let stopped = try library.stop(
+      session, of: tracker, view: view, device: device,
+      now: SessionTimerTests.at("2027-01-01", 7, 0))
+    #expect(stopped.day == "2026-12-31" && stopped.warnings.map(\.code) == ["entry_id_missing"])
+    #expect(try folders.text(path).hasSuffix("- \(stopped.line)\n"))
   }
 
   @Test func anInPlaceStopKeepsTheLineEndsOfACRLFLog() async throws {
@@ -111,7 +106,7 @@ import UnicordStore
     #expect(!after.replacing("\r\n", with: "").contains("\n"))
   }
 
-  @Test func aStopEndsAnOpenPauseAndRefusesADurationOfItsOwn() async throws {
+  @Test func aStopEndsAnOpenPauseNeverBeforeItsStart() async throws {
     let folders = try Folders()
     defer { folders.remove() }
     let clock = TestClock(SessionTimerTests.at("2026-12-20", 9, 0))
@@ -121,13 +116,35 @@ import UnicordStore
     clock.set(SessionTimerTests.at("2026-12-20", 10, 0))
     let stopped = try await library.perform(action: "stop", tracker: "focus")
     #expect(stopped.line.hasPrefix("09:00..10:00 pause=09:10..09:20,09:41..10:00 updated="))
-    // A dur= beside both ends would contradict them.
-    let text = try folders.text(path).replacing(stopped.line, with: "09:00.. dur=1h ^\(Self.id)")
+    // A pause started inside the stop's minute, after the end written to the minute.
+    let text = try folders.text(path).replacing(
+      stopped.line, with: "09:00.. pause=10:00:30.. ^\(Self.id)")
     try Data(text.utf8).write(to: folders.data.appending(path: path))
-    await #expect(throws: LibraryError.validationFailed("\(path): \(StopRefusal.duration)")) {
-      try await library.perform(action: "stop", tracker: "focus")
-    }
-    #expect(try folders.text(path) == text)
+    clock.set(SessionTimerTests.at("2026-12-20", 10, 0, 50))
+    let clamped = try await library.perform(action: "stop", tracker: "focus")
+    #expect(clamped.line.hasPrefix("09:00..10:00 pause=10:00:30..10:00:30 updated="))
+    // A pause across midnight is not clamped.
+    let boundary = DayBoundary(
+      zone: try #require(Zone(identifier: "Europe/Belgrade")),
+      rollover: try #require(ClockTime("04:00")))
+    let night = try EntryLine.parse("22:00.. pause=23:50..")
+    #expect(
+      FolderLibrary.pauseEnd(night, ended: SessionTimerTests.at("2026-12-21", 0, 10), boundary)
+        == "00:10")
+  }
+
+  @Test func aSessionWithADurationOfItsOwnIsFinished() async throws {
+    let folders = try Folders()
+    defer { folders.remove() }
+    let clock = TestClock(SessionTimerTests.at("2026-12-20", 9, 0))
+    let (library, _, _) = try await stops.setUp(
+      folders, clock, body: "## 2026-12-20 Sun\n\n- 09:00.. dur=1h ^\(Self.id)\n")
+    // `dur=` gives the length of a session with one end (`entries.md`, Time): nothing runs.
+    #expect(try await timers.focus(library).running == nil)
+    #expect(try await timers.focus(library).actions.map(\.timer) == [.start])
+    clock.set(SessionTimerTests.at("2026-12-20", 11, 0))
+    let started = try await library.perform(action: "start", tracker: "focus")
+    #expect(started.line.hasPrefix("11:00.. ^"))
   }
 
   @Test func aStopIsRefusedForAnErrorTheRunningLineDidNotHave() async throws {
@@ -156,7 +173,8 @@ import UnicordStore
     let (library, path, _) = try await stops.setUp(
       folders, clock, tz: "America/New_York", body: "## 2026-12-20 Sun\n")
     let started = try await library.perform(action: "start", tracker: "focus")
-    #expect(started.line.hasPrefix("09:00+01:00.. ^"))
+    // 08:00 UTC comes before 04:00 in New York, the log's day start, so it takes its date too.
+    #expect(started.line.hasPrefix("2026-12-20T09:00+01:00.. ^"))
     #expect(try folders.text(path).contains("- \(started.line)\n"))
     // Another rollover: 09:00 comes before it, so alone it would be the next date's.
     let later = try Folders()
@@ -189,6 +207,23 @@ import UnicordStore
     #expect(try folders.text(path) == before)
     // A closed span is written as ever.
     _ = try await library.log(tracker: "focus", line: "07:00..08:00")
+  }
+
+  @Test func aTimerInLastMonthsLogBlocksAnOpenSpanThisMonth() async throws {
+    let folders = try Folders()
+    defer { folders.remove() }
+    let clock = TestClock(SessionTimerTests.at("2026-12-31", 22, 0))
+    let (library, _, _) = try await stops.setUp(
+      folders, clock, body: "## 2026-12-31 Thu\n\n- 21:00.. ^\(Self.id)\n")
+    clock.set(SessionTimerTests.at("2027-01-01", 9, 0))
+    guard
+      case .refused(.validationFailed(let detail), _) = await library.record(
+        tracker: "focus", line: "09:00..")
+    else {
+      Issue.record("an open span was written beside December's running timer")
+      return
+    }
+    #expect(detail == "trackers/focus.md: \(StopRefusal.running)")
   }
 
   @Test func exclusiveFalseIsNotExclusive() async throws {

@@ -175,6 +175,19 @@ extension FolderLibrary {
         {
           throw .invalid(path, ["log_header_invalid"])
         }
+        // Decided under the lock for every line that starts a timer, a start or a line logged
+        // as `a..`: a timer any log of this device holds running is stopped first. Told by the
+        // tracker's path, since a log's names this device.
+        if Self.runs(entry) {
+          for other in own where other.path != path {
+            guard let bytes = try write.read(other.path) else { continue }
+            let body = FileReader.read(bytes, file: other.path).body ?? bytes.count..<bytes.count
+            let log = LogBody.parse(bytes, file: other.path, body: body)
+            if log.days.flatMap(\.entries).contains(where: Self.runs) {
+              throw .invalid(tracker.path, [StopRefusal.running])
+            }
+          }
+        }
         try write.replace(path) { (current) throws(StoreError) -> [UInt8] in
           // A missing or empty log takes the new-file form; any other log must be this tracker's.
           let fresh = Array(newLog(trackerID, period, identity.device, tracker.rollover).utf8)
@@ -195,10 +208,7 @@ extension FolderLibrary {
           }
           let body = read.body ?? bytes.count..<bytes.count
           let entries = LogBody.parse(bytes, file: path, body: body).days.flatMap(\.entries)
-          // Decided under the lock for every line that starts a timer, a start or a line logged
-          // as `a..`: a timer this log holds running is stopped first.
-          // Told by the tracker's path: a log's names this device.
-          if case .span(_?, nil) = entry.when, entries.contains(where: Self.runs) {
+          if Self.runs(entry), entries.contains(where: Self.runs) {
             throw .invalid(tracker.path, [StopRefusal.running])
           }
           let newest =

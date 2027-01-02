@@ -5,7 +5,7 @@ public struct LogBody: Sendable {
   /// One entry line: its line number in the file, and what it reads as.
   public struct Entry: Sendable {
     public let line: Int
-    public let result: Result<EntryLine, EntryLineError>
+    public internal(set) var result: Result<EntryLine, EntryLineError>
   }
 
   /// One day heading and the entries under it.
@@ -21,21 +21,21 @@ public struct LogBody: Sendable {
   public internal(set) var diagnostics: [Diagnostic] = []
 
   /// Reads the body of the log `bytes` at `file`; `body` is the range the frontmatter split found.
+  /// A row block is skipped through its closing fence; one that never closes runs to the next
+  /// date heading and leaves out the entry it is under as `entry_invalid` (`entries.md`, Rows).
   public static func parse(_ bytes: [UInt8], file: String, body: Range<Int>) -> LogBody {
     let source = SourceFile(bytes, file: file)
     var log = LogBody()
     var skippingDay = false
-    // The indent of the row block's opening fence while inside one.
-    var fence: Int?
     var inComment = false
-    for line in lines(bytes, in: body) {
+    // The index of the last line read as an entry, which owns a fence directly under it.
+    var entryIndex: Int?
+    let all = lines(bytes, in: body)
+    var index = 0
+    while index < all.count {
+      let line = all[index]
       let text = line.text
-      if let indent = fence {
-        // A block that never closes runs to the next heading (`entries.md`, Rows).
-        let heading = text.hasPrefix("## ")
-        if heading || closes(line, indent) { fence = nil }
-        if !heading { continue }
-      }
+      index += 1
       if inComment {
         if text.contains("-->") { inComment = false }
         continue
@@ -45,7 +45,14 @@ public struct LogBody: Sendable {
         continue
       }
       if opens(line), !log.days.isEmpty {
-        fence = line.indent
+        let block = fence(at: index - 1, in: all)
+        if block.close == nil, let owner = entryIndex, owner == index - 2 {
+          let day = log.days.count - 1
+          let last = log.days[day].entries.count - 1
+          log.days[day].entries[last].result = .failure(.invalid("a row block left open"))
+          log.diagnostics.append(source.diagnostic(.entryInvalid, span: all[owner].span))
+        }
+        index = block.next
         continue
       }
       if text.hasPrefix("## ") {
@@ -74,6 +81,7 @@ public struct LogBody: Sendable {
         log.diagnostics.append(source.diagnostic(error.diagnosticCode, span: line.span))
       }
       log.days[log.days.count - 1].entries.append(Entry(line: line.number, result: result))
+      entryIndex = index - 1
     }
     return log
   }
@@ -92,7 +100,12 @@ public struct LogBody: Sendable {
     let crlf = !ends.isEmpty && ends.allSatisfy { $0 > 0 && bytes[$0 - 1] == UInt8(ascii: "\r") }
     let eol: [UInt8] = crlf ? [0x0D, 0x0A] : [0x0A]
     let entry = Array(("- " + content).utf8) + eol + held(block, eol)
-    guard let start = all.firstIndex(where: { heading($0.text) == date }) else {
+    // Headings and lines inside a row block are its content.
+    let inside = fenced(all)
+    guard
+      let start = all.indices.first(where: { !inside.contains($0) && heading(all[$0].text) == date }
+      )
+    else {
       var added: [UInt8] = []
       if let last = bytes.last, last != UInt8(ascii: "\n") { added += eol }
       // One blank line before the new heading, unless the body already ends in one.
@@ -100,14 +113,16 @@ public struct LogBody: Sendable {
       added += Array("## \(date) \(weekday)".utf8) + eol + eol + entry
       return bytes + added
     }
-    let section = all[(start + 1)...].prefix { !$0.text.hasPrefix("## ") }
-    let lastFilled = section.last { !$0.text.allSatisfy { $0 == " " } }
+    let section = all.indices[(start + 1)...].prefix {
+      inside.contains($0) || !all[$0].text.hasPrefix("## ")
+    }
+    let lastFilled = section.last { !all[$0].text.allSatisfy { $0 == " " } }
     var insert: [UInt8] = []
     let after: Line
     if let lastFilled {
-      after = lastFilled
+      after = all[lastFilled]
     } else if let blank = section.first {
-      after = blank
+      after = all[blank]
     } else {
       after = all[start]
       insert += eol
@@ -134,9 +149,13 @@ public struct LogBody: Sendable {
     let crlf = !ends.isEmpty && ends.allSatisfy { $0 > 0 && bytes[$0 - 1] == UInt8(ascii: "\r") }
     let eol: [UInt8] = crlf ? [0x0D, 0x0A] : [0x0A]
     let line = Array(("- " + text).utf8) + eol + held(block, eol)
-    guard let start = all.firstIndex(where: { heading($0.text) == date }) else {
+    let inside = fenced(all)
+    let headings = all.indices.filter { !inside.contains($0) }.compactMap { index in
+      heading(all[index].text).map { (index: index, date: $0) }
+    }
+    guard let start = headings.first(where: { $0.date == date })?.index else {
       // A new day goes before the first heading of a later date, else at the end.
-      if let later = all.first(where: { heading($0.text).map { $0 > date } ?? false }) {
+      if let later = headings.first(where: { $0.date > date }).map({ all[$0.index] }) {
         let added = Array("## \(date) \(weekday)".utf8) + eol + eol + line + eol
         return Array(bytes[..<later.span.lowerBound]) + added
           + Array(bytes[later.span.lowerBound...])
@@ -144,19 +163,27 @@ public struct LogBody: Sendable {
       return appending(
         text, date: date, weekday: weekday, to: bytes, body: body, block: block)
     }
-    let section = Array(all[(start + 1)...].prefix { !$0.text.hasPrefix("## ") })
+    let section = all.indices[(start + 1)...].prefix {
+      inside.contains($0) || !all[$0].text.hasPrefix("## ")
+    }
     let own = order(entry.when, rollover: rollover)
     var after: Line?
     var before: Line?
-    for (index, candidate) in section.enumerated() where candidate.text.hasPrefix("- ") {
+    for index in section where !inside.contains(index) && all[index].text.hasPrefix("- ") {
+      let candidate = all[index]
       if before == nil { before = candidate }
       let when = (try? EntryLine.parse(String(candidate.text.dropFirst(2))))?.when
       guard order(when, rollover: rollover) <= own else { continue }
-      // An entry's row block and other indented lines go with it.
-      let held = section[(index + 1)...].prefix {
-        $0.text.hasPrefix(" ") && !$0.text.allSatisfy { $0 == " " }
+      // An entry's row block, whole, and other indented lines go with it.
+      var last = index
+      if index + 1 < all.count, inside.contains(index + 1) {
+        last = fence(at: index + 1, in: all).next - 1
       }
-      after = held.last ?? candidate
+      let held = all.indices[(last + 1)...].prefix {
+        !inside.contains($0) && all[$0].text.hasPrefix(" ")
+          && !all[$0].text.allSatisfy { $0 == " " }
+      }
+      after = all[held.last ?? last]
     }
     if let after {
       var insert: [UInt8] = []
@@ -188,10 +215,9 @@ public struct LogBody: Sendable {
     // A row block is a fence directly under the line, read through its closing fence as `parse`
     // reads it, blank lines included (`entries.md`, Rows).
     if index + 1 < all.count, opens(all[index + 1]) {
-      let open = all[index + 1]
-      let rest = all[(index + 2)...].prefix { !$0.text.hasPrefix("## ") }
-      if bare(open) == "```yaml", let close = rest.first(where: { closes($0, open.indent) }) {
-        end = close.end
+      let block = fence(at: index + 1, in: all)
+      if bare(all[index + 1]) == "```yaml", let close = block.close {
+        end = all[close].end
       } else if content == nil {
         return nil
       }
@@ -201,15 +227,55 @@ public struct LogBody: Sendable {
     return (Array(bytes[..<line.span.lowerBound]) + kept + bytes[end...], block)
   }
 
-  /// Whether a line opens a fenced block: three backticks indented zero to three spaces.
+  /// Whether a line opens a fenced block: three backticks or more, indented zero to three spaces.
   static func opens(_ line: Line) -> Bool {
     line.indent <= 3 && line.text.dropFirst(line.indent).hasPrefix("```")
   }
 
-  /// Whether a line closes a block whose fence is indented `indent` spaces: three backticks at
-  /// that indent, trailing spaces allowed (`entries.md`, Rows).
-  static func closes(_ line: Line, _ indent: Int) -> Bool {
-    line.indent == indent && bare(line) == "```"
+  /// A fenced block: the index of its opening fence's line, of its closing fence's, nil when it
+  /// never closes, and of the first line after it.
+  struct Fence {
+    let open: Int
+    let close: Int?
+    let next: Int
+  }
+
+  /// The fenced block opening at `all[open]`. It closes at a line of at least as many backticks
+  /// and nothing else, at the opening fence's indent, trailing spaces allowed; a `## ` line is
+  /// its content, except a date heading that comes before any closing fence, where a block that
+  /// never closes ends (`entries.md`, Rows).
+  static func fence(at open: Int, in all: [Line]) -> Fence {
+    let indent = all[open].indent
+    let ticks = bare(all[open]).prefix { $0 == "`" }.count
+    var index = open + 1
+    while index < all.count {
+      let text = bare(all[index])
+      if all[index].indent == indent, text.count >= ticks, text.allSatisfy({ $0 == "`" }) {
+        return Fence(open: open, close: index, next: index + 1)
+      }
+      if heading(all[index].text) != nil { return Fence(open: open, close: nil, next: index) }
+      index += 1
+    }
+    return Fence(open: open, close: nil, next: all.count)
+  }
+
+  /// The indices of the lines inside fenced blocks, fences included, which no heading or entry
+  /// is read from.
+  static func fenced(_ all: [Line]) -> Set<Int> {
+    var inside: Set<Int> = []
+    var index = 0
+    var headed = false
+    while index < all.count {
+      if headed, opens(all[index]) {
+        let block = fence(at: index, in: all)
+        inside.formUnion(index..<block.next)
+        index = block.next
+        continue
+      }
+      headed = headed || heading(all[index].text) != nil
+      index += 1
+    }
+    return inside
   }
 
   /// A line's text without its indent and trailing spaces.
