@@ -400,6 +400,7 @@ struct EngineRun {
       answer["pace"] = .object([
         "expected": .number(pace.expected),
         "days": .array([.integer(pace.elapsed), .integer(pace.days)]),
+        "share": .number(pace.share),
         "difference": pace.difference.map(JSONValue.number) ?? .null,
       ])
     }

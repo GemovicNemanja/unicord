@@ -105,8 +105,12 @@ import UnicordEngine
     }
     #expect(panels[0].series.map(\.chart) == ["bars", "line"])
     #expect(panels[0].series.map(\.label) == [nil, "Weight"])
+    // At 22:30, 18.5 of the hours since the 04:00 day start have passed, of 24.
     #expect(
-      panels[2].pace == PanelToday.Pace(expected: 2000, elapsed: 1, days: 1, difference: -1500))
+      panels[2].pace
+        == PanelToday.Pace(
+          expected: 2000 * 18.5 / 24, elapsed: 1, days: 1, share: 18.5 / 24,
+          difference: 500 - 2000 * 18.5 / 24))
   }
 
   @Test func aFolderWithoutDashboardsHasNone() async throws {

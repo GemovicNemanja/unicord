@@ -45,7 +45,7 @@ Every manifest is a Keel fixture manifest whose cases are engine cases ([`fixtur
 | `fixtures/goals.json` | What is left of an `at_most` and an `at_least` target inside an open period, credit, values and targets in a file's own units, and days met in a week ([`goals.md`](goals.md)) |
 | `fixtures/schedules.json` | Streak defaults, slot matching and slot states, due windows on fixed-day and quota versions, `measure: days`, streak units on fixed-day, quota and unscheduled trackers with skips, pauses, forgiveness, freezes and grace days, and all goals met ([`schedules.md`](schedules.md)) |
 | `fixtures/rules.json` | Entry rules with `warn`, `refuse` and `valid`, edge-triggered day rules, and rules per partition ([`rules.md`](rules.md)) |
-| `fixtures/panels.json` | The series of a chart of several on their scales, one per tracker of `trackers`, a day missing from one series only, and the pace of today's goal period ([`panels.md`](panels.md)) |
+| `fixtures/panels.json` | The series of a chart of several on their scales, one per tracker of `trackers`, a day missing from one series only, and the pace of today's goal period, a day's by the clock ([`panels.md`](panels.md)) |
 | `fixtures/defines.json` | Every body of the standard define pack, `spec/format/defines/standard.md`, evaluated on values that show its rule |
 
 ## Tests

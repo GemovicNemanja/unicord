@@ -353,6 +353,42 @@ import UnicordFormat
     }
   }
 
+  // A day's pace rises with the clock from the day start to the next, while a week's stays on
+  // its days elapsed, today counted, all day.
+  @Test func aDaysPaceMovesByTheClockAndAWeeksByTheDay() throws {
+    let keys = """
+      value: {kind: count}
+      goals:
+        daily: [{from: 2026-12-01, period: day, at_least: 24}]
+        weekly: [{from: 2026-12-01, period: week, at_least: 70}]
+      """
+    let rules = try TodayNumbersTests.rules(keys)
+    let history = History(
+      rules: rules, readings: try TodayNumbersTests.readings(["2026-12-16": ["05:00 1"]], rules),
+      today: Self.today)
+    let boundary = TodayNumbersTests.boundary
+    let window = boundary.window(of: Self.today)
+    var shares: [Double] = []
+    for hour in 0..<24 {
+      let now = Instant(milliseconds: window.start.milliseconds + hour * 3_600_000)
+      let formulas = Formulas(history: history, boundary: boundary, now: now)
+      let (_, panels) = try Self.panels(
+        """
+          - {tracker: t, chart: ring, period: day, goal: daily, show: [pace]}
+          - {tracker: t, chart: ring, period: week, goal: weekly, show: [pace]}
+        """)
+      let day = try #require(
+        formulas.panel(Panel(panels[0], dashboardPeriod: nil, rules: rules)).pace)
+      let week = try #require(
+        formulas.panel(Panel(panels[1], dashboardPeriod: nil, rules: rules)).pace)
+      #expect(day.expected == Double(hour) && day.elapsed == 1 && day.days == 1)
+      #expect(day.difference == 1 - Double(hour))
+      #expect(week.expected == 30 && week.share == 3.0 / 7)
+      shares.append(day.share)
+    }
+    #expect(shares == shares.sorted() && shares.first == 0 && shares.last == 23.0 / 24)
+  }
+
   @Test func resolutionFallsBackAndFlagsWhatItCannotDraw() throws {
     let rules = try TodayNumbersTests.rules(Self.water)
     let (period, panels) = try Self.panels(

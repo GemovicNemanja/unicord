@@ -632,6 +632,7 @@
             3,
             7
           ],
+          "share": 0.428571428571429,
           "difference": 5
         }
       },
@@ -675,6 +676,7 @@
                 7,
                 7
               ],
+              "share": 1,
               "difference": -35
             }
           }
@@ -704,6 +706,298 @@
           "expected": {
             "drawn": true,
             "pace": null
+          }
+        }
+      ]
+    },
+    {
+      "name": "pace-of-a-day",
+      "covers": "panels.md, Pace: a day's pace moves by the clock, 14 of 24 hours of the target at 14:00 on a day starting at midnight, none before anything is logged; under at_most the pace is a ceiling the value stands over",
+      "input": {
+        "json": {
+          "clock": {
+            "now": "2026-12-16T14:00:00+01:00",
+            "zone": "Europe/Belgrade"
+          },
+          "settings": {
+            "time.day_starts_at": "00:00"
+          },
+          "trackers": {
+            "beta": "value: {kind: count}\ngoals:\n  daily: [{from: 2026-12-01, period: day, at_least: 12}]\n"
+          },
+          "logs": {
+            "beta": {
+              "2026-12-16": [
+                "08:00 3",
+                "12:30 2"
+              ]
+            }
+          }
+        }
+      },
+      "query": {
+        "call": "panel",
+        "panel": "{tracker: beta, chart: ring, period: day, goal: daily, show: [pace]}"
+      },
+      "expected": {
+        "problems": [],
+        "drawn": true,
+        "pace": {
+          "expected": 7,
+          "days": [
+            1,
+            1
+          ],
+          "share": 0.583333333333333,
+          "difference": -2
+        }
+      },
+      "variants": [
+        {
+          "name": "at-the-day-start",
+          "clock": {
+            "now": "2026-12-16T00:00:00+01:00",
+            "zone": "Europe/Belgrade"
+          },
+          "logs": {
+            "beta": {
+              "2026-12-16": [
+                "00:00 1"
+              ]
+            }
+          },
+          "expected": {
+            "pace": {
+              "expected": 0,
+              "share": 0,
+              "difference": 1
+            }
+          }
+        },
+        {
+          "name": "late-in-the-evening",
+          "clock": {
+            "now": "2026-12-16T23:30:00+01:00",
+            "zone": "Europe/Belgrade"
+          },
+          "expected": {
+            "pace": {
+              "expected": 11.75,
+              "share": 0.979166666666667,
+              "difference": -6.75
+            }
+          }
+        },
+        {
+          "name": "nothing-logged-yet",
+          "logs": {
+            "beta": {
+              "2026-12-15": [
+                "10:00 12"
+              ]
+            }
+          },
+          "expected": {
+            "pace": {
+              "expected": 7,
+              "difference": null
+            }
+          }
+        },
+        {
+          "name": "a-limit-is-a-ceiling",
+          "trackers": {
+            "beta": "value: {kind: count}\ngoals:\n  daily: [{from: 2026-12-01, period: day, at_most: 12}]\n"
+          },
+          "logs": {
+            "beta": {
+              "2026-12-16": [
+                "08:00 6",
+                "12:30 4"
+              ]
+            }
+          },
+          "expected": {
+            "pace": {
+              "expected": 7,
+              "days": [
+                1,
+                1
+              ],
+              "difference": 3
+            }
+          }
+        },
+        {
+          "name": "a-limit-not-yet-reached",
+          "trackers": {
+            "beta": "value: {kind: count}\ngoals:\n  daily: [{from: 2026-12-01, period: day, at_most: 12}]\n"
+          },
+          "expected": {
+            "pace": {
+              "expected": 7,
+              "difference": -2
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "pace-of-a-day-across-a-clock-change",
+      "covers": "panels.md, Pace: a day's pace counts real time over the day's real length, 13 of 23 hours at 14:00 on the day the clocks go forward and 15 of 25 on the day they go back",
+      "input": {
+        "json": {
+          "clock": {
+            "now": "2027-03-28T14:00:00+02:00",
+            "zone": "Europe/Belgrade"
+          },
+          "settings": {
+            "time.day_starts_at": "00:00"
+          },
+          "trackers": {
+            "beta": "value: {kind: count}\ngoals:\n  daily: [{from: 2026-10-01, period: day, at_least: 23}]\n"
+          },
+          "logs": {
+            "beta": {
+              "2027-03-28": [
+                "09:00 10"
+              ]
+            }
+          }
+        }
+      },
+      "query": {
+        "call": "panel",
+        "panel": "{tracker: beta, chart: ring, period: day, goal: daily, show: [pace]}"
+      },
+      "expected": {
+        "problems": [],
+        "drawn": true,
+        "pace": {
+          "expected": 13,
+          "days": [
+            1,
+            1
+          ],
+          "difference": -3
+        }
+      },
+      "variants": [
+        {
+          "name": "the-clocks-go-back",
+          "clock": {
+            "now": "2026-10-25T14:00:00+01:00",
+            "zone": "Europe/Belgrade"
+          },
+          "trackers": {
+            "beta": "value: {kind: count}\ngoals:\n  daily: [{from: 2026-10-01, period: day, at_least: 25}]\n"
+          },
+          "logs": {
+            "beta": {
+              "2026-10-25": [
+                "09:00 10"
+              ]
+            }
+          },
+          "expected": {
+            "pace": {
+              "expected": 15,
+              "days": [
+                1,
+                1
+              ],
+              "share": 0.6,
+              "difference": -5
+            }
+          }
+        },
+        {
+          "name": "the-last-hour-of-a-short-day",
+          "clock": {
+            "now": "2027-03-28T23:00:00+02:00",
+            "zone": "Europe/Belgrade"
+          },
+          "expected": {
+            "pace": {
+              "expected": 22,
+              "difference": -12
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "pace-of-a-day-with-a-later-start",
+      "covers": "panels.md, Pace: a day's pace starts at the day start, 10 of 24 hours at 14:00 when the day starts at 04:00, the catalogue's default, and an hour past midnight still belongs to the day before",
+      "input": {
+        "json": {
+          "clock": {
+            "now": "2026-12-16T14:00:00+01:00",
+            "zone": "Europe/Belgrade"
+          },
+          "settings": {
+            "time.day_starts_at": "04:00"
+          },
+          "trackers": {
+            "beta": "value: {kind: count}\ngoals:\n  daily: [{from: 2026-12-01, period: day, at_least: 12}]\n"
+          },
+          "logs": {
+            "beta": {
+              "2026-12-16": [
+                "08:00 3",
+                "12:30 2"
+              ]
+            }
+          }
+        }
+      },
+      "query": {
+        "call": "panel",
+        "panel": "{tracker: beta, chart: ring, period: day, goal: daily, show: [pace]}"
+      },
+      "expected": {
+        "problems": [],
+        "drawn": true,
+        "pace": {
+          "expected": 5,
+          "days": [
+            1,
+            1
+          ],
+          "share": 0.416666666666667,
+          "difference": 0
+        }
+      },
+      "variants": [
+        {
+          "name": "after-midnight",
+          "clock": {
+            "now": "2026-12-17T02:00:00+01:00",
+            "zone": "Europe/Belgrade"
+          },
+          "expected": {
+            "pace": {
+              "expected": 11,
+              "share": 0.916666666666667,
+              "difference": -6
+            }
+          }
+        },
+        {
+          "name": "a-log-that-carries-its-start",
+          "settings": {
+            "time.day_starts_at": "00:00"
+          },
+          "log_files": {
+            "beta": {
+              "rollover": "04:00"
+            }
+          },
+          "expected": {
+            "pace": {
+              "expected": 5,
+              "difference": 0
+            }
           }
         }
       ]
