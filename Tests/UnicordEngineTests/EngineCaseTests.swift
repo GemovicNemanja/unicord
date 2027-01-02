@@ -13,9 +13,6 @@ let engineCasesAheadOfCode: Set<String> = [
   "archived-item-leaves-universe/filtered-firsts",
   // Today rows per partition with their goals.
   "all-goals-met-per-partition",
-  // A pipeline's `weight: entry`, which the tracker schema reads as both of its branches, so the
-  // tracker does not load.
-  "entry-weighting",
   // Windowed counts and split sessions.
   "split-session/present-on-both-days",
   "windowed-count-counts-days",
