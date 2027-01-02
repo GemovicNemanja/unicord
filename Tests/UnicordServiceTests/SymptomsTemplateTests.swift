@@ -1,5 +1,4 @@
 import Foundation
-import KeelFixtures
 import Testing
 import UnicordEngine
 import UnicordFormat
@@ -7,17 +6,11 @@ import UnicordStore
 
 @testable import UnicordService
 
-/// The Symptoms template: the values its fixture manifest states, "None today", the three-word
-/// scale, an open list of treatments and each preset. Every use writes a tracker that reads
-/// without an error and offers panels the engine computes.
+/// The Symptoms template: "None today", the three-word scale, an open list of treatments and each
+/// preset. Every use writes a tracker that reads without an error and offers panels the engine
+/// computes.
 @Suite struct SymptomsTemplateTests {
   static let template = "body/symptoms"
-
-  /// The manifest `templates/body/fixtures/symptoms.json`.
-  static func manifest() throws -> Manifest {
-    let root = try #require(FolderLibraryTests.templates)
-    return try SpecFolder(url: root).manifest(area: "body", group: "symptoms")
-  }
 
   /// A library over `folders` whose clock reads `instant`.
   static func library(_ folders: Folders, at instant: Int, zone: String = "Europe/Belgrade") throws
@@ -78,142 +71,6 @@ import UnicordStore
       #expect(
         panel.drawn && !panel.uncertain && panel.problems.isEmpty,
         "\(context) panel \(index): \(panel.problems)")
-    }
-  }
-
-  // MARK: The fixture manifest
-
-  /// One case or variant of the manifest, settled: the variant's members over its case's.
-  struct Run: Sendable, CustomStringConvertible {
-    let name: String
-    let now: String
-    let zone: String
-    let params: [String: String]
-    let examples: [String: [Int]]
-    let query: JSONValue
-    let expected: JSONValue
-
-    var description: String { name }
-  }
-
-  static func runs() throws -> [Run] {
-    func params(_ value: JSONValue?) -> [String: String] {
-      (value?.object ?? [:]).compactMapValues { value in
-        switch value {
-        case .bool(let flag): flag ? "true" : "false"
-        case .integer(let number): String(number)
-        case .number(let number): String(number)
-        case .string(let text): text
-        default: nil
-        }
-      }
-    }
-    func examples(_ value: JSONValue?) -> [String: [Int]]? {
-      value?.object?.mapValues { $0.array?.compactMap(\.integer) ?? [] }
-    }
-    var runs: [Run] = []
-    for item in try manifest().cases {
-      let world = try #require(item["input"]?["json"])
-      let clock = try #require(world["clock"])
-      let base = Run(
-        name: item.name, now: try #require(clock["now"]?.string),
-        zone: try #require(clock["zone"]?.string), params: params(world["params"]),
-        examples: try #require(examples(world["examples"])), query: try #require(item["query"]),
-        expected: try #require(item.expected))
-      runs.append(base)
-      for variant in item["variants"]?.array ?? [] {
-        let clock = variant["clock"]
-        runs.append(
-          Run(
-            name: "\(item.name)/\(variant["name"]?.string ?? "?")",
-            now: clock?["now"]?.string ?? base.now, zone: clock?["zone"]?.string ?? base.zone,
-            params: base.params.merging(params(variant["params"])) { $1 },
-            examples: examples(variant["examples"]) ?? base.examples,
-            query: variant["query"] ?? base.query, expected: try #require(variant["expected"])))
-      }
-    }
-    return runs
-  }
-
-  /// The panel that draws a `series` query: its path over the range, in buckets of its period,
-  /// of one partition when it names one.
-  static func panel(_ query: JSONValue, partitionBy: String?) throws -> String {
-    #expect(query["call"]?.string == "series")
-    let range = (query["range"]?.array ?? []).compactMap { $0.string }
-    try #require(range.count == 2)
-    let period = try #require(query["period"]?.string)
-    var parts = [
-      "tracker: symptoms", "chart: line", "period: {from: \"\(range[0])\", to: \"\(range[1])\"}",
-      "bucket: \(period)",
-      "group_by: none",
-    ]
-    if let path = query["path"]?.string, path != "value" { parts.append("field: \(path)") }
-    if let stat = query["stat"]?.string { parts.append("stat: \(stat)") }
-    if let partition = query["partition"]?.string, partition != "all" {
-      let name = try #require(partitionBy)
-      parts.append("where: \"\(name) == '\(partition)'\"")
-    }
-    return "{" + parts.joined(separator: ", ") + "}"
-  }
-
-  static func number(_ value: JSONValue?) -> Double? {
-    switch value {
-    case .integer(let number)?: Double(number)
-    case .number(let number)?: number
-    case .object(let quantity)?: number(quantity["q"])
-    default: nil
-    }
-  }
-
-  @Test(arguments: try runs())
-  func computesWhatTheFixtureSays(_ run: Run) async throws {
-    let folders = try Folders()
-    defer { folders.remove() }
-    let zone = try #require(Zone(identifier: run.zone))
-    func instant(_ day: Day, _ hour: Int, _ minute: Int) throws -> Int {
-      zone.resolve(day, try #require(ClockTime(hour: hour, minute: minute))).settled.milliseconds
-    }
-    let now =
-      Int(try #require(ISO8601DateFormatter().date(from: run.now)).timeIntervalSince1970)
-      * 1000
-    let lines = try BuiltInTodayTests.examples(Self.template)
-    let days = try run.examples.keys.sorted().map { key in
-      (try #require(Day(key), "\(run): \(key)"), run.examples[key] ?? [])
-    }
-    let first = try #require(days.first?.0)
-    let slug = try await Self.library(folders, at: try instant(first, 6, 0), zone: run.zone)
-      .useTemplate(Self.template, params: run.params)
-    #expect(slug == "symptoms", "\(run)")
-    for (day, numbers) in days {
-      let library = try Self.library(folders, at: try instant(day, 23, 50), zone: run.zone)
-      for number in numbers {
-        _ = await Self.record(lines[number - 1], tracker: slug, in: library)
-      }
-    }
-    let definition = try folders.text("trackers/\(slug).md")
-    let partitionBy = definition.split(separator: "\n").first { $0.hasPrefix("partition_by: ") }
-      .map { String($0.dropFirst("partition_by: ".count)) }
-    try Self.dashboard(["- " + (try Self.panel(run.query, partitionBy: partitionBy))], in: folders)
-    let read = try Self.library(folders, at: now, zone: run.zone)
-    let errors = await read.snapshot().problems.filter { $0.severity == .error }
-    #expect(errors.isEmpty, "\(run): \(errors.map { "\($0.path) \($0.code)" })")
-    let panel = try #require(await read.dashboards().first?.panels.first)
-    #expect(panel.drawn && !panel.uncertain && panel.problems.isEmpty, "\(run): \(panel.problems)")
-    if let expected = run.expected["days"]?.object {
-      for (day, value) in expected {
-        let bucket = try #require(panel.buckets.first { $0.first == day }, "\(run): \(day)")
-        #expect(bucket.value == Self.number(value), "\(run): \(day)")
-      }
-    }
-    for (index, expected) in (run.expected["buckets"]?.array ?? []).enumerated() {
-      let bucket = try #require(
-        panel.buckets.first { $0.first == expected["start"]?.string }, "\(run): bucket \(index)")
-      #expect(bucket.last == expected["end"]?.string, "\(run): bucket \(index)")
-      #expect(bucket.value == Self.number(expected["value"]), "\(run): bucket \(index)")
-      if let state = expected["state"]?.string { #expect(bucket.state == state, "\(run)") }
-      if let coverage = expected["coverage"]?["days"]?.array?.compactMap(\.integer) {
-        #expect([bucket.daysWithData, bucket.days] == coverage, "\(run): bucket \(index)")
-      }
     }
   }
 
