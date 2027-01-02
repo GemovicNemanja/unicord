@@ -36,15 +36,15 @@ extension PanelWords {
     return .rows(rows, scale: 0...(share ? 1 : max(highest, 1)))
   }
 
-  /// A group's name: a weekday's, its field's label for the value, or the value as written; the
-  /// group without a value is "None".
+  /// A group's name: a weekday's, its field's label for the value, or the value as a name
+  /// (`first_thing` reads "First thing"); the group without a value is "None".
   func name(_ row: PanelToday.Table.Row, _ table: PanelToday.Table) -> String {
     if row.key == "(none)" { return tr("None") }
     if table.weekdays, let day = Int(row.key), (1...7).contains(day) {
       return calendar.shortWeekdaySymbols[day % 7]
     }
-    let text = row.label ?? row.key
-    return text.prefix(1).uppercased() + text.dropFirst()
+    guard let label = row.label else { return OptionWords.name(row.key) }
+    return label.prefix(1).uppercased() + label.dropFirst()
   }
 
   /// One value in a column's unit; "—" when the group has none.
@@ -52,7 +52,8 @@ extension PanelWords {
     guard let value else { return MenuModel.missing }
     let lines = TodayLines(locale: locale)
     if column.duration { return lines.span(value) }
-    return column.unit.map { lines.number(value) + "\u{00A0}" + $0 } ?? lines.number(value)
+    return column.unit.map { lines.number(value) + "\u{00A0}" + UnitWords.word($0) }
+      ?? lines.number(value)
   }
 
   /// The query's sentence: how many entries or days it read, saying when one counts in several
@@ -81,7 +82,7 @@ extension PanelWords {
         case "longest_streak": tr("Longest streak")
         case "longest_gap": tr("Longest gap")
         default:
-          [record.label, record.group.map { $0.prefix(1).uppercased() + $0.dropFirst() }]
+          [record.label, record.group.map(OptionWords.name)]
             .compactMap { $0 }.joined(separator: " · ")
         }
       guard record.computed else { return [name, tr("Not computed"), ""] }
@@ -96,7 +97,8 @@ extension PanelWords {
         default:
           record.duration
             ? lines.span(value)
-            : record.unit.map { lines.number(value) + "\u{00A0}" + $0 } ?? lines.number(value)
+            : record.unit.map { lines.number(value) + "\u{00A0}" + UnitWords.word($0) }
+              ?? lines.number(value)
         }
       if record.open { best = tr("\(best) so far") }
       return [name, best, when(record.first, record.last)]
